@@ -5,6 +5,49 @@
 
 @section('content')
 
+@php
+    $dynamicTags = !empty($sportCategories)
+        ? $sportCategories
+        : ['Lari', 'Badminton', 'Bersepeda', 'Padel', 'Basket', 'Futsal'];
+
+    $communityFilterList = collect($popularCommunities ?? [])->map(function ($c) {
+        return [
+            'sport'       => (string) ($c['sport'] ?? ''),
+            'location'    => (string) ($c['location'] ?? ''),
+            'description' => (string) ($c['description'] ?? ''),
+        ];
+    })->values()->all();
+@endphp
+
+<div x-data="{
+    olahraga: '',
+    lokasi: '',
+    level: '',
+    matchesCommunity(sport, location, desc) {
+        const qSport = (this.olahraga || '').toLowerCase().trim();
+        const qLoc = (this.lokasi || '').toLowerCase().trim();
+        const qLevel = (this.level || '').toLowerCase().trim();
+        const sText = `${sport || ''} ${desc || ''}`.toLowerCase();
+        const lText = (location || '').toLowerCase();
+
+        const sportOk = !qSport || sText.includes(qSport);
+        const locOk = !qLoc || lText.includes(qLoc);
+        const levelOk = !qLevel || sText.includes(qLevel) || (qLevel === 'beginner' && (sText.includes('pemula') || sText.includes('beginner')));
+
+        return sportOk && locOk && levelOk;
+    },
+    selectSport(val) {
+        this.olahraga = val;
+        const section = document.getElementById('komunitas');
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    resetCommunityFilter() {
+        this.olahraga = '';
+        this.lokasi = '';
+        this.level = '';
+    }
+}">
+
 {{-- ============================================================
      HERO SECTION
      ============================================================ --}}
@@ -34,11 +77,14 @@
             di sekitarmu. Ikuti event seru, lacak streak, dan raih poin kebebasan.
         </p>
 
-        {{-- Search Box (Alpine-powered) --}}
-        <div class="hero__search-box"
-             x-data="{ olahraga: '', lokasi: '', level: '' }"
-             role="search"
-             aria-label="Cari komunitas olahraga">
+        {{-- Search Box --}}
+        <form class="hero__search-box"
+              @submit.prevent="
+                  const section = document.getElementById('komunitas');
+                  if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              "
+              role="search"
+              aria-label="Cari komunitas olahraga">
 
             {{-- Field: Olahraga --}}
             <div class="hero__search-field">
@@ -64,9 +110,15 @@
                 <input
                     id="hero-search-lokasi"
                     type="text"
+                    list="landing-cities-list"
                     x-model="lokasi"
                     placeholder="Jakarta Selatan"
                     aria-label="Masukkan lokasi">
+                <datalist id="landing-cities-list">
+                    @foreach($cities ?? [] as $city)
+                        <option value="{{ ucfirst($city) }}"></option>
+                    @endforeach
+                </datalist>
             </div>
 
             <div class="hero__search-divider" aria-hidden="true"></div>
@@ -78,25 +130,37 @@
                 </svg>
                 <select x-model="level" aria-label="Level kemampuan" style="border:none;outline:none;background:transparent;font-family:inherit;font-size:0.875rem;color:#64748b;width:100%;cursor:pointer;">
                     <option value="">Semua Level</option>
-                    <option value="beginner">Pemula</option>
-                    <option value="intermediate">Menengah</option>
-                    <option value="advanced">Mahir</option>
+                    @foreach(($levels ?? ['beginner' => 'Pemula', 'intermediate' => 'Menengah', 'advanced' => 'Mahir']) as $levelKey => $levelLabel)
+                        <option value="{{ $levelKey }}">{{ $levelLabel }}</option>
+                    @endforeach
                 </select>
             </div>
 
             {{-- Search Button --}}
-            <button class="hero__search-btn" id="hero-search-btn" aria-label="Cari komunitas">
+            <button type="submit" class="hero__search-btn" id="hero-search-btn" aria-label="Cari komunitas">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
                 Cari
             </button>
-        </div>
+        </form>
 
         {{-- Quick Tags --}}
         <div class="hero__tags" role="list" aria-label="Filter cepat olahraga">
-            @foreach(['🏃 Lari', '🏸 Badminton', '🚴 Bersepeda', '🎾 Padel', '🏀 Basket', '⚽ Futsal'] as $tag)
-                <button class="hero__tag" role="listitem" aria-label="Cari {{ $tag }}">{{ $tag }}</button>
+            @foreach($dynamicTags as $tag)
+                @php
+                    $cleanTag = trim(preg_replace('/[^\p{L}\p{N}\s&-]/u', '', (string) $tag));
+                @endphp
+                @if($cleanTag !== '')
+                    <button type="button"
+                            class="hero__tag"
+                            role="listitem"
+                            :class="{ 'active': olahraga.toLowerCase() === '{{ strtolower(addslashes($cleanTag)) }}' }"
+                            @click="selectSport('{{ addslashes(ucfirst($cleanTag)) }}')"
+                            aria-label="Cari {{ $cleanTag }}">
+                        {{ ucfirst($cleanTag) }}
+                    </button>
+                @endif
             @endforeach
         </div>
 
@@ -104,25 +168,25 @@
         <div class="hero__stats" role="region" aria-label="Statistik platform">
             <div class="hero__stat-item">
                 <div class="hero__stat-number" id="counter-members">
-                    48,000<span>+</span>
+                    {{ $stats['members'] ?? '0' }}<span>+</span>
                 </div>
                 <div class="hero__stat-label">Anggota Aktif</div>
             </div>
             <div class="hero__stat-item">
                 <div class="hero__stat-number" id="counter-communities">
-                    1,250<span>+</span>
+                    {{ $stats['communities'] ?? '0' }}<span>+</span>
                 </div>
                 <div class="hero__stat-label">Komunitas Terdaftar</div>
             </div>
             <div class="hero__stat-item">
                 <div class="hero__stat-number" id="counter-events">
-                    320<span>+</span>
+                    {{ $stats['events'] ?? '0' }}<span>+</span>
                 </div>
                 <div class="hero__stat-label">Event Bulan Ini</div>
             </div>
             <div class="hero__stat-item">
                 <div class="hero__stat-number">
-                    4.9<span>★</span>
+                    {{ $stats['rating'] ?? '4.9' }}<span>★</span>
                 </div>
                 <div class="hero__stat-label">Rating Pengguna</div>
             </div>
@@ -148,18 +212,30 @@
                 <h2 class="section-title" id="communities-heading">Komunitas Olahraga Terpopuler</h2>
                 <p class="section-subtitle">Temukan ratusan komunitas aktif yang siap menyambutmu bergabung dan berolahraga bersama.</p>
             </div>
-            <a href="#" class="section-link" aria-label="Lihat semua komunitas">
-                Lihat Semua Komunitas (1,250+)
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                </svg>
-            </a>
+            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                <button type="button"
+                        x-show="olahraga || lokasi || level"
+                        @click="resetCommunityFilter()"
+                        class="events-tab"
+                        style="cursor:pointer;">
+                    Reset Filter
+                </button>
+                <a href="{{ route('auth.selection') }}" class="section-link" aria-label="Lihat semua komunitas">
+                    Lihat Semua Komunitas ({{ $stats['communities'] ?? '1,250+' }})
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </div>
         </div>
 
         {{-- Community Cards Grid --}}
         <div class="community-grid" role="list" aria-label="Daftar komunitas terpopuler">
             @foreach($popularCommunities as $community)
-                <article class="community-card" role="listitem" id="community-{{ $community['id'] }}">
+                <article class="community-card"
+                         role="listitem"
+                         id="community-{{ $community['id'] }}"
+                         x-show="matchesCommunity('{{ addslashes($community['sport'] ?? '') }}', '{{ addslashes($community['location'] ?? '') }}', '{{ addslashes($community['description'] ?? '') }}')">
 
                     {{-- Card Image --}}
                     <div class="community-card__image">
@@ -192,8 +268,6 @@
                         <h3 class="community-card__title">{{ $community['name'] }}</h3>
                         <p class="community-card__desc">{{ $community['description'] }}</p>
 
-
-
                         <div class="community-card__footer">
                             <div class="community-card__stats">
                                 <div class="community-card__stat" aria-label="{{ $community['members'] }} anggota">
@@ -221,6 +295,25 @@
                 </article>
             @endforeach
         </div>
+
+        {{-- Empty State saat filter tidak menemukan komunitas --}}
+        <div x-data="{ items: @js($communityFilterList) }"
+             x-show="(olahraga || lokasi || level) && !items.some(i => matchesCommunity(i.sport, i.location, i.description))"
+             x-cloak
+             style="margin-top: 1.5rem; padding: 2.25rem 1.5rem; text-align: center; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 1rem;">
+            <p style="font-weight: 700; color: #0f172a; margin-bottom: 0.35rem;">
+                Tidak ada komunitas yang ditemukan
+            </p>
+            <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem;">
+                Tidak ada komunitas yang cocok dengan filter yang dipilih. Coba kata kunci lain atau reset filter.
+            </p>
+            <button type="button"
+                    @click="resetCommunityFilter()"
+                    class="hero__search-btn"
+                    style="display: inline-flex; margin: 0 auto; cursor: pointer;">
+                Reset Filter
+            </button>
+        </div>
     </div>
 </section>
 
@@ -228,7 +321,15 @@
      EVENTS SECTION
      ============================================================ --}}
 <section class="section events-section" id="events" aria-labelledby="events-heading"
-         x-data="{ activeTab: 'semua' }">
+         x-data="{
+             activeTab: 'semua',
+             matchesEventTab(period) {
+                 if (this.activeTab === 'semua') return true;
+                 if (this.activeTab === 'minggu') return period === 'minggu_ini' || period === 'semua';
+                 if (this.activeTab === 'akhirpekan') return period === 'akhir_pekan';
+                 return true;
+             }
+         }">
     <div class="container">
 
         {{-- Section Header --}}
@@ -246,7 +347,8 @@
 
             {{-- Tab Filter --}}
             <div class="events-tabs" role="tablist" aria-label="Filter event">
-                <button class="events-tab"
+                <button type="button"
+                        class="events-tab"
                         :class="{ 'active': activeTab === 'semua' }"
                         @click="activeTab = 'semua'"
                         role="tab"
@@ -254,7 +356,8 @@
                         id="tab-semua">
                     Semua
                 </button>
-                <button class="events-tab"
+                <button type="button"
+                        class="events-tab"
                         :class="{ 'active': activeTab === 'minggu' }"
                         @click="activeTab = 'minggu'"
                         role="tab"
@@ -262,7 +365,8 @@
                         id="tab-minggu">
                     Minggu Ini
                 </button>
-                <button class="events-tab"
+                <button type="button"
+                        class="events-tab"
                         :class="{ 'active': activeTab === 'akhirpekan' }"
                         @click="activeTab = 'akhirpekan'"
                         role="tab"
@@ -276,9 +380,11 @@
         {{-- Event Grid --}}
         <div class="event-grid" role="list" aria-label="Daftar event terdekat">
             @foreach($upcomingEvents as $event)
+                @php $eventPeriod = $event['period'] ?? 'semua'; @endphp
                 <article class="event-card {{ $event['featured'] ? 'event-card--featured' : '' }}"
                          role="listitem"
-                         id="event-{{ $event['id'] }}">
+                         id="event-{{ $event['id'] }}"
+                         x-show="matchesEventTab('{{ $eventPeriod }}')">
 
                     {{-- Price badge --}}
                     @if($event['fee_value'] === 0)
@@ -315,11 +421,16 @@
                             Slot Peserta:
                             <strong>{{ $event['slots_used'] }} / {{ $event['slots_total'] }}</strong>
                         </div>
-                        <button class="event-card__cta"
-                                id="register-event-{{ $event['id'] }}"
-                                aria-label="Daftar event {{ $event['title'] }}">
-                            Daftar Slot →
-                        </button>
+                        <a href="{{ route('auth.selection') }}"
+                           class="event-card__cta"
+                           id="register-event-{{ $event['id'] }}"
+                           aria-label="Daftar event {{ $event['title'] }}"
+                           style="text-decoration:none; display:inline-flex; align-items:center; gap:0.25rem;">
+                            <span>Daftar Slot</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                            </svg>
+                        </a>
                     </div>
                 </article>
             @endforeach
@@ -352,7 +463,12 @@
 
                 <div class="gamification-features">
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--qr" aria-hidden="true">📱</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--qr" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zm1.5 1.5h.75v.75h-.75v-.75zm1.5-1.5h.75v.75h-.75v-.75zm0 3h.75v.75h-.75v-.75zm1.5-1.5h.75v.75h-.75v-.75zm0 3h.75v.75h-.75v-.75zm-3 1.5h.75v.75h-.75v-.75z"/>
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Check-in Presesi Digital</div>
                             <p class="gamification-feature__desc">
@@ -361,7 +477,12 @@
                         </div>
                     </div>
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--streak" aria-hidden="true">🔥</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--streak" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z"/>
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Leaderboard Aktif Komunitas</div>
                             <p class="gamification-feature__desc">
@@ -370,7 +491,11 @@
                         </div>
                     </div>
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--community" aria-hidden="true">🏆</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--community" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/>
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Kalkulator BMI Terintegrasi</div>
                             <p class="gamification-feature__desc">
@@ -389,7 +514,12 @@
                     <div class="streak-widget__label">Active Streak</div>
                     <div class="streak-widget__number">
                         <div class="streak-widget__count">7</div>
-                        <div class="streak-widget__unit">Hari Berturut-turut 🔥</div>
+                        <div class="streak-widget__unit" style="display:inline-flex; align-items:center; gap:0.35rem;">
+                            <span>Hari Berturut-turut</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248zM15.75 14.25a3.75 3.75 0 01-7.313 1.172c-.628.465-1.35.81-2.137.97a.75.75 0 01-.195-1.484 4.832 4.832 0 002.31-1.268.75.75 0 011.06 0 2.25 2.25 0 003.182 0 .75.75 0 011.06 0 4.832 4.832 0 002.31 1.268.75.75 0 01-.195 1.484 6.72 6.72 0 01-2.08-.877z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
                     </div>
                     <div class="streak-widget__dots" role="list" aria-label="Hari streak">
                         <div class="streak-dot streak-dot--active" role="listitem" aria-label="Senin - aktif">S</div>
@@ -443,9 +573,11 @@
                                 {{ $item['rank'] }}
                             </div>
                             <div class="leaderboard-item__avatar"
-                                 style="background: linear-gradient(135deg, #e0f7fa, #00bcd0); display:flex; align-items:center; justify-content:center; font-size:14px;"
+                                 style="background: linear-gradient(135deg, #e0f7fa, #00bcd0); display:flex; align-items:center; justify-content:center; color:#0f172a;"
                                  aria-hidden="true">
-                                {{ $item['rank'] === 1 ? '🏃' : '🏓' }}
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172"/>
+                                </svg>
                             </div>
                             <div class="leaderboard-item__info">
                                 <div class="leaderboard-item__name">{{ $item['name'] }}</div>
@@ -458,8 +590,11 @@
                     @endforeach
 
                     <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--color-gray-100);">
-                        <a href="#" class="section-link" style="font-size: 0.8125rem;" aria-label="Lihat leaderboard lengkap">
-                            Buka Reward Store →
+                        <a href="{{ route('auth.selection') }}" class="section-link" style="font-size: 0.8125rem;" aria-label="Lihat leaderboard lengkap">
+                            <span>Buka Reward Store</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                            </svg>
                         </a>
                     </div>
                 </div>
@@ -477,7 +612,10 @@
         <div class="cta-inner">
             <div>
                 <div class="cta-badge" aria-hidden="true">
-                    ✦ Untuk Kelola Komunitas
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14" style="display:inline-block; vertical-align:-2px; margin-right:4px;">
+                        <path fill-rule="evenodd" d="M9 4.5a.75.75 0 01.721.544l.813 2.846a3.75 3.75 0 002.576 2.576l2.846.813a.75.75 0 010 1.442l-2.846.813a3.75 3.75 0 00-2.576 2.576l-.813 2.846a.75.75 0 01-1.442 0l-.813-2.846a3.75 3.75 0 00-2.576-2.576l-2.846-.813a.75.75 0 010-1.442l2.846-.813A3.75 3.75 0 007.466 7.89l.813-2.846A.75.75 0 019 4.5z" clip-rule="evenodd"/>
+                    </svg>
+                    Untuk Kelola Komunitas
                 </div>
                 <h2 class="cta-title" id="cta-heading">
                     Kelola Komunitas Olahragamu<br>Tanpa Ribet
@@ -487,32 +625,47 @@
                     jadwal langsung ke anggota dalam satu dashboard praktis.
                 </p>
                 <div class="cta-actions">
-                    <a href="#" class="btn btn--white btn--lg" id="cta-daftarkan-komunitas">
+                    <a href="{{ route('auth.selection') }}" class="btn btn--white btn--lg" id="cta-daftarkan-komunitas">
                         Daftarkan Komunitas (Gratis)
                     </a>
-                    <a href="#" class="btn btn--ghost btn--lg" id="cta-pelajari-fitur">
-                        Pelajari Fitur Host →
+                    <a href="{{ route('auth.selection') }}" class="btn btn--ghost btn--lg" id="cta-pelajari-fitur" style="display:inline-flex; align-items:center; gap:0.35rem;">
+                        <span>Pelajari Fitur Host</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                        </svg>
                     </a>
                 </div>
             </div>
 
             <div class="cta-features">
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">📱</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/>
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Check-in QR di Lokasi</div>
                         <div class="cta-feature-desc">Scan QR unik anggota untuk absensi instan</div>
                     </div>
                 </div>
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">📊</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Dashboard Analitik</div>
                         <div class="cta-feature-desc">Statistik anggota, keaktifan, dan event real-time</div>
                     </div>
                 </div>
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">🏆</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/>
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Kelola Event & Turnamen</div>
                         <div class="cta-feature-desc">Buat fun match, turnamen, dan jadwal latihan</div>
@@ -523,53 +676,23 @@
     </div>
 </section>
 
+</div>
+
 @endsection
 
 @push('scripts')
 <script>
-    // Smooth scroll for anchor links
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
-            const target = document.querySelector(this.getAttribute('href'));
-            if (target) {
-                e.preventDefault();
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
-    });
-
-    // Animated number counter for stats
-    function animateCounter(el, target, duration = 1500) {
-        const start = 0;
-        const startTime = performance.now();
-
-        function update(currentTime) {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3); // cubic ease out
-            const current = Math.floor(eased * target);
-            el.textContent = current.toLocaleString('id-ID');
-            if (progress < 1) requestAnimationFrame(update);
-        }
-
-        requestAnimationFrame(update);
-    }
-
-    // Intersection Observer for counter animation
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                observer.unobserve(entry.target);
-                const el = entry.target.querySelector('[data-counter]');
-                if (el) {
-                    animateCounter(el, parseInt(el.dataset.counter));
+            const href = this.getAttribute('href');
+            if (href && href.length > 1) {
+                const target = document.querySelector(href);
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             }
         });
-    }, { threshold: 0.3 });
-
-    document.querySelectorAll('.hero__stat-item').forEach(el => observer.observe(el));
-
-
+    });
 </script>
 @endpush
