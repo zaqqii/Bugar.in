@@ -799,6 +799,8 @@ class EventController extends Controller
     /**
      * Memproses absensi manual (Hadir) untuk peserta event oleh penyedia komunitas.
      * Menggunakan AttendanceService untuk mencatat kehadiran dan poin.
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta dan jendela waktu diserahkan ke AttendanceService.
      */
     public function checkinManual(
         Request $request,
@@ -808,29 +810,20 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show, attended, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::checkIn()
 
         try {
             $result = $attendanceService->checkIn($participant, Auth::user(), 'manual');
@@ -865,12 +858,13 @@ class EventController extends Controller
             }
             return back()->with('success', $msg);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -887,7 +881,9 @@ class EventController extends Controller
 
     /**
      * Memproses penandaan Tidak Hadir (no_show) untuk peserta event oleh penyedia komunitas.
-     * Catatan: Memerlukan method markNoShow pada AttendanceService (ketergantungan Rifat).
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta (termasuk idempoten no_show, tolak attended)
+     * dan jendela waktu diserahkan ke AttendanceService::markNoShow().
      */
     public function markNoShow(
         Request $request,
@@ -897,60 +893,41 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai tidak hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
-
-        if (!method_exists($attendanceService, 'markNoShow')) {
-            $msg = 'Fitur penandaan Tidak Hadir belum didukung oleh AttendanceService di backend.';
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_implemented',
-                    'message' => $msg,
-                ], 501);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show idempoten, attended ditolak, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::markNoShow()
 
         try {
             $result = $attendanceService->markNoShow($participant, Auth::user());
-            $user = $participant->user;
+            $user = $result['user'] ?? $participant->user;
+            $message = $result['message'] ?? "Peserta {$user->name} berhasil ditandai Tidak Hadir.";
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Peserta {$user->name} berhasil ditandai Tidak Hadir.",
+                    'message' => $message,
                 ]);
             }
-            return back()->with('success', "Peserta {$user->name} berhasil ditandai Tidak Hadir.");
+            return back()->with('success', $message);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -963,5 +940,25 @@ class EventController extends Controller
             }
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Memetakan kode galat CheckinException ke status HTTP yang sesuai.
+     * Kode yang tidak dikenal menghasilkan 422 (bukan 500).
+     */
+    protected function checkinExceptionToHttpStatus(string $errorCode): int
+    {
+        return match ($errorCode) {
+            'forbidden'            => 403,
+            'blocked'              => 403,
+            'wrong_session'        => 422,
+            'invalid_event_time'   => 422,
+            'outside_window'       => 422,
+            'not_registered'       => 409,
+            'already_checked_in'   => 409,
+            'cannot_mark_no_show'  => 409,
+            'session_cancelled'    => 409,
+            default                => 422,
+        };
     }
 }
