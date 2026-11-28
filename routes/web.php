@@ -223,6 +223,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/close-registration', [PenyediaEventController::class, 'closeRegistration'])->name('events.close-registration');
     Route::post('/events/{event}/cancel', [PenyediaEventController::class, 'cancel'])->name('events.cancel');
     Route::delete('/events/{event}', [PenyediaEventController::class, 'destroy'])->name('events.destroy');
+
+    // === ATTENDANCE EVENT (RF-10a) ===
+    Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
+    Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
     Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
 
     // Laporan Anggota Komunitas
