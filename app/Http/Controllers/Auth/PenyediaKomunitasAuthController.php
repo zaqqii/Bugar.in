@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\User;
+use App\Support\IndonesiaCities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class PenyediaKomunitasAuthController extends Controller
@@ -45,6 +47,7 @@ class PenyediaKomunitasAuthController extends Controller
         return view('auth.penyedia-komunitas.form-login-register', [
             'initialMode'     => $mode,
             'sportCategories' => self::SPORT_CATEGORIES,
+            'indonesiaCities' => IndonesiaCities::all(),
         ]);
     }
 
@@ -57,7 +60,7 @@ class PenyediaKomunitasAuthController extends Controller
         $request->validate([
             'nama_komunitas'    => ['required', 'string', 'max:255'],
             'sport_category'    => ['required', 'string', 'in:' . implode(',', array_keys(self::SPORT_CATEGORIES))],
-            'kota'              => ['required', 'string', 'max:255'],
+            'kota'              => ['required', 'string', Rule::in(IndonesiaCities::all())],
             'nama_host'         => ['required', 'string', 'max:255'],
             'email'             => ['required', 'email', 'max:255', 'unique:users,email'],
             'whatsapp'          => ['required', 'string', 'max:20'],
@@ -68,6 +71,7 @@ class PenyediaKomunitasAuthController extends Controller
             'sport_category.required'   => 'Cabang olahraga utama wajib dipilih.',
             'sport_category.in'         => 'Cabang olahraga tidak valid.',
             'kota.required'             => 'Kota / wilayah basecamp wajib diisi.',
+            'kota.in'                   => 'Pilih kota atau kabupaten dari daftar resmi wilayah Indonesia.',
             'nama_host.required'        => 'Nama penanggung jawab / host wajib diisi.',
             'email.required'            => 'Email resmi komunitas wajib diisi.',
             'email.unique'              => 'Email ini sudah terdaftar, silakan masuk.',
@@ -110,8 +114,8 @@ class PenyediaKomunitasAuthController extends Controller
             ]);
         });
 
-        return redirect()->route('auth.penyedia-komunitas.login')
-            ->with('success', 'Pendaftaran komunitas berhasil! Silakan masuk menggunakan email dan kata sandi akun host kamu.')
+        return redirect()->route('auth.penyedia-komunitas.register')
+            ->with('registered_success', 'Pendaftaran komunitas berhasil! Akun host kamu telah dibuat.')
             ->with('registered_email', $request->email);
     }
 
