@@ -88,13 +88,6 @@ class ProfileController extends Controller
                 ->where('user_id', $user->id)
                 ->max('current_streak') ?? 0;
 
-            $streakBonusPoints = DB::table('points_histories')
-                ->where('user_id', $user->id)
-                ->where('source', 'streak_bonus')
-                ->sum('points');
-
-            $streakPoints = $streakBonusPoints > 0 ? (int)$streakBonusPoints : ($currentStreak > 0 ? (int)$currentStreak * 25 : 0);
-
             $recentAttendances = DB::table('attendances')
                 ->join('participants', 'attendances.participant_id', '=', 'participants.id')
                 ->where('participants.user_id', $user->id)
@@ -116,7 +109,6 @@ class ProfileController extends Controller
         return view('user.edit_profile', compact(
             'user',
             'currentStreak',
-            'streakPoints',
             'consistencyRate',
             'consistencyTrend',
             'availableSports',
