@@ -108,6 +108,11 @@ class Community extends Model
         return $this->hasMany(Event::class);
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'community_id');
+    }
+
     public function schedules()
     {
         return $this->hasMany(Schedule::class);
