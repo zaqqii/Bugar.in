@@ -346,12 +346,16 @@
                                         id="reg-whatsapp"
                                         name="whatsapp"
                                         type="tel"
+                                        inputmode="numeric"
+                                        pattern="[0-9]*"
+                                        maxlength="13"
                                         class="auth-host-input"
                                         :class="{ 'is-error': errors.whatsapp }"
-                                        placeholder="+62 812-3456-7890"
+                                        placeholder="081234567890"
                                         value="{{ old('whatsapp') }}"
                                         autocomplete="tel"
-                                        @input="clearError('whatsapp')"
+                                        @keydown="blockNonDigitsOnWhatsapp($event)"
+                                        @input="handleWhatsappInput($event)"
                                         required>
                                     <p class="auth-host-error-text" x-show="errors.whatsapp" x-cloak x-text="errors.whatsapp"></p>
                                 </div>
@@ -1055,6 +1059,43 @@
                 }
             },
 
+            blockNonDigitsOnWhatsapp(event) {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                const allowed = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+                if (allowed.includes(event.key)) return;
+                if (!/^[0-9]$/.test(event.key)) {
+                    event.preventDefault();
+                    this.errors.whatsapp = 'Nomor WhatsApp host hanya boleh berisi angka.';
+                    return;
+                }
+                const input = event.target;
+                const hasSelection = input && input.selectionStart !== input.selectionEnd;
+                if (input && input.value.length >= 13 && !hasSelection) {
+                    event.preventDefault();
+                    this.errors.whatsapp = 'Nomor WhatsApp host maksimal 13 digit angka.';
+                }
+            },
+
+            handleWhatsappInput(event) {
+                const raw = event.target.value;
+                const hadNonDigits = /[^0-9]/.test(raw);
+                const digitsOnly = raw.replace(/\D+/g, '');
+                const exceededMax = digitsOnly.length > 13;
+                const sanitized = digitsOnly.slice(0, 13);
+
+                if (raw !== sanitized) {
+                    event.target.value = sanitized;
+                }
+
+                if (hadNonDigits) {
+                    this.errors.whatsapp = 'Nomor WhatsApp host hanya boleh berisi angka.';
+                } else if (exceededMax) {
+                    this.errors.whatsapp = 'Nomor WhatsApp host maksimal 13 digit angka.';
+                } else {
+                    this.clearError('whatsapp');
+                }
+            },
+
             switchTo(newMode, preserveEmail = false) {
                 if (this.isTransitioning || this.mode === newMode) return;
                 this.mode = newMode;
@@ -1160,7 +1201,11 @@
                             : (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Format email tidak valid.' : ''),
                         whatsapp: !whatsapp
                             ? 'Nomor WhatsApp host wajib diisi.'
-                            : (whatsapp.replace(/\D/g, '').length < 8 ? 'Nomor WhatsApp minimal 8 digit angka.' : ''),
+                            : (/[^0-9]/.test(whatsapp)
+                                ? 'Nomor WhatsApp host hanya boleh berisi angka.'
+                                : (whatsapp.length < 8
+                                    ? 'Nomor WhatsApp host minimal 8 digit angka.'
+                                    : (whatsapp.length > 13 ? 'Nomor WhatsApp host maksimal 13 digit angka.' : ''))),
                         password: !password
                             ? 'Kata sandi wajib diisi.'
                             : (password.length < 8 ? 'Kata sandi minimal 8 karakter.' : ''),
