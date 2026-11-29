@@ -776,29 +776,122 @@ class EventController extends Controller
         }
     }
 
-    public function show(Event $event)
+    /**
+     * Menampilkan halaman kelola peserta event untuk penyedia komunitas (UI-EVT-01).
+     * Menampilkan daftar peserta terdaftar, ringkasan per status, filter,
+     * status kapasitas, serta kontrol aksi Hadir dan Tidak Hadir.
+     */
+    public function show(Request $request, Event $event)
     {
-        $event = $this->own($event);
+        $this->authorizeEventOwnership($event);
 
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        // Ringkasan jumlah per status dalam SATU query agregat (tanpa N+1)
+        $rawCounts = Participant::where('participatable_type', Event::class)
+            ->where('participatable_id', $event->id)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusCounts = [
+            'total'           => (int) $rawCounts->sum(),
+            'registered'      => (int) ($rawCounts['registered'] ?? 0),
+            'attended'        => (int) ($rawCounts['attended'] ?? 0),
+            'no_show'         => (int) ($rawCounts['no_show'] ?? 0),
+            'waiting_payment' => (int) ($rawCounts['waiting_payment'] ?? 0),
+            'waiting_list'    => (int) ($rawCounts['waiting_list'] ?? 0),
+            'cancelled'       => (int) ($rawCounts['cancelled'] ?? 0),
+        ];
+
+        // Validasi filter status (hanya nilai status yang diizinkan)
+        $allowedStatuses = ['registered', 'attended', 'no_show', 'waiting_payment', 'waiting_list', 'cancelled'];
+        $filterStatus = $request->query('status');
+        if (!in_array($filterStatus, $allowedStatuses, true)) {
+            $filterStatus = null;
+        }
+
+        // Query peserta: privasi ketat (hanya id, name, avatar), urut registered_at desc, paginasi 20
+        $participantsQuery = $event->participants()
+            ->with([
+                'user' => function ($q) {
+                    $q->select('id', 'name', 'avatar');
+                },
+                'attendance' => function ($q) {
+                    $q->select('id', 'participant_id', 'check_in_at', 'method');
+                },
+            ])
+            ->orderBy('registered_at', 'desc');
+
+        if ($filterStatus !== null) {
+            $participantsQuery->where('status', $filterStatus);
+        }
+
+        $participants = $participantsQuery->paginate(20)->withQueryString();
+
+        // Nilai kapasitas dari helper model Event (bukan perhitungan di Blade)
+        $capacity = [
+            'filled'     => $event->seatsTaken(),
+            'remaining'  => $event->remainingSeats(),
+            'is_full'    => $event->isFull(),
+            'percentage' => $event->fillPercentage(),
+            'limit'      => $event->capacity,
+        ];
+
+        // Flag jendela waktu dari Event::attendanceWindow() (read-only)
+        $window = $event->attendanceWindow();
+        $isCheckinOpen = false;
+        $isNoshowOpen = false;
+        $windowMessage = null;
+
+        if ($window) {
+            $tz = $window['timezone'];
+            $now = Carbon::now($tz);
+            $tzLabel = $event->timezoneLabel();
+
+            $isCheckinOpen = $now->between($window['checkin_start'], $window['checkin_end']);
+            $isNoshowOpen = $now->between($window['noshow_start'], $window['noshow_end']);
+
+            if ($now->lt($window['checkin_start'])) {
+                $windowMessage = 'Check-in belum dibuka. Dibuka mulai pukul ' . $window['checkin_start']->format('H:i') . ' ' . $tzLabel . ' (30 menit sebelum acara).';
+            } elseif ($now->gt($window['checkin_end'])) {
+                $windowMessage = 'Batas waktu check-in event telah berakhir pada ' . $window['checkin_end']->format('H:i') . ' ' . $tzLabel . '.';
+            }
+        } else {
+            $windowMessage = 'Jadwal pelaksanaan event belum ditentukan secara lengkap.';
+        }
+
+        $isActionable = in_array($event->status, ['published', 'registration_closed', 'ongoing', 'completed'], true)
+            && $event->is_active
+            && !$event->trashed();
+
+        $windowInfo = [
+            'has_window'      => $window !== null,
+            'is_checkin_open' => $isCheckinOpen,
+            'is_noshow_open'  => $isNoshowOpen,
+            'is_actionable'   => $isActionable,
+            'message'         => $windowMessage,
+            'timezone_label'  => $event->timezoneLabel(),
+        ];
+
+        return view('penyedia-komunitas.events.show_event', compact(
+            'event',
+            'participants',
+            'statusCounts',
+            'filterStatus',
+            'capacity',
+            'windowInfo'
+        ));
     }
 
-    public function manage(Event $event)
+    public function manage(Request $request, Event $event)
     {
-        $event = $this->own($event);
-
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        return $this->show($request, $event);
     }
 
     /**
      * Memproses absensi manual (Hadir) untuk peserta event oleh penyedia komunitas.
      * Menggunakan AttendanceService untuk mencatat kehadiran dan poin.
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta dan jendela waktu diserahkan ke AttendanceService.
      */
     public function checkinManual(
         Request $request,
@@ -808,29 +901,20 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show, attended, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::checkIn()
 
         try {
             $result = $attendanceService->checkIn($participant, Auth::user(), 'manual');
@@ -865,12 +949,13 @@ class EventController extends Controller
             }
             return back()->with('success', $msg);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -887,7 +972,9 @@ class EventController extends Controller
 
     /**
      * Memproses penandaan Tidak Hadir (no_show) untuk peserta event oleh penyedia komunitas.
-     * Catatan: Memerlukan method markNoShow pada AttendanceService (ketergantungan Rifat).
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta (termasuk idempoten no_show, tolak attended)
+     * dan jendela waktu diserahkan ke AttendanceService::markNoShow().
      */
     public function markNoShow(
         Request $request,
@@ -897,60 +984,41 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai tidak hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
-
-        if (!method_exists($attendanceService, 'markNoShow')) {
-            $msg = 'Fitur penandaan Tidak Hadir belum didukung oleh AttendanceService di backend.';
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_implemented',
-                    'message' => $msg,
-                ], 501);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show idempoten, attended ditolak, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::markNoShow()
 
         try {
             $result = $attendanceService->markNoShow($participant, Auth::user());
-            $user = $participant->user;
+            $user = $result['user'] ?? $participant->user;
+            $message = $result['message'] ?? "Peserta {$user->name} berhasil ditandai Tidak Hadir.";
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Peserta {$user->name} berhasil ditandai Tidak Hadir.",
+                    'message' => $message,
                 ]);
             }
-            return back()->with('success', "Peserta {$user->name} berhasil ditandai Tidak Hadir.");
+            return back()->with('success', $message);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -963,5 +1031,25 @@ class EventController extends Controller
             }
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Memetakan kode galat CheckinException ke status HTTP yang sesuai.
+     * Kode yang tidak dikenal menghasilkan 422 (bukan 500).
+     */
+    protected function checkinExceptionToHttpStatus(string $errorCode): int
+    {
+        return match ($errorCode) {
+            'forbidden'            => 403,
+            'blocked'              => 403,
+            'wrong_session'        => 422,
+            'invalid_event_time'   => 422,
+            'outside_window'       => 422,
+            'not_registered'       => 409,
+            'already_checked_in'   => 409,
+            'cannot_mark_no_show'  => 409,
+            'session_cancelled'    => 409,
+            default                => 422,
+        };
     }
 }
