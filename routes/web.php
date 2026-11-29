@@ -224,6 +224,9 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/cancel', [PenyediaEventController::class, 'cancel'])->name('events.cancel');
     Route::delete('/events/{event}', [PenyediaEventController::class, 'destroy'])->name('events.destroy');
 
+    // === PESERTA EVENT (UI-EVT-01) ===
+    Route::get('/events/{event}', [PenyediaEventController::class, 'show'])->name('events.show');
+
     // === ATTENDANCE EVENT (RF-10a) ===
     Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');

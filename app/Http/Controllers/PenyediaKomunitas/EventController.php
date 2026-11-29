@@ -776,24 +776,115 @@ class EventController extends Controller
         }
     }
 
-    public function show(Event $event)
+    /**
+     * Menampilkan halaman kelola peserta event untuk penyedia komunitas (UI-EVT-01).
+     * Menampilkan daftar peserta terdaftar, ringkasan per status, filter,
+     * status kapasitas, serta kontrol aksi Hadir dan Tidak Hadir.
+     */
+    public function show(Request $request, Event $event)
     {
-        $event = $this->own($event);
+        $this->authorizeEventOwnership($event);
 
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        // Ringkasan jumlah per status dalam SATU query agregat (tanpa N+1)
+        $rawCounts = Participant::where('participatable_type', Event::class)
+            ->where('participatable_id', $event->id)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusCounts = [
+            'total'           => (int) $rawCounts->sum(),
+            'registered'      => (int) ($rawCounts['registered'] ?? 0),
+            'attended'        => (int) ($rawCounts['attended'] ?? 0),
+            'no_show'         => (int) ($rawCounts['no_show'] ?? 0),
+            'waiting_payment' => (int) ($rawCounts['waiting_payment'] ?? 0),
+            'waiting_list'    => (int) ($rawCounts['waiting_list'] ?? 0),
+            'cancelled'       => (int) ($rawCounts['cancelled'] ?? 0),
+        ];
+
+        // Validasi filter status (hanya nilai status yang diizinkan)
+        $allowedStatuses = ['registered', 'attended', 'no_show', 'waiting_payment', 'waiting_list', 'cancelled'];
+        $filterStatus = $request->query('status');
+        if (!in_array($filterStatus, $allowedStatuses, true)) {
+            $filterStatus = null;
+        }
+
+        // Query peserta: privasi ketat (hanya id, name, avatar), urut registered_at desc, paginasi 20
+        $participantsQuery = $event->participants()
+            ->with([
+                'user' => function ($q) {
+                    $q->select('id', 'name', 'avatar');
+                },
+                'attendance' => function ($q) {
+                    $q->select('id', 'participant_id', 'check_in_at', 'method');
+                },
+            ])
+            ->orderBy('registered_at', 'desc');
+
+        if ($filterStatus !== null) {
+            $participantsQuery->where('status', $filterStatus);
+        }
+
+        $participants = $participantsQuery->paginate(20)->withQueryString();
+
+        // Nilai kapasitas dari helper model Event (bukan perhitungan di Blade)
+        $capacity = [
+            'filled'     => $event->seatsTaken(),
+            'remaining'  => $event->remainingSeats(),
+            'is_full'    => $event->isFull(),
+            'percentage' => $event->fillPercentage(),
+            'limit'      => $event->capacity,
+        ];
+
+        // Flag jendela waktu dari Event::attendanceWindow() (read-only)
+        $window = $event->attendanceWindow();
+        $isCheckinOpen = false;
+        $isNoshowOpen = false;
+        $windowMessage = null;
+
+        if ($window) {
+            $tz = $window['timezone'];
+            $now = Carbon::now($tz);
+            $tzLabel = $event->timezoneLabel();
+
+            $isCheckinOpen = $now->between($window['checkin_start'], $window['checkin_end']);
+            $isNoshowOpen = $now->between($window['noshow_start'], $window['noshow_end']);
+
+            if ($now->lt($window['checkin_start'])) {
+                $windowMessage = 'Check-in belum dibuka. Dibuka mulai pukul ' . $window['checkin_start']->format('H:i') . ' ' . $tzLabel . ' (30 menit sebelum acara).';
+            } elseif ($now->gt($window['checkin_end'])) {
+                $windowMessage = 'Batas waktu check-in event telah berakhir pada ' . $window['checkin_end']->format('H:i') . ' ' . $tzLabel . '.';
+            }
+        } else {
+            $windowMessage = 'Jadwal pelaksanaan event belum ditentukan secara lengkap.';
+        }
+
+        $isActionable = in_array($event->status, ['published', 'registration_closed', 'ongoing', 'completed'], true)
+            && $event->is_active
+            && !$event->trashed();
+
+        $windowInfo = [
+            'has_window'      => $window !== null,
+            'is_checkin_open' => $isCheckinOpen,
+            'is_noshow_open'  => $isNoshowOpen,
+            'is_actionable'   => $isActionable,
+            'message'         => $windowMessage,
+            'timezone_label'  => $event->timezoneLabel(),
+        ];
+
+        return view('penyedia-komunitas.events.show_event', compact(
+            'event',
+            'participants',
+            'statusCounts',
+            'filterStatus',
+            'capacity',
+            'windowInfo'
+        ));
     }
 
-    public function manage(Event $event)
+    public function manage(Request $request, Event $event)
     {
-        $event = $this->own($event);
-
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        return $this->show($request, $event);
     }
 
     /**
