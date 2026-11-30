@@ -131,6 +131,9 @@ use App\Http\Controllers\PenyediaKomunitas\JadwalController as PenyediaJadwalCon
 // ============================================================
 Route::prefix('user')->name('user.')->middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-04) ===
+    Route::get('/payments/{participant}', [\App\Http\Controllers\User\PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/payments/{participant}/proof', [\App\Http\Controllers\User\PaymentController::class, 'store'])->middleware('throttle:20,1')->name('payments.store');
     Route::get('/onboarding/sports', [ProfileController::class, 'showOnboardingSports'])->name('onboarding.sports');
     Route::post('/onboarding/sports', [ProfileController::class, 'saveOnboardingSports'])->name('onboarding.sports.store');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
