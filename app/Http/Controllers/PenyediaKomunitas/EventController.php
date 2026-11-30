@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\Event;
 use App\Models\Participant;
+use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
 use App\Support\NotificationType;
@@ -929,15 +930,22 @@ class EventController extends Controller
         }
 
         // Query peserta: privasi ketat (hanya id, name, avatar), urut registered_at desc, paginasi 20
+        $participantRelations = [
+            'user' => function ($q) {
+                $q->select('id', 'name', 'avatar');
+            },
+            'attendance' => function ($q) {
+                $q->select('id', 'participant_id', 'check_in_at', 'method');
+            },
+        ];
+        if ((float) $event->registration_fee > 0) {
+            $participantRelations['payments'] = fn($q) => $q
+                ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
+                ->orderByDesc('id');
+        }
+
         $participantsQuery = $event->participants()
-            ->with([
-                'user' => function ($q) {
-                    $q->select('id', 'name', 'avatar');
-                },
-                'attendance' => function ($q) {
-                    $q->select('id', 'participant_id', 'check_in_at', 'method');
-                },
-            ])
+            ->with($participantRelations)
             ->orderBy('registered_at', 'desc');
 
         if ($filterStatus !== null) {

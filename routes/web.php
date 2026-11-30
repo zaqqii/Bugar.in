@@ -205,6 +205,10 @@ Route::prefix('auth/penyedia-komunitas')->name('auth.penyedia-komunitas.')->grou
 // ============================================================
 Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['auth', 'community_owner'])->group(function () {
     Route::get('/dashboard', [PenyediaDashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-05) ===
+    Route::get('/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::post('/pembayaran/{payment}/setujui', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'approve'])->name('pembayaran.approve');
+    Route::post('/pembayaran/{payment}/tolak', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'reject'])->name('pembayaran.reject');
     Route::view('/komunitas', 'penyedia-komunitas.komunitas.index')->name('komunitas.index');
     Route::get('/jadwal', [PenyediaJadwalController::class, 'index'])->name('jadwal.index');
     Route::get('/jadwal/create', [PenyediaJadwalController::class, 'create'])->name('jadwal.create');
