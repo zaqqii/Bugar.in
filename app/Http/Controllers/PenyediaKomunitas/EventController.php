@@ -109,6 +109,16 @@ class EventController extends Controller
         $isDraft = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
         $initialStatus = $isDraft ? 'draft' : 'published';
         $r = $isDraft ? 'nullable' : 'required';
+        $paidRequest = $request->input('is_paid') === '1' || (float) $request->input('registration_fee', 0) > 0;
+        $requestedCategory = $request->input('payment_category');
+        if ($paidRequest && $requestedCategory === 'bank') {
+            $request->merge([
+                'payment_method' => $request->input('payment_method') ?: $community->payment_bank,
+                'payment_account' => $request->input('payment_account') ?: $community->payment_account,
+                'payment_account_name' => $request->input('payment_account_name') ?: $community->payment_account_name,
+            ]);
+        }
+        $mustHavePayment = !$isDraft && $paidRequest;
 
         $validated = $request->validate([
             'title' => 'required|string|max:80',
@@ -127,10 +137,11 @@ class EventController extends Controller
             'capacity_type' => 'nullable|in:limited,unlimited',
             'capacity' => 'nullable|integer|min:1|max:100000',
             'is_paid' => 'nullable|in:0,1',
-            'registration_fee' => 'nullable|numeric|min:0|max:99999999',
-            'payment_category' => 'nullable|in:bank,qris,ewallet,cash',
-            'payment_method' => 'nullable|string|max:100',
-            'payment_account' => 'nullable|string|max:255',
+            'registration_fee' => [$mustHavePayment ? 'required' : 'nullable', 'numeric', $mustHavePayment ? 'min:0.01' : 'min:0', 'max:99999999'],
+            'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
+            'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
+            'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -161,13 +172,33 @@ class EventController extends Controller
             'maps_url.max' => 'Link Google Maps maksimal 255 karakter sesuai batas database.',
             'capacity.min' => 'Kuota peserta minimal 1 orang.',
             'capacity.max' => 'Kuota peserta maksimal 100.000 orang.',
-            'registration_fee.min' => 'Biaya pendaftaran tidak boleh bernilai negatif.',
+            'registration_fee.min' => $mustHavePayment ? 'Biaya event berbayar harus lebih besar dari Rp 0.' : 'Biaya pendaftaran tidak boleh bernilai negatif.',
             'registration_fee.max' => 'Biaya pendaftaran maksimal Rp 99.999.999.',
             'payment_method.max' => 'Metode / nama bank maksimal 100 karakter.',
-            'payment_account.max' => 'Nomor rekening / akun pembayaran maksimal 255 karakter.',
+            'payment_category.required' => 'Pilih metode transfer manual bank atau QRIS untuk event berbayar.',
+            'payment_account.required' => 'Nomor VA wajib diisi untuk transfer bank.',
+            'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
+            'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
+            'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
+
+        if ($mustHavePayment && !in_array($validated['payment_category'], ['bank', 'qris'], true)) {
+            return back()->withInput()->withErrors([
+                'payment_category' => 'Event berbayar hanya mendukung transfer manual bank atau QRIS.',
+            ]);
+        }
+        if (
+            $mustHavePayment
+            && $validated['payment_category'] === 'qris'
+            && !$request->hasFile('qris_image')
+            && !$community->payment_qris_image
+        ) {
+            return back()->withInput()->withErrors([
+                'qris_image' => 'Unggah gambar QRIS atau simpan QRIS default komunitas terlebih dahulu.',
+            ]);
+        }
 
         $overlapChecker = app(ProviderActivityOverlap::class);
         $overlapWarnings = [];
@@ -207,14 +238,22 @@ class EventController extends Controller
             }
         }
 
-        // Upload QRIS Image
+        // Simpan QRIS khusus event bila dipilih; QRIS komunitas dipakai sebagai fallback.
         $qrisPath = null;
-        if ($request->hasFile('qris_image')) {
+        if ($paidRequest && ($validated['payment_category'] ?? null) === 'qris' && $request->hasFile('qris_image')) {
             $disk = config('filesystems.default');
             try {
                 $qrisPath = $request->file('qris_image')->store('events/qris', $disk);
             } catch (\Throwable $e) {
                 Log::error('Gagal mengunggah barcode QRIS ke storage: ' . $e->getMessage());
+                return back()->withInput()->withErrors([
+                    'qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ]);
+            }
+            if (!$qrisPath) {
+                return back()->withInput()->withErrors([
+                    'qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ]);
             }
         }
 
@@ -230,12 +269,6 @@ class EventController extends Controller
         if (!empty($validated['timezone'])) {
             $extraInfo[] = "Zona Waktu Acara: " . $validated['timezone'];
         }
-        if (!empty($validated['payment_method'])) {
-            $extraInfo[] = "Metode Pembayaran: " . $validated['payment_method'];
-        }
-        if (!empty($validated['payment_account'])) {
-            $extraInfo[] = "No. Rekening / Tujuan: " . $validated['payment_account'];
-        }
         if (!empty($validated['organizer_contact'])) {
             $extraInfo[] = "Kontak Penyelenggara: " . $validated['organizer_contact'];
         }
@@ -246,14 +279,18 @@ class EventController extends Controller
 
         // Kapasitas dan Biaya
         $capacity = ($request->capacity_type === 'unlimited') ? null : ($validated['capacity'] ?? null);
-        $registrationFee = ($request->is_paid === '1') ? ($validated['registration_fee'] ?? 0) : 0;
+        $registrationFee = $paidRequest ? ($validated['registration_fee'] ?? 0) : 0;
+        $paymentCategory = $paidRequest ? ($validated['payment_category'] ?? null) : null;
+        $paymentMethod = $paymentCategory === 'bank' ? ($validated['payment_method'] ?? null) : null;
+        $paymentAccount = $paymentCategory === 'bank' ? ($validated['payment_account'] ?? null) : null;
+        $paymentAccountName = $paymentCategory === 'bank' ? ($validated['payment_account_name'] ?? null) : null;
 
         // Generate Unique Slug
         $slug = Str::slug($validated['title']) . '-' . Str::lower(Str::random(6));
 
         // Create Event
         $blockingOverlaps = [];
-        DB::transaction(function () use ($community, $validated, $overlapChecker, &$blockingOverlaps, $slug, $description, $coverPath, $qrisPath, $capacity, $registrationFee, $requirements, $isDraft, $initialStatus) {
+        DB::transaction(function () use ($community, $validated, $overlapChecker, &$blockingOverlaps, $slug, $description, $coverPath, $qrisPath, $capacity, $registrationFee, $paymentCategory, $paymentMethod, $paymentAccount, $paymentAccountName, $requirements, $isDraft, $initialStatus) {
             Community::whereKey($community->id)->lockForUpdate()->firstOrFail();
 
             if (!empty($validated['event_date']) && !empty($validated['start_time'])) {
@@ -285,6 +322,10 @@ class EventController extends Controller
                 'end_time' => $validated['end_time'] ?? null,
                 'capacity' => $capacity,
                 'registration_fee' => $registrationFee,
+                'payment_category' => $paymentCategory,
+                'payment_method' => $paymentMethod,
+                'payment_account' => $paymentAccount,
+                'payment_account_name' => $paymentAccountName,
                 'requirements' => $requirements ?: null,
                 'registration_open_at' => $isDraft ? null : now(),
                 'registration_close_at' => $validated['registration_close_at'] ?? null,
@@ -339,6 +380,18 @@ class EventController extends Controller
         }
 
         $community = $event->community;
+        $isDraftAction = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
+        $willPublish = $event->status !== 'draft' || !$isDraftAction;
+        $paidRequest = $request->input('is_paid') === '1' || (float) $request->input('registration_fee', 0) > 0;
+        $requestedCategory = $request->input('payment_category');
+        if ($paidRequest && $requestedCategory === 'bank') {
+            $request->merge([
+                'payment_method' => $request->input('payment_method') ?: ($event->payment_method ?: $community->payment_bank),
+                'payment_account' => $request->input('payment_account') ?: ($event->payment_account ?: $community->payment_account),
+                'payment_account_name' => $request->input('payment_account_name') ?: ($event->payment_account_name ?: $community->payment_account_name),
+            ]);
+        }
+        $mustHavePayment = $willPublish && $paidRequest;
 
         $validated = $request->validate([
             'title' => 'required|string|max:80',
@@ -346,6 +399,7 @@ class EventController extends Controller
             'description' => 'required|string|max:5000',
             'rundown' => 'nullable|string|max:5000',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'qris_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'event_date' => 'required|date',
             'registration_close_at' => 'required|date|before_or_equal:event_date',
             'timezone' => 'nullable|string|in:WIB,WITA,WIT',
@@ -356,9 +410,11 @@ class EventController extends Controller
             'capacity_type' => 'nullable|string|in:limited,unlimited',
             'capacity' => 'nullable|integer|min:1|max:100000',
             'is_paid' => 'nullable|string|in:0,1',
-            'registration_fee' => 'nullable|numeric|min:0|max:99999999',
-            'payment_method' => 'nullable|string|max:100',
-            'payment_account' => 'nullable|string|max:255',
+            'registration_fee' => [$mustHavePayment ? 'required' : 'nullable', 'numeric', $mustHavePayment ? 'min:0.01' : 'min:0', 'max:99999999'],
+            'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
+            'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
+            'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -374,6 +430,9 @@ class EventController extends Controller
             'cover_image.image' => 'File foto sampul harus berupa gambar.',
             'cover_image.mimes' => 'Format gambar sampul harus bertipe JPG, JPEG, PNG, atau WEBP.',
             'cover_image.max' => 'Ukuran foto sampul maksimal 2MB. Foto yang Anda pilih terlalu besar dan ditolak.',
+            'qris_image.image' => 'File barcode QRIS harus berupa gambar.',
+            'qris_image.mimes' => 'Format foto QRIS harus JPG, PNG, atau WEBP.',
+            'qris_image.max' => 'Ukuran QRIS maksimal 2MB.',
             'event_date.required' => 'Tanggal pelaksanaan event wajib diisi.',
             'event_date.date' => 'Format tanggal pelaksanaan event tidak valid.',
             'registration_close_at.required' => 'Batas penutupan pendaftaran wajib diisi.',
@@ -386,13 +445,35 @@ class EventController extends Controller
             'maps_url.max' => 'Link Google Maps maksimal 255 karakter sesuai batas database.',
             'capacity.min' => 'Kuota peserta minimal 1 orang.',
             'capacity.max' => 'Kuota peserta maksimal 100.000 orang.',
-            'registration_fee.min' => 'Biaya pendaftaran tidak boleh bernilai negatif.',
+            'registration_fee.min' => $mustHavePayment ? 'Biaya event berbayar harus lebih besar dari Rp 0.' : 'Biaya pendaftaran tidak boleh bernilai negatif.',
             'registration_fee.max' => 'Biaya pendaftaran maksimal Rp 99.999.999.',
             'payment_method.max' => 'Metode / nama bank maksimal 100 karakter.',
-            'payment_account.max' => 'Nomor rekening / akun pembayaran maksimal 255 karakter.',
+            'payment_category.required' => 'Pilih metode transfer manual bank atau QRIS untuk event berbayar.',
+            'registration_fee.required' => 'Nominal biaya pendaftaran wajib diisi untuk event berbayar.',
+            'payment_account.required' => 'Nomor VA wajib diisi untuk transfer bank.',
+            'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
+            'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
+            'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
+
+        if ($mustHavePayment && !in_array($validated['payment_category'], ['bank', 'qris'], true)) {
+            return back()->withInput()->withErrors([
+                'payment_category' => 'Event berbayar hanya mendukung transfer manual bank atau QRIS.',
+            ]);
+        }
+        if (
+            $mustHavePayment
+            && $validated['payment_category'] === 'qris'
+            && !$request->hasFile('qris_image')
+            && !$event->qris_image
+            && !$community->payment_qris_image
+        ) {
+            return back()->withInput()->withErrors([
+                'qris_image' => 'Unggah gambar QRIS atau simpan QRIS default komunitas terlebih dahulu.',
+            ]);
+        }
 
         $overlapChecker = app(ProviderActivityOverlap::class);
         $overlaps = $overlapChecker->inspect(
@@ -408,8 +489,6 @@ class EventController extends Controller
         }
         $overlapWarnings = $overlaps['warnings'];
 
-        $isDraftAction = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
-
         // Status logic on update:
         // Event yang sudah terbit / bukan draft tidak boleh dikembalikan ke status draft
         if ($event->status === 'draft') {
@@ -419,7 +498,7 @@ class EventController extends Controller
         }
 
         // Pengecekan komunitas verified jika event berbayar dan akan dipublikasikan / sedang terbit
-        $isPaidEvent = ($request->is_paid === '1') || ((float) ($validated['registration_fee'] ?? 0) > 0);
+        $isPaidEvent = $paidRequest;
         if ($newStatus !== 'draft' && $isPaidEvent && !$community->isVerified()) {
             return back()->withInput()->withErrors([
                 'is_paid' => 'Komunitas Anda belum terverifikasi. Hanya komunitas terverifikasi yang dapat membuat event berbayar (tiket).',
@@ -464,12 +543,6 @@ class EventController extends Controller
         if (!empty($validated['timezone'])) {
             $extraInfo[] = "Zona Waktu Acara: " . $validated['timezone'];
         }
-        if (!empty($validated['payment_method'])) {
-            $extraInfo[] = "Metode Pembayaran: " . $validated['payment_method'];
-        }
-        if (!empty($validated['payment_account'])) {
-            $extraInfo[] = "No. Rekening / Tujuan: " . $validated['payment_account'];
-        }
         if (!empty($validated['organizer_contact'])) {
             $extraInfo[] = "Kontak Penyelenggara: " . $validated['organizer_contact'];
         }
@@ -478,7 +551,26 @@ class EventController extends Controller
             $requirements = trim($requirements . "\n\n--- INFORMASI PENDAFTARAN & KONTAK ---\n" . implode("\n", $extraInfo));
         }
 
-        $registrationFee = ($request->is_paid === '1') ? ($validated['registration_fee'] ?? 0) : 0;
+        $registrationFee = $paidRequest ? ($validated['registration_fee'] ?? 0) : 0;
+        $paymentCategory = $paidRequest ? ($validated['payment_category'] ?? null) : null;
+        $paymentMethod = $paymentCategory === 'bank' ? ($validated['payment_method'] ?? null) : null;
+        $paymentAccount = $paymentCategory === 'bank' ? ($validated['payment_account'] ?? null) : null;
+        $paymentAccountName = $paymentCategory === 'bank' ? ($validated['payment_account_name'] ?? null) : null;
+        $oldQrisPath = $event->qris_image;
+        $qrisPath = $oldQrisPath;
+        if (!$paidRequest || $paymentCategory !== 'qris') {
+            $qrisPath = null;
+        } elseif ($request->hasFile('qris_image')) {
+            try {
+                $qrisPath = $request->file('qris_image')->store('events/qris', config('filesystems.default'));
+            } catch (\Throwable $e) {
+                Log::error('Gagal mengunggah barcode QRIS event: ' . $e->getMessage());
+                return back()->withInput()->withErrors(['qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.']);
+            }
+            if (!$qrisPath) {
+                return back()->withInput()->withErrors(['qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.']);
+            }
+        }
 
         $updateData = [
             'title' => $validated['title'],
@@ -492,6 +584,11 @@ class EventController extends Controller
             'end_time' => $validated['end_time'] ?? null,
             'capacity' => $capacity,
             'registration_fee' => $registrationFee,
+            'payment_category' => $paymentCategory,
+            'payment_method' => $paymentMethod,
+            'payment_account' => $paymentAccount,
+            'payment_account_name' => $paymentAccountName,
+            'qris_image' => $qrisPath,
             'requirements' => $requirements ?: null,
             'registration_close_at' => $validated['registration_close_at'],
             'status' => $newStatus,
@@ -522,7 +619,14 @@ class EventController extends Controller
         });
 
         if ($blockingOverlaps !== []) {
+            if ($qrisPath && $qrisPath !== $oldQrisPath) {
+                Storage::disk(config('filesystems.default'))->delete($qrisPath);
+            }
             return back()->withInput()->withErrors(['event_date' => implode(' ', $blockingOverlaps)]);
+        }
+
+        if ($oldQrisPath && $oldQrisPath !== $qrisPath) {
+            Storage::disk(config('filesystems.default'))->delete($oldQrisPath);
         }
 
         $redirect = redirect()->route('penyedia-komunitas.events.index')
@@ -540,6 +644,21 @@ class EventController extends Controller
         if (!$event->canBePublished()) {
             return redirect()->route('penyedia-komunitas.events.index')
                 ->with('error', 'Hanya event dengan status Draft yang dapat dipublikasikan.');
+        }
+
+        if ((float) $event->registration_fee > 0) {
+            $community = $event->community;
+            $hasBankDestination = $event->payment_category === 'bank'
+                && filled($event->payment_method ?: $community?->payment_bank)
+                && preg_match('/^[0-9]{6,20}$/', (string) ($event->payment_account ?: $community?->payment_account))
+                && filled($event->payment_account_name ?: $community?->payment_account_name);
+            $hasQrisDestination = $event->payment_category === 'qris'
+                && filled($event->qris_image ?: $community?->payment_qris_image);
+
+            if (!$hasBankDestination && !$hasQrisDestination) {
+                return redirect()->route('penyedia-komunitas.events.index')
+                    ->with('error', 'Lengkapi tujuan transfer manual bank atau QRIS sebelum mempublikasikan event berbayar.');
+            }
         }
 
         if ($event->registration_fee > 0 && !$event->community->isVerified()) {

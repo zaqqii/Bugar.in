@@ -199,6 +199,59 @@ class AkunController extends Controller
             ->with('success', 'Informasi dan cover komunitas berhasil diperbarui!');
     }
 
+    /** Simpan rekening transfer dan QRIS default untuk event berbayar. */
+    public function updatePaymentSettings(Request $request)
+    {
+        $community = Community::where('owner_id', Auth::id())->firstOrFail();
+
+        $validated = $request->validate([
+            'payment_bank' => ['nullable', 'required_with:payment_account,payment_account_name', 'string', 'max:100'],
+            'payment_account' => ['nullable', 'required_with:payment_bank,payment_account_name', 'regex:/^[0-9]{6,20}$/'],
+            'payment_account_name' => ['nullable', 'required_with:payment_bank,payment_account', 'string', 'max:255'],
+            'payment_qris_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ], [
+            'payment_bank.required_with' => 'Nama bank wajib dilengkapi bersama nomor rekening dan nama pemilik.',
+            'payment_account.required_with' => 'Nomor VA wajib dilengkapi bersama bank dan nama pemilik.',
+            'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
+            'payment_account_name.required_with' => 'Nama pemilik rekening wajib dilengkapi bersama bank dan nomor VA.',
+            'payment_qris_image.image' => 'QRIS harus berupa file gambar.',
+            'payment_qris_image.mimes' => 'QRIS harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'payment_qris_image.max' => 'Ukuran QRIS maksimal 2 MB.',
+        ]);
+
+        $oldQrisPath = $community->payment_qris_image;
+        $qrisPath = $oldQrisPath;
+        if ($request->hasFile('payment_qris_image')) {
+            $disk = config('filesystems.default');
+            try {
+                $qrisPath = $request->file('payment_qris_image')->store('communities/payment-qris', $disk);
+            } catch (\Throwable $e) {
+                return back()->withInput()->withErrors([
+                    'payment_qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ])->with('activeTab', 'pembayaran');
+            }
+
+            if (!$qrisPath) {
+                return back()->withInput()->withErrors([
+                    'payment_qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ])->with('activeTab', 'pembayaran');
+            }
+        }
+
+        $community->payment_bank = $validated['payment_bank'] ?? null;
+        $community->payment_account = $validated['payment_account'] ?? null;
+        $community->payment_account_name = $validated['payment_account_name'] ?? null;
+        $community->payment_qris_image = $qrisPath;
+        $community->save();
+
+        if ($oldQrisPath && $oldQrisPath !== $qrisPath) {
+            Storage::disk(config('filesystems.default'))->delete($oldQrisPath);
+        }
+
+        return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'pembayaran'])
+            ->with('success', 'Tujuan pembayaran default berhasil disimpan.');
+    }
+
     /**
      * Ajukan verifikasi komunitas (versi gratis 15 pengikut atau berbayar).
      * Seluruh jalur masuk ke status 'pending' untuk diverifikasi oleh admin.
