@@ -4,12 +4,17 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Models\Payment;
 use App\Models\User;
+use App\Services\PaymentService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AkunController extends Controller
 {
@@ -256,30 +261,47 @@ class AkunController extends Controller
      * Ajukan verifikasi komunitas (versi gratis 15 pengikut atau berbayar).
      * Seluruh jalur masuk ke status 'pending' untuk diverifikasi oleh admin.
      */
-    public function verify(Request $request)
+    public function verify(Request $request, PaymentService $payments)
     {
         /** @var User $user */
         $user = Auth::user();
 
         $community = Community::where('owner_id', $user->id)->firstOrFail();
 
-        // 2) PENGAJUAN ULANG: Tolak jika status sudah pending atau verified
-        if ($community->verification_status === 'pending') {
-            return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
-                ->with('error', 'Pengajuan verifikasi komunitas Anda sedang dalam proses peninjauan oleh admin.');
-        }
-
         if ($community->verification_status === 'verified') {
             return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
                 ->with('error', 'Komunitas Anda sudah berstatus resmi terverifikasi.');
         }
 
+        $adminAccounts = config('payment.admin_accounts', []);
+        $availableAccountKeys = array_keys(array_filter($adminAccounts, static function ($account, $key) {
+            return is_array($account)
+                && ($account['key'] ?? null) === $key
+                && filled($account['account'] ?? null)
+                && filled($account['name'] ?? null)
+                && !str_starts_with((string) $account['account'], 'ISI_')
+                && !str_starts_with((string) $account['name'], 'ISI_');
+        }, ARRAY_FILTER_USE_BOTH));
+
         $validated = $request->validate([
             'verification_type' => ['required', 'in:free,paid'],
-            'payment_method' => ['nullable', 'string', 'max:50'],
+            'account_key' => ['required_if:verification_type,paid', 'nullable', 'string', Rule::in($availableAccountKeys)],
+        ], [
+            'account_key.required_if' => 'Pilih satu rekening tujuan pembayaran admin.',
+            'account_key.in' => 'Rekening tujuan yang dipilih belum tersedia. Hubungi admin untuk informasi selanjutnya.',
         ]);
 
         $type = $validated['verification_type'];
+
+        // Pengajuan gratis yang masih pending tetap tidak dapat diajukan ulang.
+        // Pengajuan paid pending boleh diteruskan untuk menyelesaikan transaksi yang belum sempat dibuat.
+        if (
+            $community->verification_status === 'pending'
+            && ($community->verification_type !== 'paid' || $type !== 'paid')
+        ) {
+            return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
+                ->with('error', 'Pengajuan verifikasi komunitas Anda sedang dalam proses peninjauan oleh admin.');
+        }
 
         if ($type === 'free') {
             // Syarat: Minimal 15 pengikut
@@ -289,50 +311,117 @@ class AkunController extends Controller
                     ->with('error', "Komunitas belum memenuhi syarat verifikasi gratis. Diperlukan minimal 15 pengikut (saat ini baru {$actualFollowers} pengikut).");
             }
 
-            $updateData = [
-                'verification_status' => 'pending',
-                'rejection_reason' => null,
-            ];
+            $community->verification_status = 'pending';
+            $community->rejection_reason = null;
             if (Schema::hasColumn('communities', 'verification_type')) {
-                $updateData['verification_type'] = 'free_followers';
+                $community->verification_type = 'free_followers';
             }
             if (Schema::hasColumn('communities', 'verification_requested_at')) {
-                $updateData['verification_requested_at'] = now();
+                $community->verification_requested_at = now();
             }
-
-            $community->update($updateData);
+            $community->save();
 
             return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
                 ->with('success', 'Pengajuan verifikasi komunitas (15+ pengikut) berhasil dikirim. Menunggu persetujuan admin.');
         }
 
         if ($type === 'paid') {
-            // Opsi berbayar: Set status pending, jangan isi verified_at
-            $paymentMethod = $validated['payment_method'] ?? 'qris';
+            $accountKey = $validated['account_key'];
 
-            $updateData = [
-                'verification_status' => 'pending',
-                'rejection_reason' => null,
-            ];
-            if (Schema::hasColumn('communities', 'verification_type')) {
-                $updateData['verification_type'] = 'paid';
-            }
-            if (Schema::hasColumn('communities', 'verification_fee')) {
-                $updateData['verification_fee'] = 99000;
-            }
-            if (Schema::hasColumn('communities', 'verification_payment_method')) {
-                $updateData['verification_payment_method'] = $paymentMethod;
-            }
-            if (Schema::hasColumn('communities', 'verification_requested_at')) {
-                $updateData['verification_requested_at'] = now();
-            }
+            try {
+                DB::transaction(function () use ($community, $accountKey, $user, $payments): void {
+                    $lockedCommunity = Community::query()
+                        ->whereKey($community->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
 
-            $community->update($updateData);
+                    if ($lockedCommunity->verification_status === 'verified') {
+                        throw ValidationException::withMessages([
+                            'verification_type' => 'Komunitas ini sudah terverifikasi.',
+                        ]);
+                    }
+
+                    if ($lockedCommunity->verification_status === 'pending' && $lockedCommunity->verification_type !== 'paid') {
+                        throw ValidationException::withMessages([
+                            'verification_type' => 'Pengajuan gratis yang masih ditinjau tidak dapat diganti menjadi pengajuan berbayar.',
+                        ]);
+                    }
+
+                    $lockedCommunity->verification_status = 'pending';
+                    $lockedCommunity->verification_type = 'paid';
+                    $lockedCommunity->verification_fee = 99000;
+                    $lockedCommunity->verification_payment_method = $accountKey;
+                    $lockedCommunity->verification_requested_at = now();
+                    $lockedCommunity->rejection_reason = null;
+                    $lockedCommunity->verified_at = null;
+                    $lockedCommunity->save();
+
+                    $payments->createCommunityVerification($lockedCommunity, $accountKey, $user);
+                });
+            } catch (AuthorizationException $exception) {
+                abort(403, 'Anda tidak berhak membuat pembayaran verifikasi untuk komunitas ini.');
+            } catch (ValidationException $exception) {
+                return back()->withErrors($exception->errors())->withInput();
+            }
 
             return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
-                ->with('success', 'Pengajuan verifikasi berbayar berhasil dikirim. Menunggu pembayaran dan persetujuan admin.');
+                ->with('success', 'Transaksi verifikasi berbayar disiapkan. Lakukan transfer manual dan unggah bukti untuk diperiksa admin.');
         }
 
         return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi']);
+    }
+
+    public function submitVerificationProof(Request $request, Payment $payment, PaymentService $payments)
+    {
+        $user = Auth::user();
+        $community = Community::query()
+            ->where('owner_id', $user->getKey())
+            ->whereKey($payment->community_id)
+            ->firstOrFail();
+
+        abort_unless(
+            $payment->purpose === Payment::PURPOSE_COMMUNITY_VERIFICATION
+                && (int) $payment->payer_id === (int) $user->getKey(),
+            404
+        );
+
+        abort_unless(
+            $community->verification_type === 'paid'
+                && $community->verification_status === 'pending'
+                && (int) $community->payments()
+                    ->where('purpose', Payment::PURPOSE_COMMUNITY_VERIFICATION)
+                    ->latest('id')
+                    ->value('id') === (int) $payment->getKey(),
+            404
+        );
+
+        $validated = $request->validate([
+            'proof' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'sender_name' => ['required', 'string', 'max:255'],
+            'transferred_at' => ['required', 'date'],
+        ], [
+            'proof.required' => 'Bukti transfer wajib diunggah.',
+            'proof.image' => 'Bukti transfer harus berupa gambar.',
+            'proof.mimes' => 'Bukti transfer harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'proof.max' => 'Ukuran bukti transfer maksimal 2 MB.',
+            'sender_name.required' => 'Nama pengirim wajib diisi.',
+            'sender_name.max' => 'Nama pengirim maksimal 255 karakter.',
+            'transferred_at.required' => 'Waktu transfer wajib diisi.',
+            'transferred_at.date' => 'Waktu transfer tidak valid.',
+        ]);
+
+        try {
+            $payments->submitProof($payment, $request->file('proof'), [
+                'sender_name' => $validated['sender_name'],
+                'transferred_at' => $validated['transferred_at'],
+            ], $user);
+        } catch (AuthorizationException $exception) {
+            abort(403, 'Anda tidak berhak mengunggah bukti pembayaran komunitas ini.');
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors())->withInput();
+        }
+
+        return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
+            ->with('success', 'Bukti transfer berhasil dikirim dan sedang menunggu pemeriksaan admin.');
     }
 }

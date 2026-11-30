@@ -257,6 +257,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
     Route::put('/akun/komunitas', [PenyediaAkunController::class, 'updateCommunity'])->name('akun.update-community');
     Route::post('/akun/verifikasi', [PenyediaAkunController::class, 'verify'])->name('akun.verify');
+    // === PEMBAYARAN (PAY-06) ===
+    Route::post('/akun/verifikasi/{payment}/bukti', [PenyediaAkunController::class, 'submitVerificationProof'])
+        ->middleware('throttle:20,1')
+        ->name('akun.verification-proof');
     Route::post('/logout', [PenyediaKomunitasAuthController::class, 'logout'])->name('logout');
 });
 

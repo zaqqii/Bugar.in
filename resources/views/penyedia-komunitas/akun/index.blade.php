@@ -545,6 +545,19 @@
     {{-- TAB 2: VERIFIKASI KOMUNITAS (2 OPSI: GRATIS 15 FOLLOWERS / BERBAYAR) --}}
     {{-- ============================================================ --}}
     <div x-show="activeTab === 'verifikasi'" class="space-y-6">
+        @php
+            $verificationPayment = $community?->payments()
+                ->where('purpose', \App\Models\Payment::PURPOSE_COMMUNITY_VERIFICATION)
+                ->latest('id')
+                ->first();
+            $verificationAccounts = collect(config('payment.admin_accounts', []))
+                ->filter(fn ($account, $key) => is_array($account)
+                    && ($account['key'] ?? null) === $key
+                    && filled($account['account'] ?? null)
+                    && filled($account['name'] ?? null)
+                    && !str_starts_with((string) $account['account'], 'ISI_')
+                    && !str_starts_with((string) $account['name'], 'ISI_'));
+        @endphp
 
         {{-- STATUS CURRENT VERIFICATION HERO BANNER --}}
         @if($isVerified)
@@ -569,7 +582,7 @@
                             <p class="text-xs text-white/70">
                                 Diverifikasi sejak: {{ $community->verified_at->translatedFormat('d F Y, H:i') }} WIB
                                 @if(!empty($community->verification_type))
-                                    • Jalur: {{ $community->verification_type === 'paid' ? 'Verifikasi Instan' : '15+ Pengikut Komunitas' }}
+                                    • Jalur: {{ $community->verification_type === 'paid' ? 'Verifikasi Berbayar' : '15+ Pengikut Komunitas' }}
                                 @endif
                             </p>
                         @endif
@@ -590,13 +603,17 @@
                     <div class="space-y-2">
                         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wide border border-amber-400/30">
                             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                            Status: Menunggu Persetujuan Admin
+                            Status: {{ $community?->verification_type === 'paid' ? ($verificationPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED ? 'Menunggu Pemeriksaan Admin' : 'Menunggu Bukti Transfer') : 'Menunggu Persetujuan Admin' }}
                         </div>
                         <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
                             Permohonan Verifikasi Sedang Ditinjau
                         </h2>
                         <p class="text-amber-100/90 text-sm max-w-xl leading-relaxed">
-                            Permohonan verifikasi komunitas Anda telah diterima dan sedang dalam antrean verifikasi oleh tim Admin Bugar.in. Fitur pembuatan event berbayar dan streak olahraga akan segera aktif setelah disetujui.
+                            @if($community?->verification_type === 'paid' && $verificationPayment?->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                Lengkapi transfer manual dan unggah bukti pembayaran. Setelah itu, admin akan memeriksa pembayaran dan permohonan Anda.
+                            @else
+                                Permohonan verifikasi komunitas Anda telah diterima dan sedang dalam antrean verifikasi oleh tim Admin Bugar.in. Fitur pembuatan event berbayar dan streak olahraga akan segera aktif setelah disetujui.
+                            @endif
                         </p>
                         @if($community?->verification_requested_at)
                             <p class="text-xs text-white/70">
@@ -613,9 +630,9 @@
                             <svg class="w-4 h-4 text-amber-400 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            Antrean Admin:
+                            {{ $community?->verification_type === 'paid' && $verificationPayment?->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED ? 'Pembayaran:' : 'Antrean Admin:' }}
                         </div>
-                        <div>• Status: <span class="text-amber-300 font-semibold">Sedang Ditinjau</span></div>
+                        <div>• Status: <span class="text-amber-300 font-semibold">{{ $community?->verification_type === 'paid' ? str_replace('_', ' ', $verificationPayment?->status ?? 'awaiting_proof') : 'Sedang Ditinjau' }}</span></div>
                         <div>• Jadwal Rutin: <span class="text-emerald-400 font-semibold">Tersedia</span></div>
                         <div>• Event Berbayar: <span class="text-amber-300 font-semibold">Menunggu Verifikasi</span></div>
                     </div>
@@ -682,6 +699,53 @@
                     </div>
                 </div>
             </div>
+        @endif
+
+        @if($community?->verification_type === 'paid' && $community?->verification_status === 'pending' && $verificationPayment)
+            <section class="rounded-2xl border border-primary-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wide text-primary-700">Pembayaran verifikasi • transfer manual</p>
+                        <h3 class="mt-1 text-lg font-extrabold text-slate-900">Rp {{ number_format((float) $verificationPayment->amount, 0, ',', '.') }}</h3>
+                        <p class="mt-1 text-sm text-slate-600">Status: <strong>{{ str_replace('_', ' ', $verificationPayment->status) }}</strong>. Admin akan memeriksa bukti transfer sebelum memproses verifikasi.</p>
+                    </div>
+                    @if($verificationPayment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                        <span class="inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">Menunggu pemeriksaan admin</span>
+                    @endif
+                </div>
+
+                <div class="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                    <p class="font-bold">Tujuan transfer</p>
+                    <p>{{ $verificationPayment->destination_bank ?? 'QRIS' }} {{ $verificationPayment->destination_account ? '• '.$verificationPayment->destination_account : '' }}</p>
+                    <p>a.n. {{ $verificationPayment->destination_name ?? '-' }}</p>
+                    @if($verificationPayment->destination_qris)
+                        <img src="{{ asset($verificationPayment->destination_qris) }}" alt="QRIS tujuan pembayaran" class="mt-3 max-h-56 w-auto rounded-lg border border-slate-200">
+                    @endif
+                </div>
+
+                @if($verificationPayment->rejection_reason)
+                    <p class="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">Catatan pemeriksaan: {{ $verificationPayment->rejection_reason }}</p>
+                @endif
+
+                @if(in_array($verificationPayment->status, [\App\Models\Payment::STATUS_AWAITING_PROOF, \App\Models\Payment::STATUS_REJECTED], true) && (int) $verificationPayment->proof_attempts < (int) config('payment.max_proof_attempts', 3))
+                    <form action="{{ route('penyedia-komunitas.akun.verification-proof', $verificationPayment) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+                        @csrf
+                        <label class="text-xs font-semibold text-slate-700">Nama pengirim
+                            <input name="sender_name" required maxlength="255" value="{{ old('sender_name') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm" autocomplete="name">
+                        </label>
+                        <label class="text-xs font-semibold text-slate-700">Waktu transfer
+                            <input name="transferred_at" type="datetime-local" required value="{{ old('transferred_at') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+                        </label>
+                        <label class="sm:col-span-2 text-xs font-semibold text-slate-700">Bukti transfer (JPG, PNG, WEBP; maks. 2 MB)
+                            <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" required class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
+                        </label>
+                        <p class="sm:col-span-2 text-xs text-slate-500">Sisa kesempatan unggah: {{ max(0, (int) config('payment.max_proof_attempts', 3) - (int) $verificationPayment->proof_attempts) }}</p>
+                        <button type="submit" class="sm:col-span-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white hover:bg-primary-700">Kirim bukti untuk diperiksa admin</button>
+                    </form>
+                @elseif($verificationPayment->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                    <p class="text-sm text-rose-700">Kesempatan unggah bukti sudah habis. Hubungi admin untuk bantuan.</p>
+                @endif
+            </section>
         @endif
 
         {{-- 2 PILIHAN METODE VERIFIKASI (GRATIS vs BERBAYAR) --}}
@@ -803,7 +867,7 @@
                         </div>
                         <h3 class="text-xl font-extrabold text-slate-900">Verifikasi Berbayar (Fast Track)</h3>
                         <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                            Tidak ingin menunggu sampai 15 pengikut? Ajukan verifikasi berbayar untuk ditinjau oleh admin Bugar.in.
+                            Ajukan verifikasi berbayar melalui transfer manual. Bukti pembayaran akan diperiksa admin sebelum permohonan diproses.
                         </p>
                     </div>
 
@@ -815,7 +879,7 @@
                             <span class="text-xs text-slate-500 font-medium">/ selamanya</span>
                         </div>
                         <p class="text-[11px] text-primary-700 font-semibold mt-1">
-                            ✓ Menunggu konfirmasi pembayaran dan persetujuan admin
+                            ✓ Transfer manual • menunggu pemeriksaan penerima
                         </p>
                     </div>
 
@@ -836,7 +900,7 @@
                             <svg class="w-4 h-4 text-primary-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Dukungan pembayaran QRIS & Virtual Account</span>
+                            <span>Pilihan rekening admin untuk transfer manual</span>
                         </li>
                     </ul>
                 </div>
@@ -1055,52 +1119,21 @@
                     </div>
                 </div>
 
-                {{-- Payment Method Selection --}}
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Pilih Metode Pembayaran
-                    </label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition"
-                               :class="selectedPaymentMethod === 'qris' ? 'border-primary-500 bg-primary-50/50 ring-2 ring-primary-500/20' : 'border-slate-200 hover:bg-slate-50'">
-                            <input type="radio" name="payment_method" value="qris" x-model="selectedPaymentMethod" class="sr-only">
-                            <span class="text-sm">⚡</span>
-                            <div class="text-left">
-                                <span class="block text-xs font-bold text-slate-800">QRIS Instan</span>
-                                <span class="block text-[10px] text-slate-400">Gopay, OVO, Shopee</span>
-                            </div>
-                        </label>
-
-                        <label class="p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition"
-                               :class="selectedPaymentMethod === 'bca' ? 'border-primary-500 bg-primary-50/50 ring-2 ring-primary-500/20' : 'border-slate-200 hover:bg-slate-50'">
-                            <input type="radio" name="payment_method" value="bca" x-model="selectedPaymentMethod" class="sr-only">
-                            <span class="text-sm">🏦</span>
-                            <div class="text-left">
-                                <span class="block text-xs font-bold text-slate-800">BCA Virtual</span>
-                                <span class="block text-[10px] text-slate-400">Transfer Otomatis</span>
-                            </div>
-                        </label>
-
-                        <label class="p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition"
-                               :class="selectedPaymentMethod === 'mandiri' ? 'border-primary-500 bg-primary-50/50 ring-2 ring-primary-500/20' : 'border-slate-200 hover:bg-slate-50'">
-                            <input type="radio" name="payment_method" value="mandiri" x-model="selectedPaymentMethod" class="sr-only">
-                            <span class="text-sm">🏦</span>
-                            <div class="text-left">
-                                <span class="block text-xs font-bold text-slate-800">Mandiri VA</span>
-                                <span class="block text-[10px] text-slate-400">Livin' Mandiri</span>
-                            </div>
-                        </label>
-
-                        <label class="p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition"
-                               :class="selectedPaymentMethod === 'bri' ? 'border-primary-500 bg-primary-50/50 ring-2 ring-primary-500/20' : 'border-slate-200 hover:bg-slate-50'">
-                            <input type="radio" name="payment_method" value="bri" x-model="selectedPaymentMethod" class="sr-only">
-                            <span class="text-sm">🏦</span>
-                            <div class="text-left">
-                                <span class="block text-xs font-bold text-slate-800">BRI BRIVA</span>
-                                <span class="block text-[10px] text-slate-400">BRImo & ATM</span>
-                            </div>
-                        </label>
-                    </div>
+                    <label for="account_key" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Pilih rekening tujuan admin</label>
+                    @if($verificationAccounts->isEmpty())
+                        <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Rekening tujuan belum disiapkan admin. Pengajuan pembayaran belum dapat dibuat; silakan hubungi admin.</p>
+                    @else
+                        <select id="account_key" name="account_key" required class="w-full rounded-xl border-slate-300 text-sm">
+                            <option value="">Pilih rekening</option>
+                            @foreach($verificationAccounts as $key => $account)
+                                <option value="{{ $key }}" @selected(old('account_key') === $key)>
+                                    {{ $account['bank'] ?? 'Rekening admin' }} • {{ $account['account'] }} a.n. {{ $account['name'] }}{{ filled($account['qris_image'] ?? null) ? ' (tersedia QRIS)' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    @endif
+                    <p class="mt-2 text-xs text-slate-500">Setelah dibuat, transfer dilakukan manual. Unggah bukti pembayaran untuk diperiksa penerima.</p>
                 </div>
 
                 {{-- Action Buttons --}}
@@ -1109,9 +1142,10 @@
                             class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
                         Batal
                     </button>
-                    <button type="submit"
+                    <button type="submit" @disabled($verificationAccounts->isEmpty())
+                            @if($verificationAccounts->isEmpty()) disabled @endif
                             class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 hover:from-blue-800 hover:to-cyan-700 text-white text-xs font-bold shadow-md transition cursor-pointer">
-                        Kirim Pengajuan Verifikasi
+                        Siapkan Pembayaran Manual
                     </button>
                 </div>
             </form>
