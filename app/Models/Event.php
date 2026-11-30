@@ -40,6 +40,7 @@ class Event extends Model
     'payment_category',
     'payment_method',
     'payment_account',
+    'payment_account_name',
     'organizer_contact',
     ];
 

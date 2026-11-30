@@ -47,7 +47,7 @@
 @endphp
 
 <div class="max-w-6xl mx-auto space-y-6 pb-16" x-data="{
-    activeTab: (new URLSearchParams(window.location.search)).get('tab') || 'komunitas',
+    activeTab: @json(old('_active_tab', request('tab', 'komunitas'))),
     paidModalOpen: false,
     selectedPaymentMethod: 'qris',
     coverPreview: '{{ $coverUrl }}',
@@ -181,7 +181,7 @@
 
     {{-- NAVIGATION TABS --}}
     <div class="border-b border-slate-200">
-        <nav class="flex space-x-6" aria-label="Tabs">
+        <nav class="flex flex-wrap gap-x-6" aria-label="Tabs">
             <button type="button"
                     @click="activeTab = 'komunitas'"
                     class="py-3 px-1 border-b-2 font-bold text-sm flex items-center gap-2 transition-all cursor-pointer"
@@ -207,6 +207,18 @@
                 @if(!$isVerified)
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                 @endif
+            </button>
+
+            <button type="button"
+                    @click="activeTab = 'pembayaran'"
+                    class="py-3 px-1 border-b-2 font-bold text-sm flex items-center gap-2 transition-all cursor-pointer"
+                    :class="activeTab === 'pembayaran'
+                        ? 'border-primary-600 text-primary-600'
+                        : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h2m4 0h2m-9 5h12a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span>Tujuan Pembayaran</span>
             </button>
 
             <button type="button"
@@ -457,6 +469,74 @@
                         </button>
                     </div>
                 </div>
+            </form>
+        @endif
+    </div>
+
+    {{-- TAB TUJUAN PEMBAYARAN DEFAULT --}}
+    <div x-show="activeTab === 'pembayaran'" class="space-y-6">
+        @if(!$community)
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                <p class="text-slate-500 text-sm">Daftarkan komunitas terlebih dahulu untuk mengatur tujuan pembayaran.</p>
+            </div>
+        @else
+            <form action="{{ route('penyedia-komunitas.akun.update-payment-settings') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="_active_tab" value="pembayaran">
+
+                <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-7 space-y-6">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Tujuan Pembayaran Default</h2>
+                        <p class="text-xs text-slate-500 mt-1">Data ini akan menjadi isian awal untuk event berbayar. Anda tetap dapat memakai tujuan berbeda pada tiap event.</p>
+                    </div>
+
+                    <div class="rounded-xl bg-rose-50 border border-rose-100 p-4 text-xs text-rose-800">
+                        Pembayaran dilakukan melalui transfer manual. Pastikan rekening dan QRIS yang disimpan benar sebelum digunakan peserta.
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="payment_bank" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Bank</label>
+                            <input id="payment_bank" name="payment_bank" type="text" maxlength="100" value="{{ old('payment_bank', $community->payment_bank) }}" placeholder="Contoh: BCA"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10">
+                            @error('payment_bank')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="payment_account" class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Virtual Account / Rekening</label>
+                            <input id="payment_account" name="payment_account" type="text" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" value="{{ old('payment_account', $community->payment_account) }}" placeholder="6 sampai 20 digit angka"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10">
+                            <p class="text-[11px] text-slate-500 mt-1">Nomor simulasi diperbolehkan untuk keperluan MVP.</p>
+                            @error('payment_account')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="payment_account_name" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Pemilik Rekening</label>
+                            <input id="payment_account_name" name="payment_account_name" type="text" maxlength="255" value="{{ old('payment_account_name', $community->payment_account_name) }}" placeholder="Nama sesuai rekening"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10">
+                            @error('payment_account_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-5">
+                        <label for="payment_qris_image" class="block text-sm font-semibold text-slate-700 mb-1.5">Gambar QRIS Default (Opsional)</label>
+                        <input id="payment_qris_image" name="payment_qris_image" type="file" accept="image/jpeg,image/png,image/jpg,image/webp"
+                               class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-rose-50 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-rose-700 hover:file:bg-rose-100">
+                        <p class="text-[11px] text-slate-500 mt-1">JPG, PNG, atau WEBP; maksimal 2 MB.</p>
+                        @error('payment_qris_image')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                        @if($community->payment_qris_image)
+                            <div class="mt-4 flex items-start gap-3">
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($community->payment_qris_image) }}" alt="QRIS default komunitas" class="w-28 h-28 object-contain rounded-xl border border-slate-200 bg-white p-2">
+                                <p class="text-xs text-slate-500">QRIS saat ini tersimpan sebagai tujuan default komunitas.</p>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex justify-end border-t border-slate-100 pt-5">
+                        <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+                            Simpan Tujuan Pembayaran
+                        </button>
+                    </div>
+                </section>
             </form>
         @endif
     </div>

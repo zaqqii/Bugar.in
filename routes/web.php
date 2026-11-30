@@ -23,10 +23,13 @@ use App\Models\Schedule;
 use App\Http\Controllers\Admin\CommunityManagementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
-// === PEMBAYARAN (PAY-02) ===
+// === PEMBAYARAN (PAY-02, PAY-03) ===
 Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
     ->middleware('auth')
     ->name('payments.proof');
+Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\AkunController::class, 'updatePaymentSettings'])
+    ->middleware(['auth', 'community_owner'])
+    ->name('penyedia-komunitas.akun.update-payment-settings');
 
 // Landing Page
 Route::get('/', [LandingController::class, 'index'])->name('landing');
