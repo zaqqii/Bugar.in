@@ -72,6 +72,18 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
         return $this->morphMany(Participant::class, 'participatable');
     }
 
+    public function payments()
+    {
+        return $this->hasManyThrough(
+            Payment::class,
+            Participant::class,
+            'participatable_id',
+            'participant_id',
+            'id',
+            'id'
+        )->where('participants.participatable_type', self::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->whereIn('status', ['published', 'registration_closed', 'ongoing']);

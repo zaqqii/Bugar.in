@@ -23,6 +23,11 @@ use App\Models\Schedule;
 use App\Http\Controllers\Admin\CommunityManagementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
+// === PEMBAYARAN (PAY-02) ===
+Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
+    ->middleware('auth')
+    ->name('payments.proof');
+
 // Landing Page
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
@@ -249,6 +254,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
 // MEDIA STREAMING ROUTE (Cloudflare R2 with Fast Local Disk Cache)
 // ============================================================
 Route::get('/media/{path}', function (string $path) {
+    if (str_starts_with(ltrim($path, '/'), 'payments/')) {
+        abort(404);
+    }
+
     $cachedFile = public_path('media/' . $path);
 
     // 1. Jika sudah ada di cache lokal public/media, kirim langsung (super cepat ~1ms)
