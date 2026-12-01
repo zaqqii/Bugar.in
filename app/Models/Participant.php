@@ -54,6 +54,11 @@ class Participant extends Model
         return $this->hasOne(Attendance::class, 'participant_id');
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'participant_id');
+    }
+
     public function scopeActive($query)
     {
         return $query->whereIn('status', ['registered', 'attended', 'waiting_list', 'waiting_payment']);

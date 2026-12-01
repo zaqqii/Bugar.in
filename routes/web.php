@@ -23,6 +23,14 @@ use App\Models\Schedule;
 use App\Http\Controllers\Admin\CommunityManagementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
+// === PEMBAYARAN (PAY-02, PAY-03) ===
+Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
+    ->middleware('auth')
+    ->name('payments.proof');
+Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\AkunController::class, 'updatePaymentSettings'])
+    ->middleware(['auth', 'community_owner'])
+    ->name('penyedia-komunitas.akun.update-payment-settings');
+
 // Landing Page
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
@@ -123,6 +131,9 @@ use App\Http\Controllers\PenyediaKomunitas\JadwalController as PenyediaJadwalCon
 // ============================================================
 Route::prefix('user')->name('user.')->middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-04) ===
+    Route::get('/payments/{participant}', [\App\Http\Controllers\User\PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/payments/{participant}/proof', [\App\Http\Controllers\User\PaymentController::class, 'store'])->middleware('throttle:20,1')->name('payments.store');
     Route::get('/onboarding/sports', [ProfileController::class, 'showOnboardingSports'])->name('onboarding.sports');
     Route::post('/onboarding/sports', [ProfileController::class, 'saveOnboardingSports'])->name('onboarding.sports.store');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -196,6 +207,10 @@ Route::prefix('auth/penyedia-komunitas')->name('auth.penyedia-komunitas.')->grou
 // ============================================================
 Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['auth', 'community_owner'])->group(function () {
     Route::get('/dashboard', [PenyediaDashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-05) ===
+    Route::get('/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::post('/pembayaran/{payment}/setujui', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'approve'])->name('pembayaran.approve');
+    Route::post('/pembayaran/{payment}/tolak', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'reject'])->name('pembayaran.reject');
     Route::view('/komunitas', 'penyedia-komunitas.komunitas.index')->name('komunitas.index');
     Route::get('/jadwal', [PenyediaJadwalController::class, 'index'])->name('jadwal.index');
     Route::get('/jadwal/create', [PenyediaJadwalController::class, 'create'])->name('jadwal.create');
@@ -244,6 +259,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
     Route::put('/akun/komunitas', [PenyediaAkunController::class, 'updateCommunity'])->name('akun.update-community');
     Route::post('/akun/verifikasi', [PenyediaAkunController::class, 'verify'])->name('akun.verify');
+    // === PEMBAYARAN (PAY-06) ===
+    Route::post('/akun/verifikasi/{payment}/bukti', [PenyediaAkunController::class, 'submitVerificationProof'])
+        ->middleware('throttle:20,1')
+        ->name('akun.verification-proof');
     Route::post('/logout', [PenyediaKomunitasAuthController::class, 'logout'])->name('logout');
 });
 
@@ -251,6 +270,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
 // MEDIA STREAMING ROUTE (Cloudflare R2 with Fast Local Disk Cache)
 // ============================================================
 Route::get('/media/{path}', function (string $path) {
+    if (str_starts_with(ltrim($path, '/'), 'payments/')) {
+        abort(404);
+    }
+
     $cachedFile = public_path('media/' . $path);
 
     // 1. Jika sudah ada di cache lokal public/media, kirim langsung (super cepat ~1ms)

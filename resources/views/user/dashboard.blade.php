@@ -2403,6 +2403,7 @@
                                             <p class="text-[10px] text-amber-700 leading-relaxed">
                                                 Selesaikan pembayaran <strong>Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</strong> kepada penyelenggara untuk konfirmasi pendaftaran.
                                             </p>
+                                            <a href="{{ route('user.payments.show', $eventParticipant) }}" class="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100">Bayar / Lihat pembayaran</a>
                                         @elseif($eventParticipant->status === 'waiting_list')
                                             <p class="text-[10px] text-blue-600 leading-relaxed">
                                                 Menunggu konfirmasi dari penyedia komunitas.

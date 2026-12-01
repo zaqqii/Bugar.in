@@ -328,6 +328,9 @@
                             <th class="py-3 px-5 w-12">No</th>
                             <th class="py-3 px-5">Peserta</th>
                             <th class="py-3 px-5">Status</th>
+                            @if((float) $event->registration_fee > 0)
+                                <th class="py-3 px-5">Pembayaran</th>
+                            @endif
                             <th class="py-3 px-5">Waktu Daftar</th>
                             <th class="py-3 px-5">Presensi</th>
                             <th class="py-3 px-5 text-right min-w-[200px]">Aksi</th>
@@ -400,6 +403,22 @@
                                         {{ $badgeConfig['label'] }}
                                     </span>
                                 </td>
+                                @if((float) $event->registration_fee > 0)
+                                    @php
+                                        $participantPayment = $participant->payments->first();
+                                        $paymentBadge = match($participantPayment?->status) {
+                                            'awaiting_proof' => ['Menunggu bukti', 'bg-amber-50 text-amber-700 border-amber-200'],
+                                            'proof_uploaded' => ['Bukti diunggah', 'bg-blue-50 text-blue-700 border-blue-200'],
+                                            'approved' => ['Lunas', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                                            'rejected' => ['Ditolak', 'bg-rose-50 text-rose-700 border-rose-200'],
+                                            'expired' => ['Kedaluwarsa', 'bg-slate-100 text-slate-600 border-slate-200'],
+                                            default => [$participant->status === 'waiting_payment' ? 'Menunggu bukti' : '—', 'bg-slate-50 text-slate-500 border-slate-200'],
+                                        };
+                                    @endphp
+                                    <td class="py-3.5 px-5 whitespace-nowrap">
+                                        <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
+                                    </td>
+                                @endif
                                 <td class="py-3.5 px-5 text-slate-500 whitespace-nowrap">
                                     {{ $participant->registered_at ? $participant->registered_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') : '-' }}
                                 </td>

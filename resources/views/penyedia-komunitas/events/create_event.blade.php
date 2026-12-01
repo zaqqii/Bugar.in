@@ -11,6 +11,20 @@
             : \Illuminate\Support\Facades\Storage::url($event->cover_image);
     }
 
+    $existingQrisPath = $isEdit ? ($event->qris_image ?? null) : null;
+    $defaultQrisPath = $community->payment_qris_image ?? null;
+    $qrisPreviewPath = $existingQrisPath ?: $defaultQrisPath;
+    $initialQrisPreviewUrl = $qrisPreviewPath
+        ? (\Illuminate\Support\Str::startsWith($qrisPreviewPath, ['http://', 'https://'])
+            ? $qrisPreviewPath
+            : \Illuminate\Support\Facades\Storage::url($qrisPreviewPath))
+        : null;
+
+    $existingPaymentCategory = $isEdit ? ($event->payment_category ?? null) : null;
+    $defaultPaymentCategory = in_array($existingPaymentCategory, ['bank', 'qris'], true)
+        ? $existingPaymentCategory
+        : (($existingQrisPath || (!$community->payment_account && $defaultQrisPath)) ? 'qris' : 'bank');
+
     $initialForm = [
         'title' => old('title', $event->title ?? ''),
         'type' => old('type', $event->type ?? 'fun_match'),
@@ -28,8 +42,10 @@
         'capacity' => old('capacity', $event->capacity ?? ''),
         'is_paid' => old('is_paid', ($isEdit && (float)($event->registration_fee ?? 0) > 0) ? '1' : '0'),
         'registration_fee' => old('registration_fee', isset($event->registration_fee) ? (int)$event->registration_fee : ''),
-        'payment_method' => old('payment_method', $parsed['payment_method'] ?? 'Transfer Bank BCA'),
-        'payment_account' => old('payment_account', $parsed['payment_account'] ?? ''),
+        'payment_category' => old('payment_category', $defaultPaymentCategory),
+        'payment_method' => old('payment_method', $isEdit ? ($event->payment_method ?: ($community->payment_bank ?: ($parsed['payment_method'] ?? ''))) : ($community->payment_bank ?? '')),
+        'payment_account' => old('payment_account', $isEdit ? ($event->payment_account ?: ($parsed['payment_account'] ?? $community->payment_account)) : $community->payment_account),
+        'payment_account_name' => old('payment_account_name', $isEdit ? ($event->payment_account_name ?: $community->payment_account_name) : $community->payment_account_name),
         'requirements' => old('requirements', $parsed['requirements'] ?? $event->requirements ?? ''),
         'organizer_contact' => old('organizer_contact', $parsed['organizer_contact'] ?? '')
     ];
@@ -755,53 +771,76 @@
                         </div>
 
                         {{-- Metode & Rekening Pembayaran --}}
-                        <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/90 space-y-4">
+                        <div class="p-5 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-4">
                             <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-primary-500"></span>
-                                <h3 class="text-sm font-bold text-slate-800">Instruksi & Rekening Pembayaran</h3>
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                <h3 class="text-sm font-bold text-slate-800">Tujuan Transfer Manual</h3>
+                            </div>
+                            <p class="text-xs text-slate-600">Pilih transfer bank atau QRIS. Isian awal berasal dari tujuan default komunitas dan dapat diubah untuk event ini.</p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="p-3 rounded-xl border bg-white flex items-center gap-3 cursor-pointer"
+                                       :class="form.payment_category === 'bank' ? 'border-rose-500 ring-2 ring-rose-100' : 'border-slate-200'">
+                                    <input type="radio" name="payment_category" value="bank" x-model="form.payment_category" @change="setPaymentCategory('bank')" class="text-rose-600">
+                                    <span class="text-xs font-semibold text-slate-700">Transfer bank manual (VA / rekening)</span>
+                                </label>
+                                <label class="p-3 rounded-xl border bg-white flex items-center gap-3 cursor-pointer"
+                                       :class="form.payment_category === 'qris' ? 'border-rose-500 ring-2 ring-rose-100' : 'border-slate-200'">
+                                    <input type="radio" name="payment_category" value="qris" x-model="form.payment_category" @change="setPaymentCategory('qris')" class="text-rose-600">
+                                    <span class="text-xs font-semibold text-slate-700">QRIS</span>
+                                </label>
+                            </div>
+                            <p x-show="errors.payment_category" x-text="errors.payment_category" class="text-xs text-red-600"></p>
+                            @error('payment_category')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+
+                            <div x-show="form.payment_category === 'bank'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                <div>
+                                    <label for="payment_method" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Bank <span class="text-red-500">*</span></label>
+                                    <input type="text" id="payment_method" name="payment_method" x-model="form.payment_method" maxlength="100" placeholder="Contoh: BCA"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-rose-500"
+                                           :class="errors.payment_method ? 'border-red-400 ring-2 ring-red-100' : ''">
+                                    <p x-show="errors.payment_method" x-text="errors.payment_method" class="text-xs text-red-600 mt-1"></p>
+                                    @error('payment_method')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label for="payment_account" class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor VA / Rekening <span class="text-red-500">*</span></label>
+                                    <input type="text" id="payment_account" name="payment_account" x-model="form.payment_account" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6 sampai 20 digit angka"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-rose-500"
+                                           :class="errors.payment_account ? 'border-red-400 ring-2 ring-red-100' : ''">
+                                    <p x-show="errors.payment_account" x-text="errors.payment_account" class="text-xs text-red-600 mt-1"></p>
+                                    @error('payment_account')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label for="payment_account_name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pemilik Rekening <span class="text-red-500">*</span></label>
+                                    <input type="text" id="payment_account_name" name="payment_account_name" x-model="form.payment_account_name" maxlength="255" placeholder="Nama sesuai rekening"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-rose-500"
+                                           :class="errors.payment_account_name ? 'border-red-400 ring-2 ring-red-100' : ''">
+                                    <p x-show="errors.payment_account_name" x-text="errors.payment_account_name" class="text-xs text-red-600 mt-1"></p>
+                                    @error('payment_account_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <div class="flex items-center justify-between mb-1.5">
-                                        <label for="payment_method" class="block text-xs font-semibold text-slate-700">
-                                            Metode / Nama Bank <span class="text-red-500">*</span>
-                                        </label>
-                                        <span class="text-[10px] text-slate-400" x-text="(form.payment_method ? form.payment_method.length : 0) + '/100'"></span>
+                            <div x-show="form.payment_category === 'qris'" x-transition class="space-y-3 pt-2">
+                                <label for="qris_image" class="block text-xs font-semibold text-slate-700">QRIS event (opsional jika QRIS default komunitas tersedia)</label>
+                                <input type="file" id="qris_image" name="qris_image" accept="image/jpeg,image/png,image/jpg,image/webp" x-ref="qrisFileInput" @change="handleQrisFileSelect($event)"
+                                       class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-rose-50 file:px-4 file:py-2 file:font-semibold file:text-rose-700 hover:file:bg-rose-100">
+                                <p class="text-[11px] text-slate-500">JPG, PNG, atau WEBP; maksimal 2 MB.</p>
+                                <p x-show="errors.qris_image" x-text="errors.qris_image" class="text-xs text-red-600"></p>
+                                @error('qris_image')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                                <div x-show="qrisPreviewUrl" class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                                    <img :src="qrisPreviewUrl" alt="QRIS tujuan pembayaran" class="w-28 h-28 object-contain rounded-lg border border-slate-100 p-1">
+                                    <div class="text-xs text-slate-600">
+                                        <p class="font-semibold">QRIS tujuan pembayaran</p>
+                                        @if($existingQrisPath)
+                                            <p class="mt-1">QRIS khusus event yang tersimpan akan digunakan.</p>
+                                        @elseif($defaultQrisPath)
+                                            <p class="mt-1">QRIS default komunitas akan digunakan kecuali Anda mengunggah QRIS khusus event.</p>
+                                        @endif
                                     </div>
-                                    <input type="text"
-                                           id="payment_method"
-                                           name="payment_method"
-                                           x-model="form.payment_method"
-                                           maxlength="100"
-                                           placeholder="Contoh : Transfer BCA / Mandiri / GoPay"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:border-primary-500"
-                                           :class="errors.payment_method ? 'border-red-400 ring-2 ring-red-100' : ''">
-                                    <p x-show="errors.payment_method" x-text="errors.payment_method" class="text-xs text-red-500 mt-1 font-medium"></p>
-                                    @error('payment_method')
-                                        <p class="text-xs text-red-500 mt-1 font-medium" x-show="!errors.payment_method">{{ $message }}</p>
-                                    @enderror
                                 </div>
-                                <div>
-                                    <div class="flex items-center justify-between mb-1.5">
-                                        <label for="payment_account" class="block text-xs font-semibold text-slate-700">
-                                            Nomor Rekening / No. HP <span class="text-red-500">*</span>
-                                        </label>
-                                        <span class="text-[10px] text-slate-400" x-text="(form.payment_account ? form.payment_account.length : 0) + '/255'"></span>
-                                    </div>
-                                    <input type="text"
-                                           id="payment_account"
-                                           name="payment_account"
-                                           x-model="form.payment_account"
-                                           maxlength="255"
-                                           placeholder="1234567890 a/n Nama Penyelenggara"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs focus:outline-none focus:border-primary-500"
-                                           :class="errors.payment_account ? 'border-red-400 ring-2 ring-red-100' : ''">
-                                    <p x-show="errors.payment_account" x-text="errors.payment_account" class="text-xs text-red-500 mt-1 font-medium"></p>
-                                    @error('payment_account')
-                                        <p class="text-xs text-red-500 mt-1 font-medium" x-show="!errors.payment_account">{{ $message }}</p>
-                                    @enderror
-                                </div>
+                                @if(!$defaultQrisPath && !$existingQrisPath)
+                                    <p class="text-[11px] text-slate-500">Belum ada QRIS default. Unggah gambar QRIS untuk event ini.</p>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -953,10 +992,12 @@
 <script>
 function eventWizard() {
     return {
-        step: {{ $errors->hasAny(['capacity', 'registration_fee', 'payment_account', 'organizer_contact', 'requirements']) ? 3 : ($errors->hasAny(['event_date', 'registration_close_at', 'start_time', 'end_time', 'location', 'maps_url']) ? 2 : 1) }},
+        step: {{ $errors->hasAny(['capacity', 'registration_fee', 'payment_category', 'payment_method', 'payment_account', 'payment_account_name', 'qris_image', 'organizer_contact', 'requirements']) ? 3 : ($errors->hasAny(['event_date', 'registration_close_at', 'start_time', 'end_time', 'location', 'maps_url']) ? 2 : 1) }},
         isEdit: @json($isEdit),
         isDragging: false,
         previewUrl: @json($initialPreviewUrl),
+        qrisPreviewUrl: @json($initialQrisPreviewUrl),
+        isQrisDragging: false,
         errors: @json((object) array_map(fn($v) => is_array($v) ? $v[0] : $v, $errors->toArray())),
         formattedFee: '',
         submitAction: 'publish',
@@ -999,13 +1040,10 @@ function eventWizard() {
         },
         setPaymentCategory(value) {
             this.form.payment_category = value;
-            // Reset related fields
-            this.form.payment_method = '';
-            this.form.payment_provider = '';
-            this.form.payment_account = '';
-            this.form.qris_image = null;
-            this.qrisPreviewUrl = null;
+            // Pertahankan isian saat beralih metode agar penyedia tidak perlu mengisi ulang.
             this.errors.payment_account = null;
+            this.errors.payment_account_name = null;
+            this.errors.payment_method = null;
             this.errors.qris_image = null;
         },
         handleFeeInput(e) {
@@ -1295,9 +1333,9 @@ function eventWizard() {
                 } else if (Number(this.form.registration_fee) > 99999999) {
                     this.errors.registration_fee = 'Biaya pendaftaran maksimal Rp 99.999.999.';
                 }
-                if (this.form.payment_method === 'QRIS') {
+                if (this.form.payment_category === 'qris') {
                     if (!this.qrisPreviewUrl && !this.form.qris_image) {
-                        this.errors.qris_image = 'Foto barcode QRIS wajib diunggah.';
+                        this.errors.qris_image = 'Unggah QRIS event atau gunakan QRIS default komunitas.';
                     }
                     if (this.$refs.qrisFileInput && this.$refs.qrisFileInput.files.length > 0) {
                         if (this.$refs.qrisFileInput.files[0].size > 2 * 1024 * 1024) {
@@ -1306,12 +1344,18 @@ function eventWizard() {
                             this.qrisPreviewUrl = null;
                         }
                     }
-                } else {
-                    if (!this.form.payment_account || !this.form.payment_account.trim()) {
-                        this.errors.payment_account = 'Nomor rekening / tujuan pembayaran wajib diisi.';
-                    } else if (this.form.payment_account.trim().length > 255) {
-                        this.errors.payment_account = 'Nomor rekening tidak boleh lebih dari 255 karakter.';
+                } else if (this.form.payment_category === 'bank') {
+                    if (!this.form.payment_method || !this.form.payment_method.trim()) {
+                        this.errors.payment_method = 'Nama bank wajib diisi.';
                     }
+                    if (!this.form.payment_account || !/^[0-9]{6,20}$/.test(this.form.payment_account.trim())) {
+                        this.errors.payment_account = 'Nomor VA harus berupa 6 sampai 20 digit angka.';
+                    }
+                    if (!this.form.payment_account_name || !this.form.payment_account_name.trim()) {
+                        this.errors.payment_account_name = 'Nama pemilik rekening wajib diisi.';
+                    }
+                } else {
+                    this.errors.payment_category = 'Pilih transfer bank manual atau QRIS.';
                 }
             }
             if (!this.form.organizer_contact || !this.form.organizer_contact.trim()) {

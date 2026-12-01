@@ -40,6 +40,7 @@ class Event extends Model
     'payment_category',
     'payment_method',
     'payment_account',
+    'payment_account_name',
     'organizer_contact',
     ];
 
@@ -70,6 +71,18 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
     public function participants()
     {
         return $this->morphMany(Participant::class, 'participatable');
+    }
+
+    public function payments()
+    {
+        return $this->hasManyThrough(
+            Payment::class,
+            Participant::class,
+            'participatable_id',
+            'participant_id',
+            'id',
+            'id'
+        )->where('participants.participatable_type', self::class);
     }
 
     public function scopeActive($query)
