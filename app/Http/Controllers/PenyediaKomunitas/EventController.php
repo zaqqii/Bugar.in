@@ -10,6 +10,7 @@ use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\UserLevelService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
 use Illuminate\Http\Request;
@@ -901,8 +902,9 @@ class EventController extends Controller
      * Menampilkan daftar peserta terdaftar, ringkasan per status, filter,
      * status kapasitas, serta kontrol aksi Hadir dan Tidak Hadir.
      */
-    public function show(Request $request, Event $event)
+    public function show(Request $request, Event $event, ?UserLevelService $levelService = null)
     {
+        $levelService ??= app(UserLevelService::class);
         $this->authorizeEventOwnership($event);
 
         // Ringkasan jumlah per status dalam SATU query agregat (tanpa N+1)
@@ -929,10 +931,14 @@ class EventController extends Controller
             $filterStatus = null;
         }
 
-        // Query peserta: privasi ketat (hanya id, name, avatar), urut registered_at desc, paginasi 20
+        $level5MinPoints = (int) config('points.levels.5.min_points', 2000);
+
+        // Query peserta: privasi ketat (hanya id, name, avatar, total_points untuk hitung level),
+        // muat relasi pembayaran untuk event berbayar, prioritaskan peserta Level 5 paling atas,
+        // lalu urut participants.registered_at desc, paginasi 20
         $participantRelations = [
             'user' => function ($q) {
-                $q->select('id', 'name', 'avatar');
+                $q->select('id', 'name', 'avatar', 'total_points');
             },
             'attendance' => function ($q) {
                 $q->select('id', 'participant_id', 'check_in_at', 'method');
@@ -945,14 +951,21 @@ class EventController extends Controller
         }
 
         $participantsQuery = $event->participants()
+            ->leftJoin('users', 'participants.user_id', '=', 'users.id')
+            ->select('participants.*')
             ->with($participantRelations)
-            ->orderBy('registered_at', 'desc');
+            ->orderByRaw('CASE WHEN COALESCE(users.total_points, 0) >= ? THEN 0 ELSE 1 END ASC', [$level5MinPoints])
+            ->orderBy('participants.registered_at', 'desc');
 
         if ($filterStatus !== null) {
-            $participantsQuery->where('status', $filterStatus);
+            $participantsQuery->where('participants.status', $filterStatus);
         }
 
         $participants = $participantsQuery->paginate(20)->withQueryString();
+
+        $participantLevels = $participants->getCollection()->mapWithKeys(function ($p) use ($levelService) {
+            return [$p->id => $levelService->levelFromPoints((int) ($p->user->total_points ?? 0))];
+        });
 
         // Nilai kapasitas dari helper model Event (bukan perhitungan di Blade)
         $capacity = [
@@ -1002,6 +1015,7 @@ class EventController extends Controller
         return view('penyedia-komunitas.events.show_event', compact(
             'event',
             'participants',
+            'participantLevels',
             'statusCounts',
             'filterStatus',
             'capacity',

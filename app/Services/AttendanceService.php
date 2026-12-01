@@ -322,10 +322,7 @@ class AttendanceService
                     $user->refresh();
                 }
             } else {
-                $existingStreak = $user->streaks()
-                    ->where('sport_category', $community->sport_category ?? 'Kebugaran')
-                    ->first();
-                $currentStreak = $existingStreak ? (int) $existingStreak->current_streak : 0;
+                $currentStreak = (int) $this->streakService->summary($user)['current_weeks'];
             }
 
             return [
@@ -487,10 +484,7 @@ class AttendanceService
                 $streak = $this->streakService->recordWeeklyAttendance($user, $sportCategory);
                 $currentStreak = (int) $streak->current_streak;
             } else {
-                $existingStreak = $user->streaks()
-                    ->where('sport_category', $sportCategory ?? 'Kebugaran')
-                    ->first();
-                $currentStreak = $existingStreak ? (int) $existingStreak->current_streak : 0;
+                $currentStreak = (int) $this->streakService->summary($user)['current_weeks'];
             }
 
             $eventParticipant = $p;

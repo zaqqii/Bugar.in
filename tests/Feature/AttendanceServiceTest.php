@@ -268,7 +268,7 @@ class AttendanceServiceTest extends TestCase
         $this->attendanceService->checkIn($participantA, $ownerA, 'manual');
         $this->assertDatabaseHas('streaks', [
             'user_id' => $userA->id,
-            'sport_category' => 'running',
+            'sport_category' => 'global',
             'current_streak' => 1,
         ]);
 
