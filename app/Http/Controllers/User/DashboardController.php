@@ -837,7 +837,7 @@ class DashboardController extends Controller
 
         // Data Keikutsertaan Komunitas User
         $userMemberships = $user instanceof User
-            ? $user->communityMemberships()->with('community')->get()
+            ? $user->communityMemberships()->where('status', 'active')->with('community')->get()
             : collect();
         $followedCommunityIds = $user instanceof User
             ? $user->followedCommunities()->pluck('communities.id')->all()

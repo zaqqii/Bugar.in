@@ -366,7 +366,9 @@
                                     };
 
                                     $hasCustomCover = !empty($comm->cover_image);
-                                    $isMember = $comm->members()->where('user_id', auth()->id())->exists();
+                                    $isMember = auth()->check()
+                                        ? $comm->members()->where('user_id', auth()->id())->where('status', 'active')->exists()
+                                        : false;
                                 @endphp
 
                                 <div x-show="

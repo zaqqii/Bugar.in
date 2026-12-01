@@ -248,14 +248,61 @@
                     
                     {{-- 1. Tombol Gabung Komunitas (Cek Status is_public) --}}
                     @if($isMemberUser)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Anggota Aktif</span>
-                        </button>
+                        <div x-data="{ leaveModalOpen: false }" class="inline-flex items-center gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Anggota Aktif</span>
+                            </span>
+
+                            <button type="button"
+                                    @click="leaveModalOpen = true"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                <span>Keluar Komunitas</span>
+                            </button>
+
+                            {{-- Modal Konfirmasi Keluar Komunitas --}}
+                            <div x-show="leaveModalOpen"
+                                 x-cloak
+                                 @keydown.escape.window="leaveModalOpen = false"
+                                 class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6"
+                                 role="dialog" aria-modal="true" aria-labelledby="leave-community-modal-title">
+                                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="leaveModalOpen = false"></div>
+                                <div class="relative z-10 w-full max-w-md rounded-3xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden p-6 space-y-4">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h3 id="leave-community-modal-title" class="text-base font-extrabold text-slate-900">Keluar dari komunitas?</h3>
+                                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                                                Kamu akan keluar dari keanggotaan <strong class="text-slate-800">{{ $community->name }}</strong>. Kamu bisa bergabung kembali kapan saja selama tidak diblokir.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-end gap-2 pt-2">
+                                        <button type="button"
+                                                @click="leaveModalOpen = false"
+                                                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+                                            Batal
+                                        </button>
+                                        <form method="POST" action="{{ route('user.communities.leave', $community->id ?? 1) }}" class="m-0">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                                                Ya, keluar komunitas
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     @elseif(auth()->check() && (auth()->user()->isJoinBlocked() || $community->isUserBlockedOrBanned(auth()->user())))
                         <button type="button"
                                 disabled

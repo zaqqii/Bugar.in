@@ -104,6 +104,12 @@
             return this.userParticipantKeys.includes(`App\\Models\\Event-${realId}`);
         },
         leaderboardMetric: 'points',
+        leaveCommunityModalOpen: false,
+        leaveCommunityTarget: null,
+        openLeaveCommunityModal(name, actionUrl) {
+            this.leaveCommunityTarget = { name, actionUrl };
+            this.leaveCommunityModalOpen = true;
+        },
         activityDetailModalOpen: false,
         selectedMembershipDetail: null,
         joinedActivitiesByCommunity: @js($joinedActivitiesByCommunity),
@@ -1790,17 +1796,26 @@
                                             </span>
                                         </td>
                                         <td class="py-3 px-5 text-right">
-                                            <button type="button"
-                                                    @click="openMembershipDetail(
-                                                        {{ (int) ($m->community?->id ?? 0) }},
-                                                        @js($m->community?->name ?? 'Komunitas'),
-                                                        @js(ucfirst($m->community?->sport_category ?? '-')),
-                                                        @js($m->community?->city ?? '-'),
-                                                        @js(ucfirst($m->status ?? 'Aktif'))
-                                                    )"
-                                                    class="text-blue-600 hover:text-blue-800 font-semibold text-xs transition-colors cursor-pointer">
-                                                Lihat Detail &rarr;
-                                            </button>
+                                            <div class="inline-flex items-center justify-end gap-3">
+                                                <button type="button"
+                                                        @click="openMembershipDetail(
+                                                            {{ (int) ($m->community?->id ?? 0) }},
+                                                            @js($m->community?->name ?? 'Komunitas'),
+                                                            @js(ucfirst($m->community?->sport_category ?? '-')),
+                                                            @js($m->community?->city ?? '-'),
+                                                            @js(ucfirst($m->status ?? 'Aktif'))
+                                                        )"
+                                                        class="text-blue-600 hover:text-blue-800 font-semibold text-xs transition-colors cursor-pointer">
+                                                    Lihat Detail &rarr;
+                                                </button>
+                                                @if($m->community)
+                                                    <button type="button"
+                                                            @click="openLeaveCommunityModal(@js($m->community->name), @js(route('user.communities.leave', $m->community->id)))"
+                                                            class="text-rose-600 hover:text-rose-800 font-semibold text-xs transition-colors cursor-pointer">
+                                                        Keluar
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -1810,6 +1825,49 @@
                 </div>
             @endif
         </section>
+
+        {{-- ============================================================
+             MODAL KONFIRMASI KELUAR KOMUNITAS
+             ============================================================ --}}
+        <div
+            x-show="leaveCommunityModalOpen"
+            x-cloak
+            @keydown.escape.window="leaveCommunityModalOpen = false"
+            class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6"
+            role="dialog" aria-modal="true" aria-labelledby="dashboard-leave-community-title">
+
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="leaveCommunityModalOpen = false"></div>
+
+            <div class="relative z-10 w-full max-w-md rounded-3xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden p-6 space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="dashboard-leave-community-title" class="text-base font-extrabold text-slate-900">Keluar dari komunitas?</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Kamu akan keluar dari keanggotaan <strong class="text-slate-800" x-text="leaveCommunityTarget?.name || 'komunitas ini'"></strong>. Kamu dapat bergabung kembali kapan saja.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button"
+                            @click="leaveCommunityModalOpen = false"
+                            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <form method="POST" :action="leaveCommunityTarget?.actionUrl || '#'" class="m-0">
+                        @csrf
+                        <button type="submit"
+                                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                            Ya, keluar komunitas
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
 
         {{-- ============================================================
              DETAIL RIWAYAT AKTIVITAS & REKAP SESI MODAL
