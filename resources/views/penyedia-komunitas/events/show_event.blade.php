@@ -291,7 +291,7 @@
                     @if($filterStatus)
                         Menampilkan hasil filter status. <a href="{{ route('penyedia-komunitas.events.show', $event) }}" class="text-blue-600 font-semibold hover:underline">Tampilkan semua status</a>
                     @else
-                        Daftar pengguna yang mendaftar ke kegiatan event ini.
+                        Daftar pengguna yang mendaftar ke kegiatan event ini. Peserta Level 5 (All-Rounder) otomatis diprioritaskan paling atas.
                     @endif
                 </p>
             </div>
@@ -358,8 +358,11 @@
                                         ? $participant->user->avatar
                                         : \Illuminate\Support\Facades\Storage::url($participant->user->avatar);
                                 }
+
+                                $pLevel = $participantLevels[$participant->id] ?? ['level' => 1, 'name' => 'Pemula'];
+                                $isPriorityLevel5 = ($pLevel['level'] ?? 1) >= 5;
                             @endphp
-                            <tr class="hover:bg-slate-50/70 transition-colors">
+                            <tr class="{{ $isPriorityLevel5 ? 'bg-cyan-50/40 hover:bg-cyan-50/70' : 'hover:bg-slate-50/70' }} transition-colors">
                                 <td class="py-3.5 px-5 font-semibold text-slate-400">
                                     {{ $participants->firstItem() + $index }}
                                 </td>
@@ -378,6 +381,17 @@
                                             <span class="block font-bold text-slate-900 truncate max-w-xs text-sm">
                                                 {{ $participant->user->name ?? 'Peserta #' . $participant->user_id }}
                                             </span>
+                                            <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                                                @if($isPriorityLevel5)
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[10px] font-extrabold shadow-xs">
+                                                        ★ Prioritas · Level 5 ({{ $pLevel['name'] }})
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">
+                                                        Level {{ $pLevel['level'] }} · {{ $pLevel['name'] }}
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
                                 </td>

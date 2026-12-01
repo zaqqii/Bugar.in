@@ -76,7 +76,12 @@
 
         {{-- Teks progres --}}
         @if($isMax)
-            <p class="text-[11px] text-lime-700 font-semibold">Kamu sudah di level tertinggi 🏆</p>
+            <p class="text-[11px] text-lime-700 font-semibold inline-flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 text-lime-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172"/>
+                </svg>
+                <span>Kamu sudah di level tertinggi</span>
+            </p>
         @elseif($nextLevel && $nextLevelName)
             <p class="text-[11px] text-slate-500">{{ number_format($pointsToNext, 0, ',', '.') }} poin lagi menuju Level {{ $nextLevel }} ({{ $nextLevelName }})</p>
         @endif
@@ -128,10 +133,10 @@
         <div class="mt-2.5">
             @if($isMax)
                 <p class="text-sm font-bold text-lime-700 flex items-center gap-1.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                     </svg>
-                    Kamu sudah di level tertinggi 🏆
+                    <span>Kamu sudah di level tertinggi</span>
                 </p>
             @elseif($nextLevel && $nextLevelName)
                 <p class="text-xs text-slate-500 leading-relaxed">

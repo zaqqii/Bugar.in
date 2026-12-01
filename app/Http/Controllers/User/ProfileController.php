@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Streak;
 use App\Models\User;
+use App\Services\StreakService;
 use App\Services\UserLevelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -77,16 +78,14 @@ class ProfileController extends Controller
     /**
      * Tampilkan halaman Edit Profil pengguna yang sedang login.
      */
-    public function edit(Request $request, UserLevelService $levelService)
+    public function edit(Request $request, UserLevelService $levelService, StreakService $streakService)
     {
         /** @var User $user */
         $user = Auth::user();
 
         // Hitung data streak dinamis dari database dengan try-catch agar tahan error
         try {
-            $currentStreak = DB::table('streaks')
-                ->where('user_id', $user->id)
-                ->max('current_streak') ?? 0;
+            $currentStreak = (int) $streakService->summary($user)['current_weeks'];
 
             $recentAttendances = DB::table('attendances')
                 ->join('participants', 'attendances.participant_id', '=', 'participants.id')

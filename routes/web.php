@@ -160,6 +160,8 @@ Route::prefix('user')->name('user.')->middleware('auth')->group(function () {
     Route::get('/schedules/{schedule}/checkin-status', [DashboardController::class, 'getCheckinStatus'])->middleware('throttle:60,1')->name('schedules.checkin-status');
     Route::post('/rewards/{reward}/redeem', [DashboardController::class, 'redeemReward'])->name('rewards.redeem');
     Route::post('/announcements/{announcement}/read', [DashboardController::class, 'readAnnouncement'])->name('announcements.read');
+    Route::get('/riwayat/aktivitas', [DashboardController::class, 'verifiedActivitiesHistory'])->name('history.activities');
+    Route::get('/riwayat/poin', [DashboardController::class, 'pointsHistoryIndex'])->name('history.points');
 
     // Fitur Pelaporan Sisi User (AD-05 Bagian A)
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');

@@ -875,12 +875,23 @@
         background: var(--color-success);
         animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
+
+    /* Subtle active flame float/glow for Streak hero */
+    .streak-flame-breathe {
+        animation: flameBreathe 3.8s ease-in-out infinite;
+        transform-origin: center bottom;
+    }
 }
 
 /* Keyframes */
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
+}
+
+@keyframes flameBreathe {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-2px) scale(1.025); }
 }
 
 @keyframes countUp {
@@ -891,6 +902,14 @@
 @keyframes slideInLeft {
     from { opacity: 0; transform: translateX(-12px); }
     to   { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .count-animate,
+    .active-dot,
+    .streak-flame-breathe {
+        animation: none !important;
+    }
 }
 
 [x-cloak] { display: none !important; }
