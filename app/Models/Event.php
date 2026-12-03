@@ -258,6 +258,22 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
         return $this->status === 'published';
     }
 
+    /**
+     * Apakah pendaftaran event sudah ditutup.
+     */
+    public function isRegistrationClosed(): bool
+    {
+        if ($this->status !== 'published' || ! $this->is_active || $this->isFinished()) {
+            return true;
+        }
+
+        if ($this->registration_close_at && now()->gt($this->registration_close_at->copy()->endOfDay())) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function canBeDeleted(): bool
     {
         return $this->status === 'draft' || $this->participants()->count() === 0;

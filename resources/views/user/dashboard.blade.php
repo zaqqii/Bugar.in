@@ -632,8 +632,11 @@
                                         <template x-if="agendaSelectedItem && agendaSelectedItem.kind === 'event'">
                                             <form method="POST" :action="`/user/events/${agendaSelectedItem.id.replace('event-','')}/join`">
                                                 @csrf
-                                                <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-105 px-4 py-3 text-center text-sm font-bold text-white shadow-xs transition-all">
-                                                    Daftar Event Ini →
+                                                <button type="submit"
+                                                        :disabled="agendaSelectedItem.is_registration_closed || (agendaSelectedItem.capacity && agendaSelectedItem.filled >= agendaSelectedItem.capacity) || agendaSelectedItem.is_finished"
+                                                        :class="(agendaSelectedItem.is_registration_closed || (agendaSelectedItem.capacity && agendaSelectedItem.filled >= agendaSelectedItem.capacity) || agendaSelectedItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-105 text-white'"
+                                                        class="w-full rounded-xl px-4 py-3 text-center text-sm font-bold shadow-xs transition-all"
+                                                        x-text="agendaSelectedItem.is_registration_closed ? 'Ditutup' : ((agendaSelectedItem.capacity && agendaSelectedItem.filled >= agendaSelectedItem.capacity) ? 'Kuota Penuh' : 'Daftar Event Ini →')">
                                                 </button>
                                             </form>
                                         </template>
@@ -775,8 +778,11 @@
                                         <template x-if="modalScheduleItem.kind === 'event'">
                                             <form method="POST" :action="`/user/events/${modalScheduleItem.id.replace('event-','')}/join`">
                                                 @csrf
-                                                <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs">
-                                                    Daftar Event Ini →
+                                                <button type="submit"
+                                                        :disabled="modalScheduleItem.is_registration_closed || (modalScheduleItem.capacity && modalScheduleItem.filled >= modalScheduleItem.capacity) || modalScheduleItem.is_finished"
+                                                        :class="(modalScheduleItem.is_registration_closed || (modalScheduleItem.capacity && modalScheduleItem.filled >= modalScheduleItem.capacity) || modalScheduleItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                                        class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
+                                                        x-text="modalScheduleItem.is_registration_closed ? 'Ditutup' : ((modalScheduleItem.capacity && modalScheduleItem.filled >= modalScheduleItem.capacity) ? 'Kuota Penuh' : 'Daftar Event Ini →')">
                                                 </button>
                                             </form>
                                         </template>
@@ -1098,19 +1104,31 @@
                         @else
                             <div class="space-y-3">
                                 @foreach($events->take(2) as $ev)
-                                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 transition-all flex items-center justify-between gap-3">
+                                    @php $evClosed = $ev->isRegistrationClosed(); @endphp
+                                    <div class="p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 {{ $evClosed ? 'border-slate-200 bg-slate-100/80 opacity-75' : 'border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200' }}">
                                         <div class="min-w-0">
-                                            <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">
-                                                {{ $ev->event_date ? \Carbon\Carbon::parse($ev->event_date)->translatedFormat('d M Y') : 'Mendatang' }}
-                                            </span>
-                                            <h4 class="text-xs font-bold text-slate-900 truncate mt-0.5">{{ $ev->title }}</h4>
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-[10px] font-bold uppercase tracking-wider {{ $evClosed ? 'text-slate-500' : 'text-blue-600' }}">
+                                                    {{ $ev->event_date ? \Carbon\Carbon::parse($ev->event_date)->translatedFormat('d M Y') : 'Mendatang' }}
+                                                </span>
+                                                @if($evClosed)
+                                                    <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold">Ditutup</span>
+                                                @endif
+                                            </div>
+                                            <h4 class="text-xs font-bold truncate mt-0.5 {{ $evClosed ? 'text-slate-600' : 'text-slate-900' }}">{{ $ev->title }}</h4>
                                             <p class="text-[11px] text-slate-500 truncate mt-0.5">
                                                 {{ $ev->community?->name ?? 'Komunitas' }} &bull; {{ $ev->location ?? 'Lokasi via Maps' }}
                                             </p>
                                         </div>
-                                        <button type="button" @click="setSection('events')" class="flex-shrink-0 text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
-                                            Detail
-                                        </button>
+                                        @if($evClosed)
+                                            <button type="button" disabled class="flex-shrink-0 text-[11px] font-bold text-slate-500 bg-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-300 cursor-not-allowed">
+                                                Ditutup
+                                            </button>
+                                        @else
+                                            <button type="button" @click="setSection('events')" class="flex-shrink-0 text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
+                                                Detail
+                                            </button>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>
@@ -1244,7 +1262,8 @@
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach($events as $event)
-                        <div class="event-card">
+                        @php $isEventClosed = $event->isRegistrationClosed(); @endphp
+                        <div class="event-card {{ $isEventClosed ? '!bg-slate-100/90 !border-slate-200 opacity-80 grayscale-[50%]' : '' }}">
                             {{-- Cover area dengan orange gradient --}}
                             <div class="event-card__cover">
                                 @if($event->cover_image ?? false)
@@ -1258,8 +1277,13 @@
                             <div class="p-5 flex flex-col flex-1 gap-3">
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="badge badge--orange text-[10px]">{{ $event->community?->sport_category ?? 'Event' }}</span>
-                                    <span class="text-xs font-bold {{ $event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="badge text-[10px] {{ $isEventClosed ? 'bg-slate-200 text-slate-600 border-slate-300' : 'badge--orange' }}">{{ $event->community?->sport_category ?? 'Event' }}</span>
+                                        @if($isEventClosed)
+                                            <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">Ditutup</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-xs font-bold {{ $isEventClosed ? 'text-slate-500' : ($event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700') }}">
                                         {{ $event->registration_fee > 0 ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.') : 'Gratis' }}
                                     </span>
                                 </div>
@@ -1328,7 +1352,12 @@
                                         @endif
                                     </div>
                                 @else
-                                @if($event->isFull())
+                                @if($isEventClosed)
+                                    <button type="button" disabled
+                                            class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-500 text-[11px] font-bold border border-slate-300 cursor-not-allowed select-none">
+                                        Ditutup
+                                    </button>
+                                @elseif($event->isFull())
                                     <span class="text-[11px] font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Penuh</span>
                                 @else
                                     <form method="POST" action="{{ route('user.events.join', $event) }}">

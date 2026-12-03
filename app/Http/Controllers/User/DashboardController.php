@@ -652,6 +652,7 @@ class DashboardController extends Controller
             'remaining' => $event->capacity !== null ? max(0, (int) $event->capacity - (int) ($event->participants_count ?? $event->activeParticipantsCount())) : null,
             'status' => $event->status,
             'is_finished' => $event->isFinished(),
+            'is_registration_closed' => $event->isRegistrationClosed(),
             'streak_enabled' => false,
         ]);
 
