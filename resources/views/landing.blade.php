@@ -340,14 +340,14 @@
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/>
                     </svg>
-                    Gamifikasi & Reward
+                    Konsistensi & Leaderboard
                 </div>
                 <h2 class="section-title" id="gamification-heading" style="margin-bottom: 0.5rem;">
-                    Gerak Lebih Banyak, Raih<br>Reward Nyata Setiap Minggu
+                    Gerak Lebih Banyak, Bangun<br>Konsistensi Setiap Minggu
                 </h2>
                 <p class="section-subtitle" style="margin-bottom: 2rem;">
-                    Setiap kali kamu hadir di event komunitas, sistemmu otomatis mencatat streak istimewamu.
-                    Nikmati peringkat kebebasan, dan tukarkan poin dengan voucher apresiasi & gear favoritmu.
+                    Setiap kali kamu hadir di jadwal atau event komunitas, sistem otomatis mencatat streak mingguanmu
+                    serta menambah Poin Gerak untuk menaikkan levelmu.
                 </p>
 
                 <div class="gamification-features">
@@ -365,7 +365,7 @@
                         <div>
                             <div class="gamification-feature__title">Leaderboard Aktif Komunitas</div>
                             <p class="gamification-feature__desc">
-                                Pantau posisimu setiap minggu lewat leaderboard komunitas. Ajak teman masuk top 10 dan menangkan hadiah eksklusif.
+                                Pantau posisimu setiap minggu lewat leaderboard komunitas dan kumpulkan Poin Gerak untuk mencapai Level 5 (All-Rounder).
                             </p>
                         </div>
                     </div>
@@ -385,23 +385,20 @@
             <div class="gamification-widgets">
 
                 {{-- Active Streak Widget --}}
-                <div class="streak-widget" x-data="{ days: 7 }" role="region" aria-label="Streak aktivitas">
+                <div class="streak-widget" x-data="{ weeks: 4 }" role="region" aria-label="Streak aktivitas">
                     <div class="streak-widget__label">Active Streak</div>
                     <div class="streak-widget__number">
-                        <div class="streak-widget__count">7</div>
-                        <div class="streak-widget__unit">Hari Berturut-turut 🔥</div>
+                        <div class="streak-widget__count">4</div>
+                        <div class="streak-widget__unit">Minggu Berturut-turut 🔥</div>
                     </div>
-                    <div class="streak-widget__dots" role="list" aria-label="Hari streak">
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Senin - aktif">S</div>
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Selasa - aktif">S</div>
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Rabu - aktif">R</div>
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Kamis - aktif">K</div>
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Jumat - aktif">J</div>
-                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Sabtu - aktif">S</div>
-                        <div class="streak-dot streak-dot--today"  role="listitem" aria-label="Minggu - hari ini">M</div>
+                    <div class="streak-widget__dots" role="list" aria-label="Minggu streak">
+                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Minggu 1 - aktif">M1</div>
+                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Minggu 2 - aktif">M2</div>
+                        <div class="streak-dot streak-dot--active" role="listitem" aria-label="Minggu 3 - aktif">M3</div>
+                        <div class="streak-dot streak-dot--today"  role="listitem" aria-label="Minggu 4 - minggu ini">M4</div>
                     </div>
                     <div class="streak-widget__next">
-                        Hadir besok untuk streak 8 hari! Bonus 100 poin menanti.
+                        Selesaikan minimal 1 kegiatan valid setiap minggu untuk menjaga streak!
                     </div>
                 </div>
 
@@ -420,14 +417,14 @@
                         </span>
                     </div>
                     <div class="points-widget__total">
-                        <div class="points-widget__number">2,450</div>
+                        <div class="points-widget__number">1,640</div>
                         <div class="points-widget__unit">pts</div>
                     </div>
-                    <div class="points-widget__change">↑ +219 poin (Okt, Jumat)</div>
+                    <div class="points-widget__change">↑ +120 poin bulan ini</div>
                     <div class="points-widget__bar" role="progressbar" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100" aria-label="Progres ke level berikutnya">
                         <div class="points-widget__bar-fill" style="width: 82%;"></div>
                     </div>
-                    <div class="points-widget__progress-label">82% menuju Gold Member (3.000 pts)</div>
+                    <div class="points-widget__progress-label">82% menuju Level 5 · All-Rounder (2.000 pts)</div>
                 </div>
 
                 {{-- Mini Leaderboard --}}
@@ -456,12 +453,6 @@
                             </div>
                         </div>
                     @endforeach
-
-                    <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--color-gray-100);">
-                        <a href="#" class="section-link" style="font-size: 0.8125rem;" aria-label="Lihat leaderboard lengkap">
-                            Buka Reward Store →
-                        </a>
-                    </div>
                 </div>
 
             </div>

@@ -9,7 +9,7 @@
 
     {{-- Brand Header --}}
     <div class="relative z-10 flex items-center justify-between px-5 py-4 border-b border-slate-200/80">
-        <a href="{{ route('landing') }}" class="flex items-center gap-3 group">
+        <a href="{{ route('user.dashboard') }}" class="flex items-center gap-3 group">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-sm shadow-blue-300/40 group-hover:scale-105 transition-transform duration-200">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-white">
                     <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/>
@@ -55,7 +55,21 @@
             <span class="flex-1 leading-snug">Komunitas &amp; Kegiatan</span>
         </button>
 
-        {{-- 2. Eksplorasi Event --}}
+        {{-- 2. Eksplor Komunitas --}}
+        <button type="button"
+           @click="setSection('eksplor')"
+           :class="activeSection === 'eksplor' ? 'nav-item--active' : ''"
+           class="nav-item w-full"
+           id="nav-eksplor">
+            <span class="nav-icon" :class="activeSection === 'eksplor' ? 'nav-icon--active' : ''">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </span>
+            <span class="flex-1 leading-snug">Eksplore Komunitas</span>
+        </button>
+
+        {{-- 3. Eksplorasi Event --}}
         <button type="button"
            @click="setSection('events')"
            :class="activeSection === 'events' ? 'nav-item--active' : ''"
@@ -71,7 +85,7 @@
             <span class="w-2 h-2 rounded-full bg-orange-400 flex-shrink-0" aria-label="Ada event mendatang"></span>
         </button>
 
-        {{-- 3. Jadwal & Agenda --}}
+        {{-- 4. Jadwal & Agenda --}}
         <button type="button"
            @click="setSection('agenda')"
            :class="activeSection === 'agenda' ? 'nav-item--active' : ''"
@@ -85,7 +99,7 @@
             <span class="flex-1 leading-snug">Jadwal &amp; Agenda</span>
         </button>
 
-        {{-- 4. Leaderboard --}}
+        {{-- 5. Leaderboard --}}
         <button type="button"
            @click="setSection('leaderboard')"
            :class="activeSection === 'leaderboard' ? 'nav-item--active' : ''"
@@ -96,7 +110,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
             </span>
-            <span class="flex-1 leading-snug">Leaderboard Overall</span>
+            <span class="flex-1 leading-snug">Leaderboard Olahraga</span>
         </button>
 
         {{-- Section divider: Kebugaran --}}
@@ -104,21 +118,22 @@
             Kebugaran &amp; Aktivitas
         </div>
 
-        {{-- 5. Penghitung BMI --}}
+        {{-- 6. Penghitung BMI --}}
         <button type="button"
            @click="setSection('bmi')"
            :class="activeSection === 'bmi' ? 'nav-item--active' : ''"
-           class="nav-item w-full"
+           :aria-current="activeSection === 'bmi' ? 'page' : false"
+           class="nav-item w-full py-2.5 lg:py-2"
            id="nav-bmi">
             <span class="nav-icon" :class="activeSection === 'bmi' ? 'nav-icon--active' : ''">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 10h16M10 13h4M10 16h4M6 19h12a1 1 0 001-1V6a1 1 0 00-1-1H6a1 1 0 00-1 1v12a1 1 0 001 1z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4.5 9a3.5 3.5 0 017 0m-3.5 0l1.75-2.25"/>
                 </svg>
             </span>
             <span class="flex-1 leading-snug">Penghitung BMI</span>
         </button>
 
-        {{-- 6. Streak & Poin --}}
+        {{-- 7. Streak & Poin --}}
         <button type="button"
            @click="setSection('streak')"
            :class="activeSection === 'streak' ? 'nav-item--active' : ''"
@@ -132,7 +147,7 @@
             <span class="flex-1 leading-snug">Streak &amp; Poin Olahraga</span>
         </button>
 
-        {{-- 7. Menu Edukasi --}}
+        {{-- 8. Menu Edukasi --}}
         <button type="button"
            @click="setSection('edukasi')"
            :class="activeSection === 'edukasi' ? 'nav-item--active' : ''"
@@ -146,7 +161,7 @@
             <span class="flex-1 leading-snug">Menu Edukasi</span>
         </button>
 
-        {{-- 8. Riwayat Aktivitas --}}
+        {{-- 9. Riwayat Aktivitas --}}
         <button type="button"
            @click="setSection('riwayat')"
            :class="activeSection === 'riwayat' ? 'nav-item--active' : ''"
@@ -160,7 +175,7 @@
             <span class="flex-1 leading-snug">Riwayat Aktivitas</span>
         </button>
 
-        {{-- 9. Laporan Saya (AD-05) --}}
+        {{-- 10. Laporan Saya (AD-05) --}}
         <a href="{{ route('user.reports.index') }}"
            class="nav-item w-full {{ request()->routeIs('user.reports.*') ? 'nav-item--active' : '' }}"
            id="nav-reports">

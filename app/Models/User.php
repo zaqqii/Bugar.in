@@ -97,6 +97,11 @@ class User extends Authenticatable
         return $this->hasMany(Participant::class);
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'payer_id');
+    }
+
     public function userAnnouncements()
     {
         return $this->hasMany(UserAnnouncement::class);
