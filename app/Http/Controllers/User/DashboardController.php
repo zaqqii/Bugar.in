@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\UserAnnouncement;
 use App\Services\ActivityOverlapService;
 use App\Services\CheckinTokenService;
+use App\Services\LeaderboardService;
 use App\Services\StreakService;
 use App\Services\UserLevelService;
 use Carbon\Carbon;
@@ -560,7 +561,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function index(Request $request, UserLevelService $levelService, StreakService $streakService)
+    public function index(Request $request, UserLevelService $levelService, StreakService $streakService, LeaderboardService $leaderboardService)
     {
         $user = Auth::user();
 
@@ -687,35 +688,8 @@ class DashboardController extends Controller
             'is_today' => $schedule->date ? $schedule->date->isToday() : false,
         ]))->values();
 
-        // Leaderboard overall memakai poin dan aktivitas yang tercatat di database.
-        $leaderboardUsers = User::query()
-            ->where('role', 'user')
-            ->where('is_active', true)
-            ->select(['id', 'name', 'username', 'avatar', 'total_points'])
-            ->withCount([
-                'participants as attended_sessions_count' => fn($query) => $query->where('status', 'attended'),
-                'communityMemberships as active_communities_count' => fn($query) => $query->where('status', 'active'),
-            ])
-            ->withMax('streaks as current_streak', 'current_streak')
-            ->withMax('streaks as longest_streak', 'longest_streak')
-            ->orderByDesc('total_points')
-            ->orderByDesc('attended_sessions_count')
-            ->orderBy('name')
-            ->get()
-            ->values()
-            ->map(function (User $rankedUser, int $index) use ($user) {
-                $rankedUser->setAttribute('rank', $index + 1);
-                $rankedUser->setAttribute('is_current_user', $user && $rankedUser->id === $user->id);
-
-                return $rankedUser;
-            });
-
-        $leaderboardStats = [
-            'users' => $leaderboardUsers->count(),
-            'points' => $leaderboardUsers->sum('total_points'),
-            'sessions' => $leaderboardUsers->sum('attended_sessions_count'),
-            'active_streaks' => $leaderboardUsers->where('current_streak', '>', 0)->count(),
-        ];
+        // Leaderboard per cabang olahraga berdasarkan jumlah kehadiran valid (RF-09).
+        $leaderboard = $leaderboardService->build($user instanceof User ? $user : null);
 
         // Streak, poin, dan aktivitas user hanya memakai kehadiran yang diverifikasi.
         $userId = $user instanceof User ? $user->id : null;
@@ -873,8 +847,7 @@ class DashboardController extends Controller
             'schedules',
             'todayJoinedSchedule',
             'agendaItems',
-            'leaderboardUsers',
-            'leaderboardStats',
+            'leaderboard',
             'verifiedActivities',
             'streakRecords',
             'streakStats',

@@ -103,7 +103,7 @@
             const realId = item.id.replace('event-', '');
             return this.userParticipantKeys.includes(`App\\Models\\Event-${realId}`);
         },
-        leaderboardMetric: 'points',
+        leaderboardCategory: @js($leaderboard['default_category'] ?? null),
         activityDetailModalOpen: false,
         selectedMembershipDetail: null,
         joinedActivitiesByCommunity: @js($joinedActivitiesByCommunity),
@@ -121,24 +121,26 @@
             };
             this.activityDetailModalOpen = true;
         },
-        leaderboardUsers: @js($leaderboardUsers->map(fn($rankedUser) => [
-            'id' => $rankedUser->id,
-            'name' => $rankedUser->name,
-            'username' => $rankedUser->username,
-            'total_points' => (int) $rankedUser->total_points,
-            'attended_sessions_count' => (int) $rankedUser->attended_sessions_count,
-            'current_streak' => (int) ($rankedUser->current_streak ?? 0),
-            'longest_streak' => (int) ($rankedUser->longest_streak ?? 0),
-            'is_current_user' => $rankedUser->is_current_user,
-        ])->values()),
-        get leaderboardRows() {
-            const metric = { points: 'total_points', sessions: 'attended_sessions_count', streak: 'longest_streak' }[this.leaderboardMetric];
-            return [...this.leaderboardUsers]
-                .sort((a, b) => (b[metric] - a[metric]) || (b.total_points - a.total_points) || a.name.localeCompare(b.name, 'id'))
-                .map((person, index) => ({ ...person, rank: index + 1 }));
+        leaderboardData: @js($leaderboard),
+        leaderboardFailedAvatars: {},
+        get leaderboardCategories() {
+            return this.leaderboardData?.categories || [];
         },
-        get leaderboardTopThree() { return this.leaderboardRows.slice(0, 3); },
-        get leaderboardCurrentUser() { return this.leaderboardRows.find(person => person.is_current_user) || null; },
+        get leaderboardActiveSport() {
+            return this.leaderboardCategories.find(c => c.key === this.leaderboardCategory) || this.leaderboardCategories[0] || null;
+        },
+        get leaderboardEntries() {
+            return this.leaderboardActiveSport?.entries || [];
+        },
+        get leaderboardTopThree() {
+            return this.leaderboardEntries.slice(0, 3);
+        },
+        get leaderboardViewer() {
+            return this.leaderboardActiveSport?.viewer || null;
+        },
+        leaderboardInitials(name) {
+            return (name || 'P').trim().split(/\s+/).map(part => part[0] || '').slice(0, 2).join('').toUpperCase() || 'P';
+        },
 
         // BMI Calculator state & Kemenkes RI gender-aware logic
         bmiHeight: 170,
@@ -1239,128 +1241,230 @@
         </section>
 
         {{-- ============================================================
-             6. LEADERBOARD USER OVERALL
+             6. LEADERBOARD PER CABANG OLAHRAGA (RF-09)
              ============================================================ --}}
         <section x-show="activeSection === 'leaderboard'" x-cloak class="space-y-6">
             {{-- Section banner --}}
-            <div class="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-white via-blue-50/40 to-sky-50/30 p-6 sm:p-8 shadow-xs">
+            <div class="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-white via-blue-50/45 to-cyan-50/35 p-5 sm:p-8 shadow-xs">
                 <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-gradient-to-br from-blue-200/20 to-transparent blur-3xl pointer-events-none" aria-hidden="true"></div>
-                <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div>
                         <span class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-blue-700">
                             <span class="active-dot"></span>Papan Peringkat Bugar.in
                         </span>
-                        <h3 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Leaderboard User Overall</h3>
-                        <p class="mt-2 max-w-2xl text-sm text-slate-500">Peringkat pengguna berdasarkan poin yang tercatat, sesi olahraga yang dihadiri, dan streak aktivitas.</p>
+                        <h3 class="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Leaderboard Cabang Olahraga</h3>
+                        <p class="mt-2 max-w-2xl text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Peringkat dihitung berdasarkan jumlah kehadiran terverifikasi pada masing-masing cabang olahraga, bukan dari Poin Gerak, login harian, maupun streak.
+                        </p>
                     </div>
-                    <div class="rounded-xl border border-blue-100 bg-white/90 px-4 py-3 text-xs font-semibold text-slate-600">
-                        <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Keseluruhan pengguna aktif</span>
+                    <div class="shrink-0 rounded-xl border border-blue-100 bg-white/95 px-4 py-3 text-xs shadow-2xs">
+                        <div class="flex items-center gap-2 font-bold text-blue-700">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span>Periode: {{ $leaderboard['period']['label'] }}</span>
+                        </div>
+                        @if(!empty($leaderboard['period']['start_date']))
+                            <p class="mt-1 text-[11px] font-medium text-slate-500">
+                                Sejak {{ \Carbon\Carbon::parse($leaderboard['period']['start_date'])->locale('id')->translatedFormat('d M Y') }}
+                            </p>
+                        @endif
                     </div>
                 </div>
             </div>
 
-            {{-- Stats row — editorial, variasi warna --}}
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div class="activity-tile">
-                    <div class="flex items-center justify-between"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pengguna Aktif</p><div class="tile-icon tile-icon--blue"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg></div></div>
-                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ number_format($leaderboardStats['users'], 0, ',', '.') }}</p>
-                    <p class="text-xs text-slate-400">Akun pengguna terdaftar</p>
+            {{-- Empty state bila belum ada kehadiran pada periode ini --}}
+            <div x-show="leaderboardCategories.length === 0" class="glass-card rounded-2xl border border-blue-100 p-8 sm:p-10 text-center">
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 border border-blue-100 text-blue-600" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/>
+                    </svg>
                 </div>
-                <div class="activity-tile activity-tile--hero">
-                    <div class="flex items-center justify-between"><p class="text-[11px] font-bold uppercase tracking-wider text-white/70">Total Poin</p><div class="tile-icon tile-icon--white"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div></div>
-                    <p class="text-2xl font-extrabold text-white tabular-nums">{{ number_format($leaderboardStats['points'], 0, ',', '.') }}</p>
-                    <p class="text-xs text-white/60">Poin yang tercatat</p>
-                </div>
-                <div class="activity-tile">
-                    <div class="flex items-center justify-between"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sesi Dihadiri</p><div class="tile-icon tile-icon--cyan"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div></div>
-                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ number_format($leaderboardStats['sessions'], 0, ',', '.') }}</p>
-                    <p class="text-xs text-slate-400">Kehadiran kegiatan komunitas</p>
-                </div>
-                <div class="activity-tile">
-                    <div class="flex items-center justify-between"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Streak Aktif</p><div class="tile-icon tile-icon--green"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg></div></div>
-                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ number_format($leaderboardStats['active_streaks'], 0, ',', '.') }}</p>
-                    <p class="text-xs text-slate-400">Pengguna dengan streak berjalan</p>
-                </div>
+                <h4 class="mt-4 text-lg font-extrabold text-slate-900">Belum ada kehadiran pada periode ini</h4>
+                <p class="mt-1.5 mx-auto max-w-md text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    Daftar peringkat akan tampil otomatis setelah ada pengguna yang tercatat hadir di jadwal atau event komunitas pada periode {{ strtolower($leaderboard['period']['label']) }}.
+                </p>
             </div>
 
-            {{-- Top 3 Podium --}}
-            <div class="space-y-4">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <span class="text-[11px] font-bold uppercase tracking-wide text-blue-600">Podium Kehormatan</span>
-                        <h4 class="mt-1 text-2xl font-extrabold text-slate-900">Top 3 Overall</h4>
-                    </div>
-                    <p class="text-xs text-slate-500">Peringkat utama mengikuti total poin</p>
-                </div>
-                <div x-show="leaderboardTopThree.length === 0" class="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">Belum ada pengguna aktif untuk ditampilkan.</div>
-                <div x-show="leaderboardTopThree.length > 0" class="grid items-end gap-4 lg:grid-cols-3">
-                    <template x-for="person in leaderboardTopThree" :key="person.id">
-                        <article
-                            :class="person.rank === 1
-                                ? 'lg:order-2 lg:-translate-y-3 border-yellow-300 shadow-lg shadow-yellow-100'
-                                : person.rank === 2
-                                    ? 'lg:order-1 border-slate-300'
-                                    : 'lg:order-3 border-orange-300'"
-                            class="glass-card rounded-2xl border-2 p-5 text-center transition-all duration-200 hover:-translate-y-1">
-                            <span
-                                :class="person.rank === 1 ? 'bg-yellow-400 text-yellow-900' : person.rank === 2 ? 'bg-slate-200 text-slate-700' : 'bg-orange-200 text-orange-800'"
-                                class="inline-flex rounded-full px-3 py-1 text-[11px] font-bold"
-                                x-text="`RANK #${person.rank}`">
-                            </span>
-                            <div
-                                :class="person.rank === 1
-                                    ? 'border-yellow-300 bg-gradient-to-br from-yellow-400 to-orange-400'
-                                    : 'border-blue-200 bg-gradient-to-br from-blue-600 to-cyan-500'"
-                                class="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-full border-4 text-xl font-extrabold text-white"
-                                x-text="person.name.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase()">
+            {{-- Konten leaderboard saat data tersedia --}}
+            <template x-if="leaderboardCategories.length > 0">
+                <div class="space-y-6">
+                    {{-- Pemilih cabang olahraga (Tabs responsif) --}}
+                    <div class="glass-card rounded-2xl border border-blue-100 p-4 sm:p-5">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Pilih Cabang Olahraga</span>
+                                <p class="mt-0.5 text-xs text-slate-500">Menampilkan hingga {{ $leaderboard['max_categories'] }} cabang olahraga teraktif berdasarkan total kehadiran.</p>
                             </div>
-                            <h5 class="mt-3 text-base font-extrabold text-slate-900" x-text="person.name"></h5>
-                            <p class="text-xs text-slate-400" x-text="person.username ? `@${person.username}` : 'Pengguna Bugar.in'"></p>
-                            <div class="mt-4 grid grid-cols-3 divide-x divide-blue-100 rounded-xl bg-blue-50/60 py-3">
-                                <div><strong class="block text-base font-extrabold text-blue-700" x-text="Number(person.total_points).toLocaleString('id-ID')"></strong><span class="text-[10px] text-slate-400">Poin</span></div>
-                                <div><strong class="block text-base font-extrabold text-blue-700" x-text="person.attended_sessions_count"></strong><span class="text-[10px] text-slate-400">Sesi</span></div>
-                                <div><strong class="block text-base font-extrabold text-blue-700" x-text="`${person.longest_streak}h`"></strong><span class="text-[10px] text-slate-400">Streak</span></div>
-                            </div>
-                        </article>
-                    </template>
-                </div>
-            </div>
+                            <span class="text-xs font-semibold text-slate-500 tabular-nums" x-show="leaderboardActiveSport" x-text="`${Number(leaderboardActiveSport?.total_attendances ?? 0).toLocaleString('id-ID')} total kehadiran`"></span>
+                        </div>
 
-            {{-- Full Rank Table --}}
-            <div class="glass-card rounded-2xl p-5 sm:p-7">
-                <div class="flex flex-col gap-4 border-b border-blue-100 pb-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div><h4 class="text-xl font-extrabold text-slate-900">Peringkat Lengkap Anggota</h4><p class="mt-1 text-xs text-slate-500">Menampilkan hingga 15 pengguna dengan peringkat teratas</p></div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" @click="leaderboardMetric = 'points'" :class="leaderboardMetric === 'points' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'" class="rounded-full px-3 py-2 text-[11px] font-bold transition-colors">Total Poin</button>
-                        <button type="button" @click="leaderboardMetric = 'sessions'" :class="leaderboardMetric === 'sessions' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'" class="rounded-full px-3 py-2 text-[11px] font-bold transition-colors">Sesi Kehadiran</button>
-                        <button type="button" @click="leaderboardMetric = 'streak'" :class="leaderboardMetric === 'streak' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'" class="rounded-full px-3 py-2 text-[11px] font-bold transition-colors">Streak Terpanjang</button>
-                    </div>
-                </div>
-
-                <div x-show="leaderboardCurrentUser" class="my-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shadow-sm">
-                    <div class="flex items-center gap-3"><span class="rounded-lg bg-white/20 px-3 py-2 text-xl font-extrabold" x-text="`#${leaderboardCurrentUser?.rank ?? '—'}`"></span><div><strong class="block text-sm" x-text="leaderboardCurrentUser?.name"></strong><span class="text-xs text-white/80">Posisimu di leaderboard</span></div></div>
-                    <span class="text-sm font-bold" x-text="`${Number(leaderboardCurrentUser?.total_points ?? 0).toLocaleString('id-ID')} poin`"></span>
-                </div>
-
-                <div class="mt-5 overflow-x-auto">
-                    <table class="w-full min-w-[720px] text-left text-sm">
-                        <thead><tr class="bg-blue-50 text-[10px] font-bold uppercase tracking-wide text-blue-700"><th class="rounded-l-xl px-4 py-3">Peringkat</th><th class="px-4 py-3">Pengguna</th><th class="px-4 py-3 text-right">Total Poin</th><th class="px-4 py-3 text-right">Sesi Hadir</th><th class="rounded-r-xl px-4 py-3 text-right">Streak Terbaik</th></tr></thead>
-                        <tbody>
-                            <template x-for="person in leaderboardRows.slice(0, 15)" :key="person.id">
-                                <tr :class="person.is_current_user ? 'bg-blue-50/60' : 'hover:bg-slate-50/80'" class="border-b border-slate-100 last:border-0">
-                                    <td class="px-4 py-3.5 font-extrabold text-blue-600" x-text="String(person.rank).padStart(2, '0')"></td>
-                                    <td class="px-4 py-3.5"><div class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 text-xs font-extrabold text-white" x-text="person.name.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase()"></span><div><strong class="block text-sm text-slate-800" x-text="person.name"></strong><span class="text-[11px] text-slate-400" x-text="person.username ? `@${person.username}` : 'Pengguna'"></span></div><span x-show="person.is_current_user" class="rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-bold text-white">Kamu</span></div></td>
-                                    <td class="px-4 py-3.5 text-right font-bold text-slate-800" x-text="Number(person.total_points).toLocaleString('id-ID')"></td>
-                                    <td class="px-4 py-3.5 text-right text-slate-600" x-text="person.attended_sessions_count"></td>
-                                    <td class="px-4 py-3.5 text-right"><span class="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-bold text-cyan-700" x-text="`${person.longest_streak} hari`"></span></td>
-                                </tr>
+                        <div class="mt-3.5 flex flex-wrap gap-2" role="tablist" aria-label="Cabang olahraga leaderboard">
+                            <template x-for="cat in leaderboardCategories" :key="cat.key">
+                                <button type="button"
+                                        role="tab"
+                                        :aria-selected="leaderboardActiveSport?.key === cat.key"
+                                        @click="leaderboardCategory = cat.key"
+                                        :class="leaderboardActiveSport?.key === cat.key
+                                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-200/70'
+                                            : 'bg-white text-slate-700 border-blue-100 hover:bg-blue-50'"
+                                        class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                                    <span x-text="cat.label"></span>
+                                    <span :class="leaderboardActiveSport?.key === cat.key ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700'"
+                                          class="rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums"
+                                          x-text="cat.total_attendances"></span>
+                                </button>
                             </template>
-                        </tbody>
-                    </table>
-                    <div x-show="leaderboardRows.length === 0" class="p-8 text-center text-sm text-slate-500">Belum ada data peringkat.</div>
+                        </div>
+                    </div>
+
+                    {{-- Podium Top 3 (Gold, Silver, Bronze sesuai design.md) --}}
+                    <div x-show="leaderboardTopThree.length > 0" class="space-y-4">
+                        <div class="flex flex-wrap items-end justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Podium Kehormatan</span>
+                                <h4 class="mt-0.5 text-xl sm:text-2xl font-extrabold text-slate-900" x-text="`Top 3 · ${leaderboardActiveSport?.label ?? ''}`"></h4>
+                            </div>
+                            <span class="text-xs text-slate-500">{{ $leaderboard['period']['label'] }}</span>
+                        </div>
+
+                        <div class="grid items-end gap-4 lg:grid-cols-3">
+                            <template x-for="person in leaderboardTopThree" :key="`${leaderboardActiveSport?.key}-${person.user_id}`">
+                                <article
+                                    :class="person.position === 1
+                                        ? 'lg:order-2 lg:-translate-y-2 border-[#F59E0B] bg-gradient-to-b from-amber-50/75 via-white to-white shadow-md shadow-amber-100/70'
+                                        : person.position === 2
+                                            ? 'lg:order-1 border-[#94A3B8] bg-white shadow-xs'
+                                            : 'lg:order-3 border-[#D97706] bg-gradient-to-b from-orange-50/55 via-white to-white shadow-xs'"
+                                    class="glass-card rounded-2xl border-2 p-5 text-center transition-transform duration-200 hover:-translate-y-1">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <span
+                                            :class="person.position === 1
+                                                ? 'bg-[#F59E0B] text-white'
+                                                : person.position === 2
+                                                    ? 'bg-[#94A3B8] text-white'
+                                                    : 'bg-[#D97706] text-white'"
+                                            class="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide"
+                                            x-text="`PERINGKAT #${person.position}`">
+                                        </span>
+                                        <span x-show="person.is_current_user" class="inline-flex rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">Kamu</span>
+                                    </div>
+
+                                    <div class="mx-auto mt-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-4 border-blue-200 bg-gradient-to-br from-blue-600 to-cyan-500 text-xl font-extrabold text-white shadow-xs">
+                                        <template x-if="person.avatar_url && !leaderboardFailedAvatars[person.avatar_url]">
+                                            <img :src="person.avatar_url" :alt="person.name" x-on:error="leaderboardFailedAvatars[person.avatar_url] = true" class="h-full w-full object-cover">
+                                        </template>
+                                        <template x-if="!person.avatar_url || leaderboardFailedAvatars[person.avatar_url]">
+                                            <span x-text="leaderboardInitials(person.name)"></span>
+                                        </template>
+                                    </div>
+
+                                    <h5 class="mt-3 text-base font-extrabold text-slate-900 truncate" x-text="person.name"></h5>
+                                    <div class="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2">
+                                        <span class="text-base font-extrabold text-blue-700 tabular-nums" x-text="Number(person.count).toLocaleString('id-ID')"></span>
+                                        <span class="text-xs font-semibold text-slate-600">kehadiran</span>
+                                    </div>
+                                </article>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Papan Peringkat Top N + Baris Posisi Pengguna Sendiri --}}
+                    <div class="glass-card rounded-2xl border border-blue-100 p-4 sm:p-6">
+                        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-blue-100 pb-4">
+                            <div>
+                                <h4 class="text-lg sm:text-xl font-extrabold text-slate-900" x-text="`Top ${leaderboardData.top_limit} · ${leaderboardActiveSport?.label ?? ''}`"></h4>
+                                <p class="mt-0.5 text-xs text-slate-500">Diurutkan dari kehadiran terverifikasi terbanyak pada periode {{ strtolower($leaderboard['period']['label']) }}</p>
+                            </div>
+                        </div>
+
+                        {{-- Status bila user belum masuk daftar atau berada di luar 10 besar --}}
+                        <template x-if="leaderboardViewer && !leaderboardViewer.in_top">
+                            <div class="my-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shadow-sm">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="rounded-xl bg-white/20 px-3 py-2 text-lg sm:text-xl font-extrabold tabular-nums shrink-0" x-text="`#${leaderboardViewer.position}`"></span>
+                                    <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white/50 bg-white/15 text-xs font-extrabold text-white shrink-0">
+                                        <template x-if="leaderboardViewer.avatar_url && !leaderboardFailedAvatars[leaderboardViewer.avatar_url]">
+                                            <img :src="leaderboardViewer.avatar_url" :alt="leaderboardViewer.name" x-on:error="leaderboardFailedAvatars[leaderboardViewer.avatar_url] = true" class="h-full w-full object-cover">
+                                        </template>
+                                        <template x-if="!leaderboardViewer.avatar_url || leaderboardFailedAvatars[leaderboardViewer.avatar_url]">
+                                            <span x-text="leaderboardInitials(leaderboardViewer.name)"></span>
+                                        </template>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <strong class="block text-sm font-bold truncate" x-text="leaderboardViewer.name"></strong>
+                                        <span class="text-xs text-white/85">Posisimu di luar {{ $leaderboard['top_limit'] }} besar</span>
+                                    </div>
+                                </div>
+                                <span class="rounded-xl bg-white/20 px-3 py-1.5 text-xs sm:text-sm font-extrabold tabular-nums shrink-0" x-text="`${Number(leaderboardViewer.count).toLocaleString('id-ID')} kehadiran`"></span>
+                            </div>
+                        </template>
+
+                        <template x-if="!leaderboardViewer && leaderboardActiveSport">
+                            <div class="my-4 flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs text-slate-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+                                </svg>
+                                <span>Kamu belum memiliki kehadiran terverifikasi di cabang <strong class="text-slate-800" x-text="leaderboardActiveSport.label"></strong> pada periode ini.</span>
+                            </div>
+                        </template>
+
+                        {{-- Tabel responsif dalam overflow-x-auto tanpa min-width berlebih --}}
+                        <div class="mt-4 overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-blue-50/90 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                                        <th class="rounded-l-xl px-3 py-3 w-16">Rank</th>
+                                        <th class="px-3 py-3">Peserta</th>
+                                        <th class="rounded-r-xl px-3 py-3 text-right">Kehadiran</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="person in leaderboardEntries" :key="`${leaderboardActiveSport?.key}-row-${person.user_id}`">
+                                        <tr :class="person.is_current_user ? 'bg-blue-50/70' : 'hover:bg-slate-50/80'" class="transition-colors">
+                                            <td class="px-3 py-3.5 whitespace-nowrap">
+                                                <span
+                                                    :class="person.position === 1
+                                                        ? 'bg-amber-100 text-[#B45309] border-[#F59E0B]/40'
+                                                        : person.position === 2
+                                                            ? 'bg-slate-100 text-slate-700 border-[#94A3B8]/50'
+                                                            : person.position === 3
+                                                                ? 'bg-orange-100 text-[#9A3412] border-[#D97706]/40'
+                                                                : 'bg-blue-50 text-blue-700 border-blue-100'"
+                                                    class="inline-flex h-7 min-w-[2.25rem] items-center justify-center rounded-lg border px-2 text-xs font-extrabold tabular-nums"
+                                                    x-text="String(person.position).padStart(2, '0')">
+                                                </span>
+                                            </td>
+                                            <td class="px-3 py-3.5">
+                                                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-xs font-extrabold text-white">
+                                                        <template x-if="person.avatar_url && !leaderboardFailedAvatars[person.avatar_url]">
+                                                            <img :src="person.avatar_url" :alt="person.name" x-on:error="leaderboardFailedAvatars[person.avatar_url] = true" class="h-full w-full object-cover">
+                                                        </template>
+                                                        <template x-if="!person.avatar_url || leaderboardFailedAvatars[person.avatar_url]">
+                                                            <span x-text="leaderboardInitials(person.name)"></span>
+                                                        </template>
+                                                    </div>
+                                                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                                        <strong class="text-xs sm:text-sm font-bold text-slate-800 truncate max-w-[140px] sm:max-w-xs" x-text="person.name"></strong>
+                                                        <span x-show="person.is_current_user" class="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">Kamu</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-cyan-50 border border-cyan-100 px-2.5 py-1 text-xs font-extrabold text-cyan-800 tabular-nums">
+                                                    <span x-text="Number(person.count).toLocaleString('id-ID')"></span>
+                                                    <span class="hidden sm:inline font-semibold text-cyan-700">kehadiran</span>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-                <p class="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs leading-relaxed text-slate-600">Peringkat dihitung dari poin pengguna yang tersimpan. Jumlah sesi dan streak berasal dari data kehadiran serta aktivitas komunitas yang sudah tercatat.</p>
-            </div>
+            </template>
         </section>
 
 
