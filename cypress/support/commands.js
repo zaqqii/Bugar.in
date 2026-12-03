@@ -28,8 +28,8 @@ Cypress.Commands.add(
       cy.visit('/auth/penyedia-komunitas/register');
 
       cy.get('#reg-nama-komunitas', { timeout: 10000 }).should('be.visible').clear().type(communityName);
-      cy.get('#reg-sport-category').should('be.visible').select(sportCategory);
-      cy.get('#reg-kota').should('be.visible').clear().type(city);
+      cy.get('#reg-sport-category').should('be.visible').clear().type(`${sportCategory}{enter}`);
+      cy.get('#reg-kota').should('be.visible').clear().type(`${city}{enter}`);
       cy.get('#reg-nama-host').should('be.visible').clear().type(name);
       cy.get('#reg-email').should('be.visible').clear().type(targetEmail);
       cy.get('#reg-whatsapp').should('be.visible').clear().type(whatsapp);
