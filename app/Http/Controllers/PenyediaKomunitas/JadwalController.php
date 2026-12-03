@@ -204,7 +204,7 @@ class JadwalController extends Controller
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'capacity_type' => 'nullable|string|in:unlimited,limited',
-            'capacity' => 'nullable|integer|min:1',
+            'capacity' => $this->capacityValidationRule($request),
             'repeat_weekly_monthly' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
             'streak_enabled' => 'nullable|boolean',
@@ -222,12 +222,11 @@ class JadwalController extends Controller
             'start_time.required' => 'Jam mulai wajib diisi.',
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
+            'capacity.required_if' => 'Jumlah slot peserta wajib diisi jika kapasitas dibatasi.',
             'capacity.min' => 'Kapasitas minimal 1 peserta.',
         ]);
 
-        $capacity = ($request->input('capacity_type') === 'limited')
-            ? ($validated['capacity'] ?? null)
-            : null;
+        $capacity = $this->resolveCapacity($request, $validated);
 
         $streakEnabled = $request->boolean('streak_enabled');
         if ($streakEnabled && !$community->isVerified()) {
@@ -418,6 +417,10 @@ class JadwalController extends Controller
     {
         $this->authorizeScheduleOwnership($schedule);
 
+        if ($schedule->isCancelled() || in_array($schedule->status, ['cancelled', 'completed'], true)) {
+            return back()->with('error', 'Jadwal yang sudah dibatalkan atau selesai tidak dapat diubah.');
+        }
+
         $community = $schedule->community;
         $activeParticipants = $schedule->activeParticipantsCount();
         $hasActiveParticipants = $activeParticipants > 0;
@@ -429,7 +432,8 @@ class JadwalController extends Controller
             'location' => 'required|string|max:120',
             'maps_url' => 'nullable|url|max:255',
             'capacity_type' => 'nullable|string|in:unlimited,limited',
-            'capacity' => 'nullable|integer|min:1',
+            'capacity' => $this->capacityValidationRule($request),
+            'edit_scope' => 'nullable|string|in:single,upcoming',
             'is_active' => 'nullable|boolean',
             'streak_enabled' => 'nullable|boolean',
         ];
@@ -455,18 +459,11 @@ class JadwalController extends Controller
             'start_time.required' => 'Jam mulai wajib diisi.',
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
+            'capacity.required_if' => 'Jumlah slot peserta wajib diisi jika kapasitas dibatasi.',
             'capacity.min' => 'Kapasitas minimal 1 peserta.',
         ]);
 
-        $capacity = ($request->input('capacity_type') === 'limited')
-            ? ($validated['capacity'] ?? null)
-            : null;
-
-        if ($capacity !== null && $capacity < $activeParticipants) {
-            return back()->withInput()->withErrors([
-                'capacity' => "Kapasitas tidak boleh lebih kecil dari jumlah peserta aktif yang sudah terdaftar ({$activeParticipants} peserta).",
-            ]);
-        }
+        $capacity = $this->resolveCapacity($request, $validated);
 
         $streakEnabled = $request->boolean('streak_enabled');
         if ($streakEnabled && !$community->isVerified()) {
@@ -475,7 +472,12 @@ class JadwalController extends Controller
             ]);
         }
 
-        $updateData = [
+        $editScope = ($schedule->series_id && $request->input('edit_scope') === 'upcoming')
+            ? 'upcoming'
+            : 'single';
+        $today = Carbon::now(config('app.timezone', 'Asia/Jakarta'))->toDateString();
+
+        $baseUpdateData = [
             'title' => $validated['title'],
             'level' => $validated['level'],
             'description' => $validated['description'] ?? null,
@@ -486,50 +488,146 @@ class JadwalController extends Controller
             'streak_enabled' => $streakEnabled,
         ];
 
-        if (!$hasActiveParticipants) {
-            $updateData['date'] = $validated['date'];
-            $updateData['start_time'] = $validated['start_time'];
-            $updateData['end_time'] = $validated['end_time'];
-        }
-
-        $date = isset($updateData['date']) ? $updateData['date'] : $schedule->date->format('Y-m-d');
-        $startTime = $updateData['start_time'] ?? $schedule->start_time;
-        $endTime = $updateData['end_time'] ?? $schedule->end_time;
         $overlapChecker = app(ProviderActivityOverlap::class);
         $overlapWarnings = [];
         $blockingOverlaps = [];
+        $capacityError = null;
+        $updatedCount = 0;
 
-        DB::transaction(function () use ($community, $schedule, $updateData, $date, $startTime, $endTime, $overlapChecker, &$overlapWarnings, &$blockingOverlaps) {
+        DB::transaction(function () use (
+            $community,
+            $schedule,
+            $editScope,
+            $today,
+            $baseUpdateData,
+            $validated,
+            $capacity,
+            $overlapChecker,
+            &$overlapWarnings,
+            &$blockingOverlaps,
+            &$capacityError,
+            &$updatedCount
+        ) {
             Community::whereKey($community->id)->lockForUpdate()->firstOrFail();
-            $overlaps = $overlapChecker->inspect(
-                (int) $community->id,
-                $date,
-                $startTime,
-                $endTime,
-                $updateData['location'],
-                ignoreScheduleId: (int) $schedule->id,
-            );
-            $blockingOverlaps = $overlaps['blocking'];
-            $overlapWarnings = $overlaps['warnings'];
+
+            if ($editScope === 'upcoming') {
+                $targets = Schedule::where('community_id', $community->id)
+                    ->where('series_id', $schedule->series_id)
+                    ->whereNotIn('status', ['cancelled', 'completed'])
+                    ->whereNull('cancelled_at')
+                    ->whereDate('date', '>=', $today)
+                    ->whereDate('date', '>=', $schedule->date->toDateString())
+                    ->orderBy('date')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+            } else {
+                $targets = Schedule::whereKey($schedule->id)->lockForUpdate()->get();
+            }
+
+            if ($targets->isEmpty()) {
+                return;
+            }
+
+            $pendingUpdates = [];
+
+            foreach ($targets as $target) {
+                $targetActiveCount = $target->activeParticipantsCount();
+
+                if ($capacity !== null && $capacity < $targetActiveCount) {
+                    $capacityError = $target->id === $schedule->id
+                        ? "Kapasitas tidak boleh lebih kecil dari jumlah peserta aktif yang sudah terdaftar ({$targetActiveCount} peserta)."
+                        : "Kapasitas tidak boleh lebih kecil dari jumlah peserta aktif pada sesi {$target->date->format('d/m/Y')} ({$targetActiveCount} peserta).";
+                    return;
+                }
+
+                $targetData = $baseUpdateData;
+                if ($target->id === $schedule->id && $targetActiveCount === 0 && isset($validated['date'])) {
+                    $targetData['date'] = $validated['date'];
+                    $targetData['start_time'] = $validated['start_time'];
+                    $targetData['end_time'] = $validated['end_time'];
+                } elseif ($target->id !== $schedule->id && $targetActiveCount === 0 && isset($validated['start_time'], $validated['end_time'])) {
+                    $targetData['start_time'] = $validated['start_time'];
+                    $targetData['end_time'] = $validated['end_time'];
+                }
+
+                $targetDate = $targetData['date'] ?? $target->date->format('Y-m-d');
+                $targetStartTime = $targetData['start_time'] ?? $target->start_time;
+                $targetEndTime = $targetData['end_time'] ?? $target->end_time;
+
+                $overlaps = $overlapChecker->inspect(
+                    (int) $community->id,
+                    $targetDate,
+                    $targetStartTime,
+                    $targetEndTime,
+                    $targetData['location'],
+                    ignoreScheduleId: (int) $target->id,
+                );
+
+                $blockingOverlaps = array_merge($blockingOverlaps, $overlaps['blocking']);
+                $overlapWarnings = array_merge($overlapWarnings, $overlaps['warnings']);
+                $pendingUpdates[] = [$target, $targetData];
+            }
 
             if ($blockingOverlaps !== []) {
                 return;
             }
 
-            $schedule->update($updateData);
-            $schedule->syncStatus();
+            foreach ($pendingUpdates as [$target, $targetData]) {
+                $target->update($targetData);
+                $target->syncStatus();
+                $updatedCount++;
+            }
         });
 
-        if ($blockingOverlaps !== []) {
-            return back()->withInput()->withErrors(['date' => implode(' ', $blockingOverlaps)]);
+        if ($capacityError !== null) {
+            return back()->withInput()->withErrors(['capacity' => $capacityError]);
         }
 
+        if ($blockingOverlaps !== []) {
+            return back()->withInput()->withErrors(['date' => implode(' ', array_unique($blockingOverlaps))]);
+        }
+
+        if ($updatedCount === 0) {
+            return back()->with('error', 'Tidak ada sesi mendatang yang aktif untuk diperbarui.');
+        }
+
+        $successMessage = $updatedCount > 1
+            ? "Berhasil memperbarui {$updatedCount} sesi dalam seri jadwal \"{$schedule->title}\"!"
+            : 'Jadwal "' . $schedule->title . '" berhasil diperbarui!';
+
         $redirect = redirect()->route('penyedia-komunitas.jadwal.index')
-            ->with('success', 'Jadwal "' . $schedule->title . '" berhasil diperbarui!');
+            ->with('success', $successMessage);
 
         return $overlapWarnings !== []
-            ? $redirect->with('warning', implode(' ', $overlapWarnings))
+            ? $redirect->with('warning', implode(' ', array_unique($overlapWarnings)))
             : $redirect;
+    }
+
+    private function capacityValidationRule(Request $request): string
+    {
+        return $request->input('capacity_type') === 'unlimited'
+            ? 'nullable'
+            : 'nullable|required_if:capacity_type,limited|integer|min:1';
+    }
+
+    private function resolveCapacity(Request $request, array $validated): ?int
+    {
+        $capacityType = $request->input('capacity_type');
+
+        if ($capacityType === 'unlimited') {
+            return null;
+        }
+
+        if ($capacityType === 'limited') {
+            return (int) $validated['capacity'];
+        }
+
+        if (array_key_exists('capacity', $validated) && $validated['capacity'] !== null && $validated['capacity'] !== '') {
+            return (int) $validated['capacity'];
+        }
+
+        return null;
     }
 
     /**
