@@ -58,6 +58,10 @@ class CommunityVerificationController extends Controller
             return back()->with('success', "Pembayaran dan verifikasi komunitas \"{$community->name}\" berhasil disetujui.");
         }
 
+        if ($community->verification_type !== 'free_followers') {
+            return back()->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Pengajuan tidak diubah.');
+        }
+
         $oldValues = [
             'verification_status' => $community->verification_status,
             'verified_at'         => $community->verified_at,
@@ -96,6 +100,11 @@ class CommunityVerificationController extends Controller
             return back()->with('error', 'Aksi ditolak: permohonan hanya dapat ditolak untuk komunitas berstatus pending.');
         }
 
+        $reasonInput = $request->input('rejection_reason');
+        if (is_string($reasonInput)) {
+            $request->merge(['rejection_reason' => trim($reasonInput)]);
+        }
+
         $validated = $request->validate([
             'rejection_reason' => ['required', 'string', 'min:10', 'max:1000'],
         ], [
@@ -122,6 +131,10 @@ class CommunityVerificationController extends Controller
             }
 
             return back()->with('success', "Pembayaran verifikasi komunitas \"{$community->name}\" ditolak.");
+        }
+
+        if ($community->verification_type !== 'free_followers') {
+            return back()->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Pengajuan tidak diubah.');
         }
 
         $oldValues = [
