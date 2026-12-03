@@ -15,7 +15,7 @@ export default defineConfig({
     requestTimeout: 10000,
     pageLoadTimeout: 30000,
     video: false,
-    screenshotOnRunFailure: true,
+    screenshotOnRunFailure: false,
     chromeWebSecurity: false,
     setupNodeEvents(on, config) {
       // implement node event listeners here
