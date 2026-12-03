@@ -117,7 +117,7 @@ class AkunController extends Controller
             ]);
         }
 
-        return redirect()->route('penyedia-komunitas.akun.index')
+        return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'penanggung_jawab'])
             ->with('success', 'Profil penanggung jawab berhasil diperbarui!');
     }
 
