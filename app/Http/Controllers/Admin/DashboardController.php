@@ -95,6 +95,17 @@ class DashboardController extends Controller
     public function approveVerification($id)
     {
         $community = Community::findOrFail($id);
+
+        if ($community->verification_type === 'paid') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Pengajuan berbayar hanya dapat disetujui setelah bukti transfer diperiksa melalui antrean verifikasi pembayaran.');
+        }
+
+        if ($community->verification_type !== 'free_followers') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Periksa pengajuan melalui antrean verifikasi admin.');
+        }
+
         $oldStatus = $community->verification_status;
 
         $community->verification_status = 'verified';
@@ -114,6 +125,17 @@ class DashboardController extends Controller
     public function rejectVerification(Request $request, $id)
     {
         $community = Community::findOrFail($id);
+
+        if ($community->verification_type === 'paid') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Pengajuan berbayar hanya dapat ditolak setelah bukti transfer diperiksa melalui antrean verifikasi pembayaran.');
+        }
+
+        if ($community->verification_type !== 'free_followers') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Periksa pengajuan melalui antrean verifikasi admin.');
+        }
+
         $oldStatus = $community->verification_status;
         $reason = $request->input('reason', 'Informasi profil atau dokumen komunitas belum memenuhi standar regulasi.');
 

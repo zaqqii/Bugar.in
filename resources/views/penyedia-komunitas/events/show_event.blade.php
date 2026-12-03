@@ -81,6 +81,17 @@
         </div>
     @endif
 
+    @if($errors->any())
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+            <p class="font-bold">Aksi pembayaran belum berhasil.</p>
+            <ul class="mt-1 list-inside list-disc space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- Event Header Overview Card --}}
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
         <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
@@ -417,6 +428,35 @@
                                     @endphp
                                     <td class="py-3.5 px-5 whitespace-nowrap">
                                         <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
+                                        @if($participantPayment && $participant->status === 'waiting_payment' && $participantPayment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                            <div class="mt-3 min-w-64 max-w-sm whitespace-normal rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs text-slate-600">
+                                                <p>Nama pengirim: <strong class="text-slate-800">{{ $participantPayment->sender_name ?: 'Belum diisi' }}</strong></p>
+                                                <p class="mt-1">Jumlah: <strong class="text-slate-800">Rp {{ number_format((float) $participantPayment->amount, 0, ',', '.') }}</strong></p>
+                                                <p class="mt-1">Waktu transfer: <strong class="text-slate-800">{{ $participantPayment->transferred_at?->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') ?? '—' }} {{ $participantPayment->transferred_at ? 'WIB' : '' }}</strong></p>
+                                                @if($participantPayment->method === \App\Models\Payment::METHOD_VIRTUAL_ACCOUNT)
+                                                    <p class="mt-2">Tujuan transfer:</p>
+                                                    <p class="mt-1 break-words font-semibold text-slate-800">{{ $participantPayment->destination_bank ?: 'Transfer bank' }} · {{ $participantPayment->destination_account ?: '—' }}</p>
+                                                    <p class="mt-1 break-words">Atas nama {{ $participantPayment->destination_name ?: '—' }}</p>
+                                                @else
+                                                    @php
+                                                        $destinationQrisUrl = $participantPayment->destination_qris
+                                                            ? (\Illuminate\Support\Str::startsWith($participantPayment->destination_qris, ['http://', 'https://'])
+                                                                ? $participantPayment->destination_qris
+                                                                : url('/media/' . ltrim($participantPayment->destination_qris, '/')))
+                                                            : null;
+                                                    @endphp
+                                                    <p class="mt-2">Tujuan transfer: <strong class="text-slate-800">QRIS</strong></p>
+                                                    @if($destinationQrisUrl)
+                                                        <img src="{{ $destinationQrisUrl }}" alt="QRIS tujuan pembayaran event" class="mt-2 max-h-32 max-w-full rounded-lg border border-slate-200 object-contain">
+                                                    @endif
+                                                @endif
+                                                @if($participantPayment->proof_path)
+                                                    <a href="{{ route('payments.proof', $participantPayment) }}" target="_blank" rel="noopener" class="mt-2 inline-flex min-h-10 items-center font-bold text-blue-700 underline">Lihat bukti transfer</a>
+                                                @endif
+                                            </div>
+                                        @elseif($participantPayment?->status === \App\Models\Payment::STATUS_REJECTED && $participantPayment->rejection_reason)
+                                            <p class="mt-2 max-w-xs whitespace-normal text-xs text-rose-700">Alasan penolakan: {{ $participantPayment->rejection_reason }}</p>
+                                        @endif
                                     </td>
                                 @endif
                                 <td class="py-3.5 px-5 text-slate-500 whitespace-nowrap">
@@ -507,7 +547,24 @@
                                             </span>
 
                                         @elseif($participant->status === 'waiting_payment')
-                                            <span class="text-xs text-slate-400 font-medium py-2">Menunggu pembayaran</span>
+                                            @if((float) $event->registration_fee > 0 && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                                <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="return confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?')">
+                                                        @csrf
+                                                        <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
+                                                        <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="return confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.')" class="flex min-w-56 flex-col gap-2">
+                                                        @csrf
+                                                        <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
+                                                        <label for="payment-reason-{{ $participantPayment->getKey() }}" class="sr-only">Alasan penolakan (minimal 10 karakter)</label>
+                                                        <input id="payment-reason-{{ $participantPayment->getKey() }}" name="reason" type="text" minlength="10" maxlength="1000" required value="{{ old('reason') }}" placeholder="Alasan penolakan (min. 10 karakter)" class="min-h-10 min-w-0 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100">
+                                                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Tolak bukti</button>
+                                                    </form>
+                                                </div>
+                                            @else
+                                                <span class="text-xs text-slate-400 font-medium py-2">Menunggu pembayaran</span>
+                                            @endif
 
                                         @elseif($participant->status === 'waiting_list')
                                             <span class="text-xs text-slate-400 font-medium py-2">Menunggu antrean</span>

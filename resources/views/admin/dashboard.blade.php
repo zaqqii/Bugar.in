@@ -202,24 +202,33 @@
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
                                     <div class="inline-flex items-center gap-2">
-                                        {{-- Tombol Setujui --}}
-                                        <form method="POST" action="{{ route('admin.communities.verify', $comm->id) }}" onsubmit="return confirm('Setujui verifikasi untuk komunitas {{ $comm->name }}?');">
-                                            @csrf
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors shadow-2xs inline-flex items-center gap-1">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                                </svg>
-                                                <span>Setujui</span>
-                                            </button>
-                                        </form>
+                                        @if($comm->verification_type === 'free_followers')
+                                            {{-- Aksi langsung hanya untuk pengajuan gratis yang memenuhi kriteria pengikut. --}}
+                                            <form method="POST" action="{{ route('admin.communities.verify', $comm->id) }}" onsubmit="return confirm('Setujui verifikasi untuk komunitas {{ $comm->name }}?');">
+                                                @csrf
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors shadow-2xs inline-flex items-center gap-1">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                                    </svg>
+                                                    <span>Setujui</span>
+                                                </button>
+                                            </form>
 
-                                        {{-- Tombol Tolak --}}
-                                        <form method="POST" action="{{ route('admin.communities.reject', $comm->id) }}" onsubmit="return confirm('Tolak permohonan verifikasi ini?');">
-                                            @csrf
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 font-bold text-xs transition-colors">
-                                                Tolak
-                                            </button>
-                                        </form>
+                                            <form method="POST" action="{{ route('admin.communities.reject', $comm->id) }}" onsubmit="return confirm('Tolak permohonan verifikasi ini?');">
+                                                @csrf
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 font-bold text-xs transition-colors">
+                                                    Tolak
+                                                </button>
+                                            </form>
+                                        @elseif($comm->verification_type === 'paid')
+                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition-colors">
+                                                Periksa bukti di antrean
+                                            </a>
+                                        @else
+                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition-colors">
+                                                Tinjau jenis pengajuan
+                                            </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
