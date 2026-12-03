@@ -64,45 +64,53 @@ class PembayaranController extends Controller
 
     public function approve(Request $request, Payment $payment, PaymentService $payments)
     {
-        $this->authorizeOwnedEventPayment($payment, $request->user());
+        $event = $this->authorizeOwnedEventPayment($payment, $request->user());
 
         try {
             $payments->approve($payment, $request->user());
         } catch (AuthorizationException $exception) {
             abort(403, 'Anda tidak berhak memeriksa pembayaran komunitas ini.');
         } catch (ValidationException $exception) {
-            return back()->withErrors($exception->errors());
+            return $this->reviewRedirect($request, $event)->withErrors($exception->errors());
         }
 
-        return redirect()->route('penyedia-komunitas.pembayaran.index', ['status' => 'all'])
+        return $this->reviewRedirect($request, $event)
             ->with('success', 'Pembayaran disetujui. Pendaftaran peserta telah dikonfirmasi.');
     }
 
     public function reject(Request $request, Payment $payment, PaymentService $payments)
     {
-        $this->authorizeOwnedEventPayment($payment, $request->user());
+        $event = $this->authorizeOwnedEventPayment($payment, $request->user());
 
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'min:10', 'max:1000'],
-        ], [
-            'reason.required' => 'Alasan penolakan wajib diisi.',
-            'reason.min' => 'Alasan penolakan minimal 10 karakter.',
-            'reason.max' => 'Alasan penolakan maksimal 1.000 karakter.',
-        ]);
+        try {
+            $validated = $request->validate([
+                'reason' => ['required', 'string', 'min:10', 'max:1000'],
+            ], [
+                'reason.required' => 'Alasan penolakan wajib diisi.',
+                'reason.min' => 'Alasan penolakan minimal 10 karakter.',
+                'reason.max' => 'Alasan penolakan maksimal 1.000 karakter.',
+            ]);
+        } catch (ValidationException $exception) {
+            return $this->reviewRedirect($request, $event)
+                ->withErrors($exception->errors())
+                ->withInput($request->only('reason'));
+        }
 
         try {
             $payments->reject($payment, $request->user(), $validated['reason']);
         } catch (AuthorizationException $exception) {
             abort(403, 'Anda tidak berhak memeriksa pembayaran komunitas ini.');
         } catch (ValidationException $exception) {
-            return back()->withErrors($exception->errors())->withInput();
+            return $this->reviewRedirect($request, $event)
+                ->withErrors($exception->errors())
+                ->withInput($request->only('reason'));
         }
 
-        return redirect()->route('penyedia-komunitas.pembayaran.index', ['status' => 'all'])
+        return $this->reviewRedirect($request, $event)
             ->with('success', 'Bukti transfer ditolak. Alasan penolakan disimpan dan dapat dilihat peserta.');
     }
 
-    private function authorizeOwnedEventPayment(Payment $payment, User $user): void
+    private function authorizeOwnedEventPayment(Payment $payment, User $user): Event
     {
         abort_unless(
             $payment->purpose === Payment::PURPOSE_EVENT_REGISTRATION
@@ -124,5 +132,21 @@ class PembayaranController extends Controller
                 && (int) $participant->participatable->community_id === (int) $payment->community_id,
             404
         );
+
+        return $participant->participatable;
+    }
+
+    private function reviewRedirect(Request $request, Event $event)
+    {
+        $requestedEventId = $request->input('return_event_id');
+        $isValidEventId = is_string($requestedEventId)
+            && ctype_digit($requestedEventId)
+            && (int) $requestedEventId === (int) $event->getKey();
+
+        if ($isValidEventId) {
+            return redirect()->route('penyedia-komunitas.events.show', $event);
+        }
+
+        return redirect()->route('penyedia-komunitas.pembayaran.index', ['status' => 'all']);
     }
 }
