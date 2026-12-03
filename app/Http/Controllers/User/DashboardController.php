@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Models\UserAnnouncement;
 use App\Services\ActivityOverlapService;
 use App\Services\CheckinTokenService;
+use App\Services\LeaderboardService;
+use App\Services\StreakService;
 use App\Services\UserLevelService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -538,7 +540,7 @@ class DashboardController extends Controller
             $pointsAmount = $pointHistory ? (int) $pointHistory->points : 0;
 
             $streak = $user->streaks()
-                ->where('sport_category', $schedule->community?->sport_category ?? 'Kebugaran')
+                ->where('sport_category', 'global')
                 ->first();
             $currentStreak = $streak ? (int) $streak->current_streak : 0;
 
@@ -559,7 +561,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function index(Request $request, UserLevelService $levelService)
+    public function index(Request $request, UserLevelService $levelService, StreakService $streakService, LeaderboardService $leaderboardService)
     {
         $user = Auth::user();
 
@@ -686,105 +688,41 @@ class DashboardController extends Controller
             'is_today' => $schedule->date ? $schedule->date->isToday() : false,
         ]))->values();
 
-        // Leaderboard overall memakai poin dan aktivitas yang tercatat di database.
-        $leaderboardUsers = User::query()
-            ->where('role', 'user')
-            ->where('is_active', true)
-            ->select(['id', 'name', 'username', 'avatar', 'total_points'])
-            ->withCount([
-                'participants as attended_sessions_count' => fn($query) => $query->where('status', 'attended'),
-                'communityMemberships as active_communities_count' => fn($query) => $query->where('status', 'active'),
-            ])
-            ->withMax('streaks as current_streak', 'current_streak')
-            ->withMax('streaks as longest_streak', 'longest_streak')
-            ->orderByDesc('total_points')
-            ->orderByDesc('attended_sessions_count')
-            ->orderBy('name')
-            ->get()
-            ->values()
-            ->map(function (User $rankedUser, int $index) use ($user) {
-                $rankedUser->setAttribute('rank', $index + 1);
-                $rankedUser->setAttribute('is_current_user', $user && $rankedUser->id === $user->id);
-
-                return $rankedUser;
-            });
-
-        $leaderboardStats = [
-            'users' => $leaderboardUsers->count(),
-            'points' => $leaderboardUsers->sum('total_points'),
-            'sessions' => $leaderboardUsers->sum('attended_sessions_count'),
-            'active_streaks' => $leaderboardUsers->where('current_streak', '>', 0)->count(),
-        ];
+        // Leaderboard per cabang olahraga berdasarkan jumlah kehadiran valid (RF-09).
+        $leaderboard = $leaderboardService->build($user instanceof User ? $user : null);
 
         // Streak, poin, dan aktivitas user hanya memakai kehadiran yang diverifikasi.
         $userId = $user instanceof User ? $user->id : null;
-        $attendanceForUser = $userId
-            ? fn($query) => $query
-                ->where('user_id', $userId)
-                ->where('status', 'attended')
-            : fn($query) => $query->whereRaw('0 = 1');
+        $verifiedActivitiesBaseQuery = $this->verifiedActivitiesQuery($userId);
 
-        $eligibleCommunity = fn($query) => $query->where('verification_status', 'verified')
-            ->orWhere('followers_count', '>=', 10);
-        $eligibleActivity = fn($query) => $query->whereHasMorph(
-            'participatable',
-            [Event::class, Schedule::class],
-            fn($activityQuery) => $activityQuery->whereHas('community', $eligibleCommunity)
-        );
+        $verifiedAttendanceCount = (clone $verifiedActivitiesBaseQuery)->count();
 
-        $verifiedAttendanceCount = Attendance::query()
-            ->when($userId, fn($query) => $query
-                ->whereHas('participant', $attendanceForUser)
-                ->whereHas('participant', fn($query) => $attendanceForUser($query)->where($eligibleActivity)))
-            ->when(!$userId, fn($query) => $query->whereRaw('0 = 1'))
-            ->count();
-
-        $verifiedActivities = Attendance::query()
-            ->when($userId, fn($query) => $query
-                ->whereHas('participant', $attendanceForUser)
-                ->whereHas('participant', fn($query) => $attendanceForUser($query)->where($eligibleActivity)))
-            ->when(!$userId, fn($query) => $query->whereRaw('0 = 1'))
+        $verifiedActivities = (clone $verifiedActivitiesBaseQuery)
             ->with('participant.participatable.community')
             ->orderByRaw('COALESCE(check_in_at, attendances.created_at) DESC')
             ->limit(100)
             ->get()
-            ->map(function (Attendance $attendance) {
-                $activity = $attendance->participant?->participatable;
-                $checkedAt = $attendance->check_in_at ?? $attendance->created_at;
+            ->map(fn(Attendance $attendance) => $this->formatVerifiedActivity($attendance));
 
-                return [
-                    'id' => $attendance->id,
-                    'date' => $checkedAt ? $checkedAt->format('Y-m-d') : null,
-                    'time' => $checkedAt ? $checkedAt->format('H:i') : null,
-                    'title' => $activity?->title ?? 'Sesi olahraga',
-                    'community' => $activity?->community?->name ?? 'Komunitas',
-                    'type' => $activity instanceof Event ? $activity->type : 'Latihan rutin',
-                    'method' => $attendance->method,
-                ];
-            });
+        $streakSummary = $user instanceof User
+            ? $streakService->summary($user)
+            : [
+                'current_weeks' => 0,
+                'longest_weeks' => 0,
+                'this_week_done' => false,
+                'last_activity_date' => null,
+                'recent_weeks' => [],
+            ];
 
-        $streakRecords = $user instanceof User ? $user->streaks()->orderByDesc('current_streak')->get() : collect();
-        $eligibleDates = $verifiedActivities->pluck('date')->filter()->unique()->sort()->values();
-        $longestEligibleStreak = 0;
-        $runningEligibleStreak = 0;
-        $previousDate = null;
-        foreach ($eligibleDates as $activityDate) {
-            $day = \Carbon\Carbon::parse($activityDate);
-            $runningEligibleStreak = $previousDate && $previousDate->copy()->addDay()->isSameDay($day)
-                ? $runningEligibleStreak + 1
-                : 1;
-            $longestEligibleStreak = max($longestEligibleStreak, $runningEligibleStreak);
-            $previousDate = $day;
-        }
-        $lastEligibleDate = $eligibleDates->isNotEmpty() ? \Carbon\Carbon::parse($eligibleDates->last()) : null;
-        $currentEligibleStreak = $lastEligibleDate && $lastEligibleDate->greaterThanOrEqualTo(now()->startOfDay()->subDay())
-            ? $runningEligibleStreak
-            : 0;
+        $streakRecords = $user instanceof User ? $user->streaks()->where('sport_category', 'global')->get() : collect();
+
         $streakStats = [
-            'current' => $currentEligibleStreak,
-            'longest' => $longestEligibleStreak,
+            'current' => (int) $streakSummary['current_weeks'],
+            'longest' => (int) $streakSummary['longest_weeks'],
+            'this_week_done' => (bool) $streakSummary['this_week_done'],
+            'recent_weeks' => $streakSummary['recent_weeks'],
             'sessions' => $verifiedAttendanceCount,
-            'sports' => $streakRecords->count(),
+            'sports' => 1,
         ];
 
         $weekStart = now()->startOfWeek()->toDateString();
@@ -813,17 +751,9 @@ class DashboardController extends Controller
         ]);
 
         $pointsHistory = $user instanceof User
-            ? $user->pointsHistories()->latest()->limit(12)->get()
+            ? $user->pointsHistories()->latest()->limit(7)->get()
             : collect();
-        $pointsStats = [
-            'balance' => (int) ($user instanceof User ? ($user->total_points ?? 0) : 0),
-            'earned_this_month' => (int) ($user instanceof User
-                ? $user->pointsHistories()
-                    ->where('points', '>', 0)
-                    ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
-                    ->sum('points')
-                : 0),
-        ];
+        $pointsStats = $this->buildPointsStats($user instanceof User ? $user : null);
         $levelProgress = $user instanceof User ? $levelService->progress($user) : null;
         $announcements = $user instanceof User
             ? $user->userAnnouncements()
@@ -832,8 +762,6 @@ class DashboardController extends Controller
                 ->limit(6)
                 ->get()
             : collect();
-
-        $pointRewards = collect([]);
 
         // Data Keikutsertaan Komunitas User
         $userMemberships = $user instanceof User
@@ -847,9 +775,46 @@ class DashboardController extends Controller
         $userParticipants = ($user instanceof User)
             ? Participant::where('user_id', $user->id)
                 ->whereIn('status', ['waiting_list', 'waiting_payment', 'registered', 'attended'])
+                ->with('participatable.community')
                 ->get()
                 ->keyBy(fn($p) => $p->participatable_type . '-' . $p->participatable_id)
             : collect();
+
+        $participantStatusLabels = [
+            'registered' => 'Terdaftar',
+            'attended' => 'Hadir',
+            'waiting_list' => 'Waiting List',
+            'waiting_payment' => 'Menunggu Pembayaran',
+        ];
+
+        $joinedActivitiesByCommunity = $userParticipants
+            ->filter(fn($p) => $p->participatable !== null && $p->participatable->community_id !== null)
+            ->groupBy(fn($p) => (int) $p->participatable->community_id)
+            ->map(function ($items) use ($participantStatusLabels) {
+                return $items->map(function ($p) use ($participantStatusLabels) {
+                    $item = $p->participatable;
+                    $isEvent = $item instanceof Event;
+                    $rawDate = $isEvent ? $item->event_date : $item->date;
+                    $dateCarbon = $rawDate ? Carbon::parse($rawDate) : null;
+                    $start = $item->start_time ? substr($item->start_time, 0, 5) : null;
+                    $end = $item->end_time ? substr($item->end_time, 0, 5) : null;
+
+                    return [
+                        'id' => $item->id,
+                        'kind' => $isEvent ? 'Event' : 'Jadwal Latihan',
+                        'title' => $item->title ?? ($isEvent ? 'Event Komunitas' : 'Sesi Latihan'),
+                        'date_raw' => $dateCarbon ? $dateCarbon->format('Y-m-d') : '',
+                        'date_formatted' => $dateCarbon
+                            ? $dateCarbon->locale('id')->isoFormat('dddd, D MMMM Y')
+                            : (!$isEvent && method_exists($item, 'dayLabel') ? $item->dayLabel() : '-'),
+                        'time' => $start ? ($end ? "{$start} - {$end} WIB" : "{$start} WIB") : '-',
+                        'location' => $item->location ?? '-',
+                        'status_raw' => $p->status,
+                        'status_label' => $participantStatusLabels[$p->status] ?? ucfirst($p->status),
+                        'is_active_session' => method_exists($item, 'isFinished') ? !$item->isFinished() : true,
+                    ];
+                })->sortByDesc('date_raw')->values();
+            });
 
         // Agregasi Statistik Asli
         $userCommunitiesCount = $userMemberships->count();
@@ -882,8 +847,7 @@ class DashboardController extends Controller
             'schedules',
             'todayJoinedSchedule',
             'agendaItems',
-            'leaderboardUsers',
-            'leaderboardStats',
+            'leaderboard',
             'verifiedActivities',
             'streakRecords',
             'streakStats',
@@ -894,7 +858,6 @@ class DashboardController extends Controller
             'pointsStats',
             'levelProgress',
             'announcements',
-            'pointRewards',
             'userMemberships',
             'followedCommunityIds',
             'userCommunitiesCount',
@@ -905,7 +868,8 @@ class DashboardController extends Controller
             'cities',
             'topCommunities',
             'userParticipants',
-            'joinedScheduleIds'
+            'joinedScheduleIds',
+            'joinedActivitiesByCommunity'
         ));
     }
 
@@ -930,5 +894,101 @@ class DashboardController extends Controller
             'status' => $schedule->status,
             'is_full' => $schedule->capacity !== null && $registeredCount >= $schedule->capacity,
         ]);
+    }
+
+    /**
+     * Halaman riwayat aktivitas terverifikasi lengkap dengan paginasi.
+     */
+    public function verifiedActivitiesHistory(Request $request)
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $activities = $this->verifiedActivitiesQuery($user->id)
+            ->with('participant.participatable.community')
+            ->orderByRaw('COALESCE(check_in_at, attendances.created_at) DESC')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn(Attendance $attendance) => $this->formatVerifiedActivity($attendance));
+
+        return view('user.history.activities', [
+            'user' => $user,
+            'activities' => $activities,
+        ]);
+    }
+
+    /**
+     * Halaman riwayat transaksi Gerak Poin lengkap dengan paginasi.
+     */
+    public function pointsHistoryIndex(Request $request)
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $pointsHistories = $user->pointsHistories()
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $pointsStats = $this->buildPointsStats($user);
+
+        return view('user.history.points', [
+            'user' => $user,
+            'pointsHistories' => $pointsHistories,
+            'pointsStats' => $pointsStats,
+        ]);
+    }
+
+    private function verifiedActivitiesQuery(?int $userId)
+    {
+        $attendanceForUser = $userId
+            ? fn($query) => $query
+                ->where('user_id', $userId)
+                ->where('status', 'attended')
+            : fn($query) => $query->whereRaw('0 = 1');
+
+        $eligibleCommunity = fn($query) => $query->where('verification_status', 'verified')
+            ->orWhere('followers_count', '>=', 10);
+        $eligibleActivity = fn($query) => $query->whereHasMorph(
+            'participatable',
+            [Event::class, Schedule::class],
+            fn($activityQuery) => $activityQuery->whereHas('community', $eligibleCommunity)
+        );
+
+        return Attendance::query()
+            ->when($userId, fn($query) => $query
+                ->whereHas('participant', $attendanceForUser)
+                ->whereHas('participant', fn($query) => $attendanceForUser($query)->where($eligibleActivity)))
+            ->when(!$userId, fn($query) => $query->whereRaw('0 = 1'));
+    }
+
+    private function formatVerifiedActivity(Attendance $attendance): array
+    {
+        $activity = $attendance->participant?->participatable;
+        $checkedAt = $attendance->check_in_at ?? $attendance->created_at;
+
+        return [
+            'id' => $attendance->id,
+            'date' => $checkedAt ? $checkedAt->format('Y-m-d') : null,
+            'time' => $checkedAt ? $checkedAt->format('H:i') : null,
+            'title' => $activity?->title ?? 'Sesi olahraga',
+            'community' => $activity?->community?->name ?? 'Komunitas',
+            'type' => $activity instanceof Event ? $activity->type : 'Latihan rutin',
+            'method' => $attendance->method,
+        ];
+    }
+
+    private function buildPointsStats(?User $user): array
+    {
+        return [
+            'balance' => (int) ($user ? ($user->total_points ?? 0) : 0),
+            'earned_this_month' => (int) ($user
+                ? $user->pointsHistories()
+                    ->where('points', '>', 0)
+                    ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+                    ->sum('points')
+                : 0),
+            'total_count' => (int) ($user ? $user->pointsHistories()->count() : 0),
+        ];
     }
 }

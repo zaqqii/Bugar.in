@@ -37,6 +37,10 @@ class Community extends Model
         'verification_requested_at',
         'rejection_reason',
         'verified_at',
+        'payment_bank',
+        'payment_account',
+        'payment_account_name',
+        'payment_qris_image',
         'is_active',
         'is_public',
     ];
@@ -106,6 +110,11 @@ class Community extends Model
     public function events()
     {
         return $this->hasMany(Event::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'community_id');
     }
 
     public function schedules()

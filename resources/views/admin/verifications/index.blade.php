@@ -104,7 +104,26 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4 font-mono text-slate-300">
-                                {{ $item->verification_payment_method ?? '-' }}
+                                @php
+                                    $verificationPayment = $item->payments->firstWhere('purpose', \App\Models\Payment::PURPOSE_COMMUNITY_VERIFICATION);
+                                @endphp
+                                {{ $verificationPayment?->method === 'qris' ? 'QRIS' : ($item->verification_payment_method ?? '-') }}
+                                @if($item->verification_type === 'paid')
+                                    <div class="mt-2 space-y-1 text-[11px] normal-case text-slate-400">
+                                        <div>Status: <span class="text-slate-200">{{ $verificationPayment?->status ?? 'pembayaran belum dibuat' }}</span></div>
+                                        @if($verificationPayment)
+                                            <div>Tujuan: {{ $verificationPayment->destination_bank ?? 'QRIS' }} • {{ $verificationPayment->destination_account ?? 'QRIS' }} a.n. {{ $verificationPayment->destination_name ?? '-' }}</div>
+                                            <div>Pengirim: {{ $verificationPayment->sender_name ?? '-' }}
+                                                @if($verificationPayment->transferred_at)
+                                                    • {{ $verificationPayment->transferred_at->translatedFormat('d M Y, H:i') }}
+                                                @endif
+                                            </div>
+                                            @if($verificationPayment->proof_path)
+                                                <a href="{{ route('payments.proof', $verificationPayment) }}" target="_blank" rel="noopener" class="inline-flex mt-1 text-cyan-300 underline">Lihat bukti transfer privat</a>
+                                            @endif
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-5 py-4 text-slate-300">
                                 {{ $item->verification_requested_at?->translatedFormat('d M Y, H:i') ?? '-' }}
@@ -114,6 +133,9 @@
                             </td>
                             <td class="px-5 py-4 text-right">
                                 <div class="inline-flex items-center gap-2">
+                                    @if($item->verification_type === 'paid' && $verificationPayment?->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                        <span class="text-[11px] text-amber-300">Menunggu bukti transfer</span>
+                                    @else
                                     <form method="POST" action="{{ route('admin.verifications.approve', $item) }}"
                                           onsubmit="return confirm('Konfirmasi: Setujui permohonan verifikasi untuk komunitas \'{{ addslashes($item->name) }}\'?')">
                                         @csrf
@@ -129,6 +151,7 @@
                                         class="px-3 py-1.5 rounded-lg font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer">
                                         Reject
                                     </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -23,7 +23,26 @@ class UserLevelService
      */
     public function progress(User $user): array
     {
-        $totalPoints = max(0, (int) ($user->total_points ?? 0));
+        $base = $this->levelFromPoints((int) ($user->total_points ?? 0));
+
+        // Longest streak untuk view (tanpa kontribusi ke skor level)
+        $longestStreak = max(0, (int) $user->streaks()->max('longest_streak'));
+
+        return array_merge($base, [
+            'streak_score'   => 0, // Bonus streak tidak menambah saldo/skor level
+            'longest_streak' => $longestStreak,
+        ]);
+    }
+
+    /**
+     * Menghitung informasi tingkatan level murni dari nilai total_points tanpa query database tambahan.
+     *
+     * @param int $totalPoints
+     * @return array
+     */
+    public function levelFromPoints(int $totalPoints): array
+    {
+        $totalPoints = max(0, $totalPoints);
 
         $levelsConfig = config('points.levels', [
             1 => ['name' => 'Pemula', 'min_points' => 0, 'max_points' => 199],
@@ -71,9 +90,6 @@ class UserLevelService
             $progressPercentage = min(100, (int) floor(($progressPoints / $levelSpan) * 100));
         }
 
-        // Longest streak untuk view (tanpa kontribusi ke skor level)
-        $longestStreak = max(0, (int) $user->streaks()->max('longest_streak'));
-
         return [
             // Kunci spesifikasi RF-07a
             'level'                        => $currentLevel,
@@ -89,11 +105,9 @@ class UserLevelService
             'persen_progres'               => $progressPercentage,
             'is_max'                       => $isMax,
 
-            // Kunci kompatibilitas yang saat ini dibaca view (dashboard & edit_profile)
+            // Kunci kompatibilitas yang dibaca view (dashboard & edit_profile)
             'total_points'                 => $totalPoints,
             'score'                        => $totalPoints, // Skor murni dari total_points (tanpa bonus streak)
-            'streak_score'                 => 0,            // Bonus streak tidak menambah saldo/skor level
-            'longest_streak'               => $longestStreak,
             'progress_points'              => $progressPoints,
             'points_to_next_level'         => $pointsToNext,
         ];

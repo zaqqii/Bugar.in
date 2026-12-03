@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Streak;
 use App\Models\User;
+use App\Services\StreakService;
 use App\Services\UserLevelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -77,23 +78,14 @@ class ProfileController extends Controller
     /**
      * Tampilkan halaman Edit Profil pengguna yang sedang login.
      */
-    public function edit(Request $request, UserLevelService $levelService)
+    public function edit(Request $request, UserLevelService $levelService, StreakService $streakService)
     {
         /** @var User $user */
         $user = Auth::user();
 
         // Hitung data streak dinamis dari database dengan try-catch agar tahan error
         try {
-            $currentStreak = DB::table('streaks')
-                ->where('user_id', $user->id)
-                ->max('current_streak') ?? 0;
-
-            $streakBonusPoints = DB::table('points_histories')
-                ->where('user_id', $user->id)
-                ->where('source', 'streak_bonus')
-                ->sum('points');
-
-            $streakPoints = $streakBonusPoints > 0 ? (int)$streakBonusPoints : ($currentStreak > 0 ? (int)$currentStreak * 25 : 0);
+            $currentStreak = (int) $streakService->summary($user)['current_weeks'];
 
             $recentAttendances = DB::table('attendances')
                 ->join('participants', 'attendances.participant_id', '=', 'participants.id')
@@ -116,7 +108,6 @@ class ProfileController extends Controller
         return view('user.edit_profile', compact(
             'user',
             'currentStreak',
-            'streakPoints',
             'consistencyRate',
             'consistencyTrend',
             'availableSports',
@@ -135,7 +126,6 @@ class ProfileController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'nullable|string|max:255|unique:users,username,' . $user->id,
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
             'phone' => 'nullable|string|max:25',
             'bio' => 'nullable|string|max:160',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
@@ -169,7 +159,6 @@ class ProfileController extends Controller
         $user->update([
             'name' => $validated['name'],
             'username' => $validated['username'] ?? null,
-            'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'bio' => $validated['bio'] ?? null,
             'avatar' => $validated['avatar'] ?? $user->avatar,

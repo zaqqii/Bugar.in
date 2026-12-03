@@ -771,6 +771,74 @@
     .sport-cover-renang    { background: linear-gradient(135deg, #0c4a6e, #0ea5e9); }
     .sport-cover-yoga      { background: linear-gradient(135deg, #701a75, #d946ef); }
     .sport-cover-default   { background: linear-gradient(135deg, #1e40af, #0891b2); }
+
+    /* ────────────────────────────────────────────
+       BMI INTERACTIVE SLIDER & NUMERIC INPUTS
+    ──────────────────────────────────────────── */
+    .bmi-range {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 9999px;
+        background: #E2E8F0;
+        outline: none;
+        cursor: pointer;
+    }
+
+    .bmi-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: var(--color-primary);
+        border: 3px solid #FFFFFF;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .bmi-range::-webkit-slider-thumb:hover,
+    .bmi-range::-webkit-slider-thumb:active {
+        transform: scale(1.1);
+    }
+
+    .bmi-range::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: var(--color-primary);
+        border: 3px solid #FFFFFF;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .bmi-range::-moz-range-thumb:hover,
+    .bmi-range::-moz-range-thumb:active {
+        transform: scale(1.1);
+    }
+
+    .bmi-range--female::-webkit-slider-thumb {
+        background: #EC4899;
+        box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+    }
+
+    .bmi-range--female::-moz-range-thumb {
+        background: #EC4899;
+        box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+    }
+
+    .bmi-number-input::-webkit-inner-spin-button,
+    .bmi-number-input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .bmi-number-input {
+        -moz-appearance: textfield;
+    }
 }
 
 @layer utilities {
@@ -807,12 +875,23 @@
         background: var(--color-success);
         animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
+
+    /* Subtle active flame float/glow for Streak hero */
+    .streak-flame-breathe {
+        animation: flameBreathe 3.8s ease-in-out infinite;
+        transform-origin: center bottom;
+    }
 }
 
 /* Keyframes */
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
+}
+
+@keyframes flameBreathe {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-2px) scale(1.025); }
 }
 
 @keyframes countUp {
@@ -823,6 +902,14 @@
 @keyframes slideInLeft {
     from { opacity: 0; transform: translateX(-12px); }
     to   { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .count-animate,
+    .active-dot,
+    .streak-flame-breathe {
+        animation: none !important;
+    }
 }
 
 [x-cloak] { display: none !important; }
