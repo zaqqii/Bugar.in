@@ -6,6 +6,17 @@
 @php
     $authUser = auth()->user();
     $isVerified = $community?->isVerified() ?? false;
+    $requestedTab = old('_active_tab', request('tab', session('activeTab', 'penanggung_jawab')));
+    $tabAliases = [
+        'profile' => 'penanggung_jawab',
+        'profil' => 'penanggung_jawab',
+    ];
+    $activeTab = is_string($requestedTab)
+        ? ($tabAliases[$requestedTab] ?? $requestedTab)
+        : 'penanggung_jawab';
+    if (!in_array($activeTab, ['komunitas', 'verifikasi', 'pembayaran', 'penanggung_jawab'], true)) {
+        $activeTab = 'penanggung_jawab';
+    }
 
     // Helper URLs
     $coverUrl = null;
@@ -47,12 +58,12 @@
 @endphp
 
 <div class="max-w-6xl mx-auto space-y-6 pb-16" x-data="{
-    activeTab: @json(old('_active_tab', request('tab', 'komunitas'))),
+    activeTab: @js($activeTab),
     paidModalOpen: false,
     selectedPaymentMethod: 'qris',
-    coverPreview: '{{ $coverUrl }}',
-    logoPreview: '{{ $logoUrl }}',
-    avatarPreview: '{{ $avatarUrl }}',
+    coverPreview: @js($coverUrl),
+    logoPreview: @js($logoUrl),
+    avatarPreview: @js($avatarUrl),
     handleCoverChange(event) {
         const file = event.target.files[0];
         if (file) {
@@ -984,6 +995,7 @@
         <form action="{{ route('penyedia-komunitas.akun.update-profile') }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
+            <input type="hidden" name="_active_tab" value="penanggung_jawab">
 
             <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
                 <div>
