@@ -673,7 +673,7 @@
     }
 
     .auth-host-socials--login {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
     }
 
     .auth-host-social-btn {

@@ -204,7 +204,7 @@ class JadwalController extends Controller
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'capacity_type' => 'nullable|string|in:unlimited,limited',
-            'capacity' => 'nullable|integer|min:1',
+            'capacity' => 'required_if:capacity_type,limited|nullable|integer|min:1',
             'repeat_weekly_monthly' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
             'streak_enabled' => 'nullable|boolean',
@@ -223,6 +223,7 @@ class JadwalController extends Controller
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
             'capacity.min' => 'Kapasitas minimal 1 peserta.',
+            'capacity.required_if' => 'Jumlah slot wajib diisi jika memilih Batasi Kuota.',
         ]);
 
         $capacity = ($request->input('capacity_type') === 'limited')
@@ -429,7 +430,7 @@ class JadwalController extends Controller
             'location' => 'required|string|max:120',
             'maps_url' => 'nullable|url|max:255',
             'capacity_type' => 'nullable|string|in:unlimited,limited',
-            'capacity' => 'nullable|integer|min:1',
+            'capacity' => 'required_if:capacity_type,limited|nullable|integer|min:1',
             'is_active' => 'nullable|boolean',
             'streak_enabled' => 'nullable|boolean',
         ];
@@ -456,6 +457,7 @@ class JadwalController extends Controller
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
             'capacity.min' => 'Kapasitas minimal 1 peserta.',
+            'capacity.required_if' => 'Jumlah slot wajib diisi jika memilih Batasi Kuota.',
         ]);
 
         $capacity = ($request->input('capacity_type') === 'limited')
@@ -848,6 +850,11 @@ class JadwalController extends Controller
     {
         $this->authorizeScheduleOwnership($schedule);
 
+        if (!$schedule->streak_enabled) {
+            return redirect()->route('penyedia-komunitas.jadwal.show', $schedule)
+                ->with('error', 'Aktifkan streak jadwal untuk memakai check-in QR.');
+        }
+
         $community = $schedule->community;
 
         $participants = $schedule->participants()
@@ -900,6 +907,14 @@ class JadwalController extends Controller
     public function checkinParticipantsJson(Schedule $schedule)
     {
         $this->authorizeScheduleOwnership($schedule);
+
+        if (!$schedule->streak_enabled) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'streak_disabled',
+                'message' => 'Aktifkan streak jadwal untuk memakai check-in QR.',
+            ], 403);
+        }
 
         $participants = $schedule->participants()
             ->with(['user' => fn($q) => $q->select('id', 'name', 'avatar', 'username')])
@@ -962,6 +977,14 @@ class JadwalController extends Controller
         AttendanceService $attendanceService
     ) {
         $this->authorizeScheduleOwnership($schedule);
+
+        if (!$schedule->streak_enabled) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'streak_disabled',
+                'message' => 'Aktifkan streak jadwal untuk memakai check-in QR.',
+            ], 403);
+        }
 
         $token = trim((string) $request->input('token'));
         if (empty($token) || strlen($token) !== 40 || !ctype_xdigit($token)) {
