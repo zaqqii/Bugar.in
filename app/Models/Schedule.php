@@ -41,6 +41,7 @@ class Schedule extends Model
 
     protected $casts = [
         'date' => 'date',
+        'capacity' => 'integer',
         'cancelled_at' => 'datetime',
         'is_recurring' => 'boolean',
         'is_active' => 'boolean',
@@ -157,9 +158,14 @@ class Schedule extends Model
 
     public function fillPercentage(): int
     {
-        if (!$this->capacity || $this->capacity === 0) {
+        if ($this->capacity === null) {
             return 0;
         }
+
+        if ($this->capacity <= 0) {
+            return 100;
+        }
+
         return (int) min(100, round(($this->activeParticipantsCount() / $this->capacity) * 100));
     }
 
