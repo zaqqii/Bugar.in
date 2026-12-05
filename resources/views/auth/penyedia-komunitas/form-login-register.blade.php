@@ -672,19 +672,6 @@
                         <div class="auth-stat-label">KEHADIRAN VIA QR CHECK-IN</div>
                     </div>
                 </div>
-
-                {{-- Stat 3: Biaya Registrasi Host --}}
-                <div class="auth-stat">
-                    <div class="auth-stat-icon auth-stat-icon--orange">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="auth-stat-num">Rp 0,–</div>
-                        <div class="auth-stat-label">BIAYA REGISTRASI HOST</div>
-                    </div>
-                </div>
             </div>
 
             {{-- Testimonial Card --}}
@@ -696,13 +683,6 @@
                     <div>
                         <div class="auth-testimonial-name">Budi Santoso</div>
                         <div class="auth-testimonial-role">Founder Jakarta Sunday Runners</div>
-                    </div>
-                    <div class="auth-testimonial-stars" aria-label="Rating 5 bintang">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
                     </div>
                 </div>
                 <blockquote class="auth-testimonial-quote">

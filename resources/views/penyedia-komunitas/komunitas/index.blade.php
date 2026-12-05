@@ -169,7 +169,7 @@
             </div>
 
             {{-- Stats Bar --}}
-            <div class="p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50/50 border-t border-slate-100">
+            <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50/50 border-t border-slate-100">
                 <div class="p-4 rounded-xl bg-white border border-slate-200/80">
                     <span class="text-xs text-slate-500 font-semibold block">Pengikut Komunitas</span>
                     <span class="text-xl font-extrabold text-slate-900 mt-1 block">{{ $community->followers_count ?? 0 }}</span>
@@ -177,12 +177,6 @@
                 <div class="p-4 rounded-xl bg-white border border-slate-200/80">
                     <span class="text-xs text-slate-500 font-semibold block">Total Anggota</span>
                     <span class="text-xl font-extrabold text-slate-900 mt-1 block">{{ $community->members_count ?? 0 }}</span>
-                </div>
-                <div class="p-4 rounded-xl bg-white border border-slate-200/80">
-                    <span class="text-xs text-slate-500 font-semibold block">Rating Komunitas</span>
-                    <span class="text-xl font-extrabold text-amber-600 mt-1 block flex items-center gap-1">
-                        ★ {{ number_format($community->average_rating ?? 0, 1) }}
-                    </span>
                 </div>
                 <div class="p-4 rounded-xl bg-white border border-slate-200/80">
                     <span class="text-xs text-slate-500 font-semibold block">Status Event Berbayar</span>
