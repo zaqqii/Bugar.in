@@ -143,6 +143,13 @@ class GoogleAuthController extends Controller
 
         // KASUS A: Akun SUDAH ADA di database -> Langsung login
         if ($user) {
+            if (! $user->is_active) {
+                $message = 'Akun Anda sedang ditangguhkan.' . ($user->suspended_reason ? ' Alasan: ' . $user->suspended_reason : '');
+                $roleForRedirect = $user->role === 'community_owner' ? 'community_owner' : $targetRole;
+
+                return $this->redirectOnError($roleForRedirect, $message);
+            }
+
             // Update data avatar dan google_id jika belum terhubung
             $updates = [];
             if ($hasGoogleIdColumn && empty($user->google_id)) {
@@ -237,6 +244,13 @@ class GoogleAuthController extends Controller
         // Cek jika akun sudah terdaftar saat mengisi form
         $existingUser = User::where('email', $googleData['email'])->first();
         if ($existingUser) {
+            if (! $existingUser->is_active) {
+                $message = 'Akun Anda sedang ditangguhkan.' . ($existingUser->suspended_reason ? ' Alasan: ' . $existingUser->suspended_reason : '');
+                session()->forget(['google_auth_pending', 'google_target_role']);
+
+                return redirect()->route('auth.user.login')->with('error', $message);
+            }
+
             if (Schema::hasColumn('users', 'google_id') && empty($existingUser->google_id)) {
                 $existingUser->update(['google_id' => $googleData['google_id']]);
             }
@@ -332,6 +346,13 @@ class GoogleAuthController extends Controller
         // Cek jika akun sudah terdaftar saat mengisi form
         $existingUser = User::where('email', $googleData['email'])->first();
         if ($existingUser) {
+            if (! $existingUser->is_active) {
+                $message = 'Akun Anda sedang ditangguhkan.' . ($existingUser->suspended_reason ? ' Alasan: ' . $existingUser->suspended_reason : '');
+                session()->forget(['google_auth_pending', 'google_target_role']);
+
+                return redirect()->route('auth.penyedia-komunitas.login')->with('error', $message);
+            }
+
             if (Schema::hasColumn('users', 'google_id') && empty($existingUser->google_id)) {
                 $existingUser->update(['google_id' => $googleData['google_id']]);
             }

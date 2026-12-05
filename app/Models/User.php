@@ -67,6 +67,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'sports' => 'array',
             'sparring_open' => 'boolean',
+            'is_active' => 'boolean',
+            'suspended_at' => 'datetime',
             'join_blocked_until' => 'datetime',
         ];
     }
@@ -151,6 +153,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isSuspended(): bool
+    {
+        return ! (bool) $this->is_active;
     }
 
     /**
