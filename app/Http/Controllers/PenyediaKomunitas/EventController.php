@@ -97,6 +97,12 @@ class EventController extends Controller
     public function create()
     {
         $community = Community::where('owner_id', Auth::id())->first();
+
+        if (! $community || ! $community->is_active) {
+            return redirect()->route('penyedia-komunitas.events.index')
+                ->with('error', 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat event baru.' . ($community?->suspended_reason ? ' Alasan: ' . $community->suspended_reason : ''));
+        }
+
         return view('penyedia-komunitas.events.create_event', compact('community'));
     }
 
@@ -107,6 +113,12 @@ class EventController extends Controller
 
         $user = Auth::user();
         $community = Community::where('owner_id', $user->id)->firstOrFail();
+
+        if (! $community->is_active) {
+            $message = 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat event baru.' . ($community->suspended_reason ? ' Alasan: ' . $community->suspended_reason : '');
+
+            return back()->withInput()->with('error', $message)->withErrors(['community' => $message]);
+        }
 
         $isDraft = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
         $initialStatus = $isDraft ? 'draft' : 'published';

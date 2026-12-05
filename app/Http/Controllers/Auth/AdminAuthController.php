@@ -42,6 +42,19 @@ class AdminAuthController extends Controller
 
         $request->session()->regenerate();
 
+        if (!Auth::user()->is_active) {
+            $reason = Auth::user()->suspended_reason;
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $message = 'Akun Anda sedang ditangguhkan.' . ($reason ? ' Alasan: ' . $reason : '');
+
+            return back()->withErrors([
+                'email' => $message,
+            ])->onlyInput('email');
+        }
+
         return redirect()->intended(route('admin.dashboard'))
             ->with('success', 'Selamat datang di Console Admin, ' . Auth::user()->name . '.');
     }

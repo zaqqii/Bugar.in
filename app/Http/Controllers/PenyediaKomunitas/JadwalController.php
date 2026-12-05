@@ -180,6 +180,11 @@ class JadwalController extends Controller
         $user = Auth::user();
         $community = Community::where('owner_id', $user->id)->firstOrFail();
 
+        if (! $community->is_active) {
+            return redirect()->route('penyedia-komunitas.jadwal.index')
+                ->with('error', 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat jadwal baru.' . ($community->suspended_reason ? ' Alasan: ' . $community->suspended_reason : ''));
+        }
+
         return view('penyedia-komunitas.jadwal.create', [
             'community' => $community,
             'schedule' => new Schedule(),
@@ -193,6 +198,12 @@ class JadwalController extends Controller
     {
         $user = Auth::user();
         $community = Community::where('owner_id', $user->id)->firstOrFail();
+
+        if (! $community->is_active) {
+            $message = 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat jadwal baru.' . ($community->suspended_reason ? ' Alasan: ' . $community->suspended_reason : '');
+
+            return back()->withInput()->with('error', $message)->withErrors(['community' => $message]);
+        }
 
         $validated = $request->validate([
             'title' => 'required|string|max:80',

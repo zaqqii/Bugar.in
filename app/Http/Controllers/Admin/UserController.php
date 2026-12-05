@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\User;
+use App\Services\SuspensionService;
+use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 
 class UserController extends Controller
 {
@@ -159,7 +163,7 @@ class UserController extends Controller
     /**
      * Toggle status aktif/nonaktif akun pengguna.
      */
-    public function toggleStatus($id)
+    public function toggleStatus(Request $request, $id, SuspensionService $suspensionService)
     {
         $user = User::findOrFail($id);
 
@@ -167,11 +171,63 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan saat ini.');
         }
 
-        $user->is_active = !$user->is_active;
-        $user->save();
+        if ($user->isAdmin()) {
+            return back()->with('error', 'Akun administrator tidak dapat ditangguhkan.');
+        }
 
-        $statusText = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan sementara';
-        return back()->with('success', "Status akun '{$user->name}' berhasil {$statusText}.");
+        if (! $user->is_active) {
+            $suspensionService->activateUser($user, Auth::user());
+
+            return back()->with('success', "Status akun '{$user->name}' berhasil diaktifkan kembali.");
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendUser($user, $validated['reason'], Auth::user());
+        } catch (DomainException | InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Status akun '{$user->name}' berhasil dinonaktifkan sementara.");
+    }
+
+    /**
+     * Tangguhkan akun pengguna dengan alasan wajib.
+     */
+    public function suspend(Request $request, User $user, SuspensionService $suspensionService)
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendUser($user, $validated['reason'], Auth::user());
+        } catch (DomainException | InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Akun '{$user->name}' berhasil ditangguhkan.");
+    }
+
+    /**
+     * Aktifkan kembali akun pengguna.
+     */
+    public function activate(User $user, SuspensionService $suspensionService)
+    {
+        $suspensionService->activateUser($user, Auth::user());
+
+        return back()->with('success', "Akun '{$user->name}' berhasil diaktifkan kembali.");
     }
 }
 
