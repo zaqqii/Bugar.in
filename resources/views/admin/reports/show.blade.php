@@ -3,7 +3,7 @@
 @section('title', 'Detail laporan #' . $report->id . ' — Console admin Bugar.in')
 
 @section('content')
-<div class="space-y-6" x-data="{ showDismissModal: false, showWarnModal: false, showSancModal: false, showResolveModal: false }">
+<div class="space-y-6" x-data="{ showDismissModal: false, showWarnModal: false, showSancModal: false, showResolveModal: false, selectedStatus: @js($report->status) }">
 
     {{-- Header & navigasi --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -63,9 +63,8 @@
                     </div>
                     <div class="min-w-0 flex-1 space-y-0.5 text-xs">
                         <div class="font-bold text-white truncate">{{ $report->reporter->name }}</div>
-                        <div class="text-slate-400 font-mono text-[11px] truncate">{{ $report->reporter->email }}</div>
                         <div class="text-[11px] text-slate-400">
-                            Username: <span class="text-slate-300 font-mono">{{ '@' . ($report->reporter->username ?? '-') }}</span>
+                            Peran: <span class="text-slate-200 font-semibold">{{ $reporterRoleLabel }}</span>
                         </div>
                     </div>
                 </div>
@@ -119,7 +118,9 @@
                         </div>
                         <div class="min-w-0 flex-1 space-y-0.5 text-xs">
                             <div class="font-bold text-white truncate">{{ $target->name }}</div>
-                            <div class="text-slate-400 font-mono text-[11px] truncate">{{ $target->email }}</div>
+                            <div class="text-[11px] text-slate-400">
+                                Peran: <span class="text-slate-200 font-semibold">{{ $targetRoleLabel ?? 'Pengguna' }}</span>
+                            </div>
                             <div class="text-[11px] text-slate-400">
                                 Status akun:
                                 <span class="font-semibold {{ $target->is_active ? 'text-emerald-400' : 'text-rose-400' }}">
@@ -285,9 +286,35 @@
                 <p class="text-slate-200 leading-relaxed whitespace-pre-line font-mono text-[11px]">{{ $report->action_note }}</p>
             </div>
         @endif
+
+        {{-- Riwayat audit tindakan terkait --}}
+        @if(isset($auditLogs) && $auditLogs->isNotEmpty())
+            <div class="pt-2 space-y-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Log tindakan tercatat</span>
+                <div class="space-y-1.5">
+                    @foreach($auditLogs as $log)
+                        <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <div class="text-slate-300 min-w-0">
+                                <span class="font-mono font-bold text-cyan-400">{{ $log->action }}</span>
+                                <span class="text-slate-400">oleh</span>
+                                <span class="font-semibold text-white">{{ $log->user->name ?? 'Sistem' }}</span>
+                                @if(!empty($log->new_values['reason']))
+                                    <span class="text-slate-400">&mdash; {{ \Illuminate\Support\Str::limit($log->new_values['reason'], 90) }}</span>
+                                @elseif(!empty($log->new_values['action_note']))
+                                    <span class="text-slate-400">&mdash; {{ \Illuminate\Support\Str::limit($log->new_values['action_note'], 90) }}</span>
+                                @endif
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500 flex-shrink-0">
+                                {{ $log->created_at?->format('d/m/Y H:i') }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 
-    {{-- 4. KEPUTUSAN STATUS (SETUJUI / TOLAK) --}}
+    {{-- 4. KEPUTUSAN STATUS & PERUBAHAN STATUS MODERASI --}}
     @php
         $isFinal = in_array($report->status, ['resolved', 'dismissed']);
         $isCommunity = class_basename($report->reportable_type) === 'Community';
@@ -295,13 +322,13 @@
         $targetObj = $report->reportable;
     @endphp
 
-    @if(!$isFinal)
-        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-            <div class="pb-2.5 border-b border-slate-800">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Keputusan moderasi</h4>
-                <p class="text-xs text-slate-400 mt-0.5">Tentukan persetujuan atau penolakan laporan ini.</p>
-            </div>
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+        <div class="pb-2.5 border-b border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Keputusan moderasi</h4>
+            <p class="text-xs text-slate-400 mt-0.5">Ubah status laporan atau gunakan tombol cepat saat laporan masih ditinjau.</p>
+        </div>
 
+        @if(!$isFinal)
             <div class="flex flex-col sm:flex-row gap-3">
                 {{-- Tombol Setujui --}}
                 <div class="flex-1">
@@ -327,8 +354,63 @@
                     </button>
                 </div>
             </div>
-        </div>
-    @endif
+        @endif
+
+        {{-- Form ubah status langsung --}}
+        <form method="POST" action="{{ route('admin.reports.update-status', $report->id) }}" class="pt-3 border-t border-slate-800/80 space-y-3">
+            @csrf
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="status_select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                        Ubah status laporan
+                    </label>
+                    <select id="status_select"
+                            name="status"
+                            x-model="selectedStatus"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-hidden focus:border-blue-500 transition-colors">
+                        @foreach(\App\Models\Report::STATUS_LABELS as $statusValue => $statusText)
+                            <option value="{{ $statusValue }}" @selected(old('status', $report->status) === $statusValue)>
+                                {{ $statusText }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="status_action_note" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                        Catatan tindakan (opsional)
+                    </label>
+                    <input id="status_action_note"
+                           type="text"
+                           name="action_note"
+                           value="{{ old('action_note') }}"
+                           maxlength="1000"
+                           placeholder="Ringkasan tindak lanjut atau catatan admin..."
+                           class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-blue-500 transition-colors">
+                </div>
+            </div>
+
+            <div x-show="selectedStatus === 'dismissed'" x-cloak>
+                <label for="status_rejection_reason" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                    Alasan penolakan <span class="text-rose-400">* (min. 10 karakter)</span>
+                </label>
+                <textarea id="status_rejection_reason"
+                          name="rejection_reason"
+                          rows="2"
+                          maxlength="1000"
+                          :required="selectedStatus === 'dismissed'"
+                          placeholder="Wajib diisi minimal 10 karakter saat status diubah menjadi ditolak..."
+                          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-rose-500 transition-colors resize-none">{{ old('rejection_reason', $report->rejection_reason) }}</textarea>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit"
+                        class="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer">
+                    Simpan perubahan status
+                </button>
+            </div>
+        </form>
+    </div>
 
     {{-- 5. AKSI PERINGATAN KE KOMUNITAS (JIKA TARGET KOMUNITAS) --}}
     @if($isCommunity && $targetObj)
@@ -385,7 +467,11 @@
                 </div>
 
                 <div>
-                    @if($report->status === 'resolved')
+                    @if(!$canToggleTargetStatus)
+                        <span class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-[11px] font-medium border border-slate-700/60 inline-block">
+                            Akun administrator atau akun Anda sendiri tidak dapat dinonaktifkan.
+                        </span>
+                    @elseif($report->status === 'resolved')
                         <button type="button"
                                 @click="showSancModal = true"
                                 class="px-4 py-2 rounded-xl {{ $targetObj->is_active ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/20' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20' }} font-bold text-xs shadow-sm transition-all inline-flex items-center gap-2 cursor-pointer">
@@ -407,7 +493,7 @@
                 </div>
             </div>
 
-            @if($report->status !== 'resolved')
+            @if($canToggleTargetStatus && $report->status !== 'resolved')
                 <p class="text-[11px] text-slate-500 italic">
                     Tombol sanksi nonaktifkan hanya dapat diklik setelah laporan disetujui oleh admin.
                 </p>
@@ -442,10 +528,19 @@
 
                 <div>
                     <label for="resolve_admin_notes" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                        Catatan admin (opsional)
+                        Catatan admin untuk pelapor (opsional)
                     </label>
                     <textarea id="resolve_admin_notes" name="admin_notes" rows="3" maxlength="1000"
                               placeholder="Biarkan kosong untuk menggunakan pesan standar sistem..."
+                              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-emerald-500 transition-colors resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label for="resolve_action_note" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                        Catatan tindakan internal (opsional)
+                    </label>
+                    <textarea id="resolve_action_note" name="action_note" rows="2" maxlength="1000"
+                              placeholder="Catat langkah moderasi internal bila diperlukan..."
                               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-emerald-500 transition-colors resize-none"></textarea>
                 </div>
 
@@ -490,6 +585,15 @@
                     </label>
                     <textarea id="rejection_reason" name="rejection_reason" rows="3" required minlength="10" maxlength="1000"
                               placeholder="Tulis alasan penolakan yang akan ditampilkan kepada pelapor..."
+                              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-rose-500 transition-colors resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label for="dismiss_action_note" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                        Catatan tindakan internal (opsional)
+                    </label>
+                    <textarea id="dismiss_action_note" name="action_note" rows="2" maxlength="1000"
+                              placeholder="Catat catatan internal tambahan bila diperlukan..."
                               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-rose-500 transition-colors resize-none"></textarea>
                 </div>
 
@@ -556,7 +660,7 @@
     @endif
 
     {{-- MODAL 3: KONFIRMASI SANKSI NONAKTIFKAN --}}
-    @if($targetObj && ($isCommunity || $isUser))
+    @if($targetObj && ($isCommunity || $isUser) && $canToggleTargetStatus)
         <div x-show="showSancModal"
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs"
              style="display: none;"
@@ -579,6 +683,7 @@
 
                 <form method="POST"
                       action="{{ $isCommunity ? route('admin.reports.community.toggle-status', $targetObj->id) : route('admin.reports.user.toggle-status', $targetObj->id) }}"
+                      onsubmit="return confirm('Yakin ingin mengubah status entitas terlapor ini?')"
                       class="space-y-3">
                     @csrf
                     <input type="hidden" name="report_id" value="{{ $report->id }}">
@@ -590,10 +695,10 @@
                     @if($targetObj->is_active)
                         <div>
                             <label for="sanc_reason" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                                Alasan penonaktifan <span class="text-rose-400">* (min. 5 karakter)</span>
+                                Alasan penonaktifan <span class="text-rose-400">* (min. 10 karakter)</span>
                             </label>
-                            <textarea id="sanc_reason" name="reason" rows="3" required minlength="5" maxlength="1000"
-                                      placeholder="Tuliskan alasan penonaktifan berdasarkan bukti laporan yang terbukti..."
+                            <textarea id="sanc_reason" name="reason" rows="3" required minlength="10" maxlength="1000"
+                                      placeholder="Tuliskan alasan penonaktifan minimal 10 karakter berdasarkan bukti laporan..."
                                       class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs placeholder:text-slate-600 focus:outline-hidden focus:border-rose-500 transition-colors resize-none"></textarea>
                         </div>
                     @endif
