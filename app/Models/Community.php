@@ -37,6 +37,10 @@ class Community extends Model
         'verification_requested_at',
         'rejection_reason',
         'verified_at',
+        'payment_bank',
+        'payment_account',
+        'payment_account_name',
+        'payment_qris_image',
         'is_active',
         'is_public',
     ];
@@ -46,9 +50,15 @@ class Community extends Model
         'is_public' => 'boolean',
         'verified_at' => 'datetime',
         'verification_requested_at' => 'datetime',
+        'suspended_at' => 'datetime',
         'verification_fee' => 'decimal:2',
         'average_rating' => 'float',
     ];
+
+    public function isSuspended(): bool
+    {
+        return ! (bool) $this->is_active;
+    }
 
     public function isVerified(): bool
     {
@@ -106,6 +116,11 @@ class Community extends Model
     public function events()
     {
         return $this->hasMany(Event::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'community_id');
     }
 
     public function schedules()

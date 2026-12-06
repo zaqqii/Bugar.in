@@ -232,8 +232,35 @@
                 </label>
             </div>
         @elseif($schedule->series_id)
-            <div class="pt-2 text-xs text-blue-700 font-semibold flex items-center gap-1.5">
-                <span>🔗</span> Sesi ini merupakan bagian dari jadwal berseri mingguan.
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="text-xs text-blue-700 font-semibold flex items-center gap-1.5">
+                    <span>🔗</span> Sesi ini merupakan bagian dari jadwal berseri mingguan.
+                </div>
+                @php($selectedEditScope = old('edit_scope', 'single'))
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="radio"
+                               name="edit_scope"
+                               value="single"
+                               {{ $selectedEditScope !== 'upcoming' ? 'checked' : '' }}
+                               class="mt-0.5 text-blue-600 focus:ring-blue-500">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">Hanya sesi ini</span>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Perubahan tidak memengaruhi sesi lain dalam seri.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="radio"
+                               name="edit_scope"
+                               value="upcoming"
+                               {{ $selectedEditScope === 'upcoming' ? 'checked' : '' }}
+                               class="mt-0.5 text-blue-600 focus:ring-blue-500">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">Sesi ini &amp; sesi mendatang</span>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Terapkan perubahan ke sesi ini dan sesi mendatang aktif dalam seri (tanggal tiap sesi tetap).</span>
+                        </div>
+                    </label>
+                </div>
             </div>
         @endif
     </div>
@@ -340,6 +367,7 @@
                        id="capacity"
                        name="capacity"
                        x-model="form.capacity"
+                       :disabled="capacityType !== 'limited'"
                        :required="capacityType === 'limited'"
                        min="{{ max(1, $activeParticipants) }}"
                        placeholder="{{ max(1, $activeParticipants) > 1 ? $activeParticipants : '15' }}"

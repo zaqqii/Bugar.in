@@ -23,6 +23,17 @@ use App\Models\Schedule;
 use App\Http\Controllers\Admin\CommunityManagementController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
+// === PEMBAYARAN (PAY-02, PAY-03) ===
+Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
+    ->middleware(['auth', 'active_user'])
+    ->name('payments.proof');
+Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\AkunController::class, 'updatePaymentSettings'])
+    ->middleware(['auth', 'active_user', 'community_owner'])
+    ->name('penyedia-komunitas.akun.update-payment-settings');
+
+// Halaman Akun Ditangguhkan (AKN-01)
+Route::view('/akun-ditangguhkan', 'auth.account-suspended')->name('account.suspended');
+
 // Landing Page
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
@@ -32,12 +43,10 @@ Route::get('/auth/selection', function () {
 })->name('auth.selection');
 
 Route::get('/auth/{audience}/social/{provider}/redirect', [SocialAuthController::class, 'redirect'])
-    ->where(['audience' => 'user|penyedia-komunitas', 'provider' => 'google|apple'])
+    ->where(['audience' => 'user|penyedia-komunitas', 'provider' => 'google'])
     ->name('auth.social.redirect');
 Route::get('/auth/social/google/callback', [SocialAuthController::class, 'googleCallback'])
     ->name('auth.social.google.callback');
-Route::post('/auth/social/apple/callback', [SocialAuthController::class, 'appleCallback'])
-    ->name('auth.social.apple.callback');
 
 // ============================================================
 // ADMIN AUTH & CONSOLE ROUTES
@@ -46,10 +55,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
 
-    Route::middleware('admin')->group(function () {
+    Route::middleware(['active_user', 'admin'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+        Route::patch('/users/{user}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
         Route::post('/communities/{id}/verify', [AdminDashboardController::class, 'approveVerification'])->name('communities.verify');
         Route::post('/communities/{id}/reject', [AdminDashboardController::class, 'rejectVerification'])->name('communities.reject');
         Route::post('/communities/{id}/toggle-status', [AdminDashboardController::class, 'toggleCommunityStatus'])->name('communities.toggle-status');
@@ -74,6 +85,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/communities', [CommunityManagementController::class, 'index'])->name('communities.index');
         Route::get('/communities/{community}', [CommunityManagementController::class, 'show'])->name('communities.show');
         Route::patch('/communities/{community}/toggle-active', [CommunityManagementController::class, 'toggleActive'])->name('communities.toggle-active');
+        Route::patch('/communities/{community}/suspend', [CommunityManagementController::class, 'suspend'])->name('communities.suspend');
+        Route::patch('/communities/{community}/activate', [CommunityManagementController::class, 'activate'])->name('communities.activate');
         Route::patch('/communities/{community}/revoke-verification', [CommunityManagementController::class, 'revokeVerification'])->name('communities.revoke-verification');
         Route::get('/verifications', [CommunityVerificationController::class, 'index'])->name('verifications.index');
         Route::patch('/verifications/{community}/approve', [CommunityVerificationController::class, 'approve'])->name('verifications.approve');
@@ -81,7 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
     });
 
-    Route::prefix('contents')->name('contents.')->group(function () {
+    Route::prefix('contents')->name('contents.')->middleware(['active_user', 'admin'])->group(function () {
     Route::get('/', [AdminContentController::class, 'index'])->name('index');
     Route::get('/create', [AdminContentController::class, 'create'])->name('create');
     Route::post('/', [AdminContentController::class, 'store'])->name('store');
@@ -121,8 +134,11 @@ use App\Http\Controllers\PenyediaKomunitas\JadwalController as PenyediaJadwalCon
 // ============================================================
 // USER DASHBOARD & PROFILE ROUTES
 // ============================================================
-Route::prefix('user')->name('user.')->middleware('auth')->group(function () {
+Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-04) ===
+    Route::get('/payments/{participant}', [\App\Http\Controllers\User\PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/payments/{participant}/proof', [\App\Http\Controllers\User\PaymentController::class, 'store'])->middleware('throttle:20,1')->name('payments.store');
     Route::get('/onboarding/sports', [ProfileController::class, 'showOnboardingSports'])->name('onboarding.sports');
     Route::post('/onboarding/sports', [ProfileController::class, 'saveOnboardingSports'])->name('onboarding.sports.store');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -160,6 +176,8 @@ Route::prefix('user')->name('user.')->middleware('auth')->group(function () {
     Route::get('/schedules/{schedule}/checkin-status', [DashboardController::class, 'getCheckinStatus'])->middleware('throttle:60,1')->name('schedules.checkin-status');
     Route::post('/rewards/{reward}/redeem', [DashboardController::class, 'redeemReward'])->name('rewards.redeem');
     Route::post('/announcements/{announcement}/read', [DashboardController::class, 'readAnnouncement'])->name('announcements.read');
+    Route::get('/riwayat/aktivitas', [DashboardController::class, 'verifiedActivitiesHistory'])->name('history.activities');
+    Route::get('/riwayat/poin', [DashboardController::class, 'pointsHistoryIndex'])->name('history.points');
 
     // Fitur Pelaporan Sisi User (AD-05 Bagian A)
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');
@@ -192,8 +210,12 @@ Route::prefix('auth/penyedia-komunitas')->name('auth.penyedia-komunitas.')->grou
 // ============================================================
 // PENYEDIA KOMUNITAS ROUTES (protected, role: community_owner)
 // ============================================================
-Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['auth', 'community_owner'])->group(function () {
+Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['auth', 'active_user', 'community_owner'])->group(function () {
     Route::get('/dashboard', [PenyediaDashboardController::class, 'index'])->name('dashboard');
+    // === PEMBAYARAN (PAY-05) ===
+    Route::get('/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::post('/pembayaran/{payment}/setujui', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'approve'])->name('pembayaran.approve');
+    Route::post('/pembayaran/{payment}/tolak', [\App\Http\Controllers\PenyediaKomunitas\PembayaranController::class, 'reject'])->name('pembayaran.reject');
     Route::view('/komunitas', 'penyedia-komunitas.komunitas.index')->name('komunitas.index');
     Route::get('/jadwal', [PenyediaJadwalController::class, 'index'])->name('jadwal.index');
     Route::get('/jadwal/create', [PenyediaJadwalController::class, 'create'])->name('jadwal.create');
@@ -223,6 +245,13 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/close-registration', [PenyediaEventController::class, 'closeRegistration'])->name('events.close-registration');
     Route::post('/events/{event}/cancel', [PenyediaEventController::class, 'cancel'])->name('events.cancel');
     Route::delete('/events/{event}', [PenyediaEventController::class, 'destroy'])->name('events.destroy');
+
+    // === PESERTA EVENT (UI-EVT-01) ===
+    Route::get('/events/{event}', [PenyediaEventController::class, 'show'])->name('events.show');
+
+    // === ATTENDANCE EVENT (RF-10a) ===
+    Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
+    Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
     Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
 
     // Laporan Anggota Komunitas
@@ -235,6 +264,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
     Route::put('/akun/komunitas', [PenyediaAkunController::class, 'updateCommunity'])->name('akun.update-community');
     Route::post('/akun/verifikasi', [PenyediaAkunController::class, 'verify'])->name('akun.verify');
+    // === PEMBAYARAN (PAY-06) ===
+    Route::post('/akun/verifikasi/{payment}/bukti', [PenyediaAkunController::class, 'submitVerificationProof'])
+        ->middleware('throttle:20,1')
+        ->name('akun.verification-proof');
     Route::post('/logout', [PenyediaKomunitasAuthController::class, 'logout'])->name('logout');
 });
 
@@ -242,6 +275,10 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
 // MEDIA STREAMING ROUTE (Cloudflare R2 with Fast Local Disk Cache)
 // ============================================================
 Route::get('/media/{path}', function (string $path) {
+    if (str_starts_with(ltrim($path, '/'), 'payments/')) {
+        abort(404);
+    }
+
     $cachedFile = public_path('media/' . $path);
 
     // 1. Jika sudah ada di cache lokal public/media, kirim langsung (super cepat ~1ms)

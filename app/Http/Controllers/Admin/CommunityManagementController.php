@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Services\SuspensionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class CommunityManagementController extends Controller
 {
@@ -75,35 +77,61 @@ class CommunityManagementController extends Controller
     /**
      * 3a. Aksi: Aktifkan / Nonaktifkan komunitas
      */
-    public function toggleActive(Request $request, Community $community)
+    public function toggleActive(Request $request, Community $community, SuspensionService $suspensionService)
     {
-        $oldStatus = $community->is_active;
-        $newStatus = ! $oldStatus;
+        if (! $community->is_active) {
+            $suspensionService->activateCommunity($community, Auth::user());
 
-        DB::transaction(function () use ($community, $oldStatus, $newStatus, $request) {
-            $community->is_active = $newStatus;
-            $community->save();
+            return back()->with('success', "Komunitas \"{$community->name}\" berhasil diaktifkan kembali.");
+        }
 
-            // Catat ke audit_logs sesuai schema database.md
-            DB::table('audit_logs')->insert([
-                'user_id'        => Auth::id(),
-                'action'         => $newStatus ? 'community.activated' : 'community.deactivated',
-                'auditable_type' => 'community',
-                'auditable_id'   => $community->id,
-                'old_values'     => json_encode(['is_active' => $oldStatus]),
-                'new_values'     => json_encode(['is_active' => $newStatus]),
-                'ip_address'     => $request->ip(),
-                'user_agent'     => substr((string) $request->userAgent(), 0, 255),
-                'created_at'     => now(),
-                'updated_at'     => now(),
-            ]);
-        });
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
 
-        $pesan = $newStatus
-            ? "Komunitas \"{$community->name}\" berhasil diaktifkan kembali."
-            : "Komunitas \"{$community->name}\" berhasil dinonaktifkan.";
+        try {
+            $suspensionService->suspendCommunity($community, $validated['reason'], Auth::user());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', $pesan);
+        return back()->with('success', "Komunitas \"{$community->name}\" berhasil dinonaktifkan.");
+    }
+
+    /**
+     * Tangguhkan komunitas dengan alasan wajib.
+     */
+    public function suspend(Request $request, Community $community, SuspensionService $suspensionService)
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendCommunity($community, $validated['reason'], Auth::user());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Komunitas \"{$community->name}\" berhasil ditangguhkan.");
+    }
+
+    /**
+     * Aktifkan kembali komunitas yang ditangguhkan.
+     */
+    public function activate(Community $community, SuspensionService $suspensionService)
+    {
+        $suspensionService->activateCommunity($community, Auth::user());
+
+        return back()->with('success', "Komunitas \"{$community->name}\" berhasil diaktifkan kembali.");
     }
 
     /**

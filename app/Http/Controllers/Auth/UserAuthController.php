@@ -101,6 +101,19 @@ class UserAuthController extends Controller
                 ])->withInput($request->only('login', 'form_type'));
             }
 
+            if (! Auth::user()->is_active) {
+                $reason = Auth::user()->suspended_reason;
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                $message = 'Akun Anda sedang ditangguhkan.' . ($reason ? ' Alasan: ' . $reason : '');
+
+                return back()->withErrors([
+                    'login' => $message,
+                ])->withInput($request->only('login', 'form_type'));
+            }
+
             return redirect()->intended(route('user.dashboard'))
                 ->with('success', 'Selamat datang kembali, ' . Auth::user()->name . '!');
         }

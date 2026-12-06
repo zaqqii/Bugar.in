@@ -17,7 +17,6 @@ class LandingController extends Controller
             'members'     => '48,000+',
             'communities' => '1,250+',
             'events'      => '320+',
-            'rating'      => '4.9',
         ];
 
         $popularCommunities = $this->getFeaturedCommunities();
@@ -41,7 +40,6 @@ class LandingController extends Controller
                 'location'     => 'GBK, Jakarta Pusat',
                 'members'      => '2.1K',
                 'followers'    => '5,200',
-                'rating'       => '4.8',
                 'schedule'     => 'Minggu, 05:30 WIB',
                 'fee'          => 'Gratis',
                 'cover'        => 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=400&q=80',
@@ -55,7 +53,6 @@ class LandingController extends Controller
                 'location'     => 'Sudirman, Jakarta',
                 'members'      => '800',
                 'followers'    => '1,800',
-                'rating'       => '4.9',
                 'schedule'     => 'Sabtu & Rabu, 19:00',
                 'fee'          => 'Rp 50K',
                 'cover'        => 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&q=80',
@@ -69,7 +66,6 @@ class LandingController extends Controller
                 'location'     => 'Dago, Bandung',
                 'members'      => '960',
                 'followers'    => '3,400',
-                'rating'       => '4.7',
                 'schedule'     => 'Minggu, 06:00 WIB',
                 'fee'          => 'Gratis',
                 'cover'        => 'https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=400&q=80',
@@ -83,7 +79,6 @@ class LandingController extends Controller
                 'location'     => 'Margonda, Depok',
                 'members'      => '1,140',
                 'followers'    => '2,900',
-                'rating'       => '4.6',
                 'schedule'     => 'Selasa & Jumat, 19:30',
                 'fee'          => 'Rp 35K',
                 'cover'        => 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&q=80',

@@ -424,7 +424,13 @@
                         $tz = config('app.timezone', 'Asia/Jakarta');
                         $isTodaySess = $schedule->date && \Carbon\Carbon::parse($schedule->date, $tz)->isToday();
                                                 @endphp
-                                                @if($isTodaySess && !$isCancelled)
+                                                @if(!$schedule->streak_enabled)
+                                                    <button type="button" disabled
+                                                            title="Aktifkan streak jadwal untuk memakai check-in QR"
+                                                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 font-medium cursor-not-allowed text-[11px] inline-flex items-center">
+                                                        📷 Check-in
+                                                    </button>
+                                                @elseif($isTodaySess && !$isCancelled)
                                                     <a href="{{ route('penyedia-komunitas.jadwal.checkin', $schedule) }}"
                                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition flex items-center gap-1 shadow-xs">
                                                         <span>📷 Check-in</span>

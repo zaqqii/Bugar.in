@@ -95,6 +95,17 @@ class DashboardController extends Controller
     public function approveVerification($id)
     {
         $community = Community::findOrFail($id);
+
+        if ($community->verification_type === 'paid') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Pengajuan berbayar hanya dapat disetujui setelah bukti transfer diperiksa melalui antrean verifikasi pembayaran.');
+        }
+
+        if ($community->verification_type !== 'free_followers') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Periksa pengajuan melalui antrean verifikasi admin.');
+        }
+
         $oldStatus = $community->verification_status;
 
         $community->verification_status = 'verified';
@@ -114,6 +125,17 @@ class DashboardController extends Controller
     public function rejectVerification(Request $request, $id)
     {
         $community = Community::findOrFail($id);
+
+        if ($community->verification_type === 'paid') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Pengajuan berbayar hanya dapat ditolak setelah bukti transfer diperiksa melalui antrean verifikasi pembayaran.');
+        }
+
+        if ($community->verification_type !== 'free_followers') {
+            return redirect()->route('admin.verifications.index')
+                ->with('error', 'Jenis pengajuan verifikasi tidak dikenali. Periksa pengajuan melalui antrean verifikasi admin.');
+        }
+
         $oldStatus = $community->verification_status;
         $reason = $request->input('reason', 'Informasi profil atau dokumen komunitas belum memenuhi standar regulasi.');
 
@@ -130,19 +152,31 @@ class DashboardController extends Controller
     /**
      * Toggle status aktif komunitas.
      */
-    public function toggleCommunityStatus($id)
+    public function toggleCommunityStatus(Request $request, $id, \App\Services\SuspensionService $suspensionService)
     {
         $community = Community::findOrFail($id);
-        $oldActive = $community->is_active;
 
-        $community->is_active = !$community->is_active;
-        $community->save();
+        if (! $community->is_active) {
+            $suspensionService->activateCommunity($community, auth()->user());
 
-        $action = $community->is_active ? 'community.activated' : 'community.suspended';
-        AuditLogger::record($action, $community, ['is_active' => $oldActive], ['is_active' => $community->is_active]);
+            return back()->with('success', "Status komunitas '{$community->name}' berhasil diaktifkan kembali.");
+        }
 
-        $statusText = $community->is_active ? 'diaktifkan kembali' : 'dinonaktifkan sementara';
-        return back()->with('success', "Status komunitas '{$community->name}' berhasil {$statusText}.");
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendCommunity($community, $validated['reason'], auth()->user());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Status komunitas '{$community->name}' berhasil dinonaktifkan sementara.");
     }
 }
 
