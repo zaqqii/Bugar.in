@@ -455,20 +455,21 @@
                      SLIDE 2 — MASUK (Login)
                      ================================================ --}}
                 <div class="auth-host-slide" id="slide-login" :class="{ 'is-slide-inactive': mode !== 'login' }" role="tabpanel" aria-labelledby="btn-header-masuk">
-                    <div class="auth-host-form-scroll">
+                    <div class="auth-host-form-scroll auth-host-form-scroll--login">
 
                         {{-- Badge --}}
-                        <div class="auth-host-form-badge">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                        <div class="auth-host-form-badge auth-host-form-badge--login">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M11 17a1 1 0 001.447.894l4-2A1 1 0 0017 15V9.236a1 1 0 00-1.447-.894l-4 2a1 1 0 00-.553.894V17zM15.211 6.276a1 1 0 000-1.788l-4.764-2.382a1 1 0 00-.894 0L4.789 4.488a1 1 0 000 1.788l4.764 2.382a1 1 0 00.894 0l4.764-2.382zM4.447 8.342A1 1 0 003 9.236V15a1 1 0 00.553.894l4 2A1 1 0 009 17v-5.764a1 1 0 00-.553-.894l-4-2z"/>
                             </svg>
                             PORTAL PENGELOLA KOMUNITAS
                         </div>
 
-                        <h1 class="auth-host-form-title">
-                            Masuk ke <span class="auth-host-form-title--accent">Komunitas</span>mu
+                        <h1 class="auth-host-form-title auth-host-form-title--login">
+                            Selamat Datang,<br>
+                            <span class="auth-host-form-title--accent auth-host-form-title--block">Kembali ke Portal Komunitas!</span>
                         </h1>
-                        <p class="auth-host-form-desc">
+                        <p class="auth-host-form-desc auth-host-form-desc--login">
                             Masuk ke portal pengelola untuk mengatur jadwal sesi, peserta event, dan absensi klub olahraga.
                         </p>
 
@@ -499,25 +500,23 @@
                         </div>
 
                         {{-- FORM LOGIN --}}
-                        <form method="POST" action="{{ route('auth.penyedia-komunitas.login.post') }}" id="form-login" class="mt-4" @submit="handleSubmit($event, 'login')" novalidate>
+                        <form method="POST" action="{{ route('auth.penyedia-komunitas.login.post') }}" id="form-login" class="auth-host-login-form" @submit="handleSubmit($event, 'login')" novalidate>
                             @csrf
                             <input type="hidden" name="form_type" value="login">
 
                             {{-- Email --}}
-                            <div class="mb-4">
-                                <label class="auth-host-label" for="login-email">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="auth-host-login-field">
+                                <label class="auth-host-label auth-host-label--clean" for="login-email">Email Penyelenggara / Host</label>
+                                <div class="auth-host-input-wrap">
+                                    <svg class="auth-host-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                                     </svg>
-                                    Email Penyelenggara / Host
-                                </label>
-                                <div class="auth-host-input-wrap">
                                     <input
                                         id="login-email"
                                         name="email"
                                         type="email"
                                         x-model="loginEmail"
-                                        class="auth-host-input"
+                                        class="auth-host-input auth-host-input--login auth-host-input--pad-left"
                                         :class="{ 'is-error': errors.login_email }"
                                         placeholder="host@namakomunitas.com"
                                         value="{{ old('form_type') === 'login' ? old('email') : '' }}"
@@ -529,25 +528,23 @@
                             </div>
 
                             {{-- Password --}}
-                            <div class="mb-3">
-                                <div class="auth-host-remember-row">
-                                    <label class="auth-host-label mb-0" for="login-password">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                        </svg>
-                                        Password
-                                    </label>
-                                    <a href="#" class="auth-host-forgot-link">Lupa Password?</a>
+                            <div class="auth-host-login-field">
+                                <div class="auth-host-remember-row" style="margin-bottom:0;">
+                                    <label class="auth-host-label auth-host-label--clean" for="login-password">Kata Sandi</label>
+                                    <a href="#" class="auth-host-forgot-link">Lupa kata sandi?</a>
                                 </div>
                                 <div class="auth-host-input-wrap">
+                                    <svg class="auth-host-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                    </svg>
                                     <input
                                         id="login-password"
                                         name="password"
                                         x-model="loginPassword"
                                         :type="showPassLogin ? 'text' : 'password'"
-                                        class="auth-host-input auth-host-input--pad-right"
+                                        class="auth-host-input auth-host-input--login auth-host-input--pad-left auth-host-input--pad-right"
                                         :class="{ 'is-error': errors.login_password || errors.login_credentials }"
-                                        placeholder="••••••••••••"
+                                        placeholder="Masukkan kata sandi"
                                         autocomplete="current-password"
                                         @input="clearError('login_password'); clearError('login_credentials')"
                                         required>
@@ -565,15 +562,24 @@
                             </div>
 
                             {{-- Remember me --}}
-                            <label class="auth-host-remember-label mb-4">
-                                <input type="checkbox" name="remember" class="auth-host-remember-check">
-                                Ingat sesi saya di perangkat ini
-                            </label>
+                            <div class="auth-host-remember-wrap">
+                                <label class="auth-host-remember-check-label" for="login-remember">
+                                    <div class="auth-host-custom-check-wrap">
+                                        <input type="checkbox" id="login-remember" name="remember" class="auth-host-custom-check-input">
+                                        <div class="auth-host-custom-check-box" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <span>Ingat saya di perangkat ini</span>
+                                </label>
+                            </div>
 
                             {{-- Submit --}}
                             <button
                                 type="submit"
-                                class="auth-host-btn-submit"
+                                class="auth-host-btn-submit auth-host-btn-submit--login"
                                 id="btn-masuk-host"
                                 :disabled="isTransitioning || isSubmitting"
                                 :class="{ 'is-disabled': isTransitioning || isSubmitting }">
@@ -582,36 +588,31 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                                 </svg>
                             </button>
+
+                            {{-- Divider --}}
+                            <div class="auth-host-divider auth-host-divider--login">
+                                <span>atau masuk dengan</span>
+                            </div>
+
+                            {{-- Social buttons (Hanya Google) --}}
+                            <div class="auth-host-socials">
+                                <a href="{{ route('auth.google.redirect', ['role' => 'community_owner']) }}" class="auth-host-social-btn auth-host-social-btn--login" id="btn-host-login-google">
+                                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                                    </svg>
+                                    Google
+                                </a>
+                            </div>
+
+                            {{-- Switch to Register --}}
+                            <p class="auth-host-footer-link" style="margin-top: 0.25rem; padding-bottom: 1rem;">
+                                Belum punya akun?
+                                <button type="button" class="auth-switch-link" @click="switchTo('register')" id="link-host-ke-daftar">Daftar sekarang</button>
+                            </p>
                         </form>
-
-                        {{-- Divider --}}
-                        <div class="auth-host-divider">
-                            <span>atau masuk dengan</span>
-                        </div>
-
-                        {{-- Social buttons --}}
-                        <div class="auth-host-socials auth-host-socials--login">
-                            <a href="{{ route('auth.google.redirect', ['role' => 'community_owner']) }}" class="auth-host-social-btn">
-                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                                </svg>
-                                Google
-                            </a>
-                            <a href="{{ route('auth.social.redirect', ['audience' => 'penyedia-komunitas', 'provider' => 'apple']) }}" class="auth-host-social-btn">
-                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#000000">
-                                    <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
-                                </svg>
-                                Apple
-                            </a>
-                        </div>
-
-                        <p class="auth-host-footer-link">
-                            Ingin mendaftarkan klub olahraga baru?
-                            <button type="button" class="auth-switch-link" @click="switchTo('register')">Daftar Komunitas Sekarang →</button>
-                        </p>
 
                     </div>{{-- end form-scroll --}}
                 </div>{{-- end slide login --}}
