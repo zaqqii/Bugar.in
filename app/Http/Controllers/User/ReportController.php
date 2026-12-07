@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserAnnouncement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
 {
@@ -118,13 +119,14 @@ class ReportController extends Controller
 
         // 3. Validasi
         $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'max:255', Rule::in(self::COMMUNITY_REASONS)],
             'description' => ['required', 'string', 'min:15', 'max:1500'],
             'evidence_url' => ['nullable', 'url', 'max:500'],
             'evidence_images' => ['nullable', 'array', 'max:5'],
             'evidence_images.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'reason.required' => 'Pilih kategori alasan pelaporan.',
+            'reason.in' => 'Pilih kategori alasan pelaporan yang valid.',
             'description.required' => 'Deskripsi kronologi laporan wajib diisi.',
             'description.min' => 'Deskripsi minimal 15 karakter agar admin dapat memverifikasi.',
             'evidence_url.url' => 'Tautan bukti pendukung harus berupa URL yang valid (contoh: https://drive.google.com/...).',
@@ -276,13 +278,14 @@ class ReportController extends Controller
 
         // 4. Validasi input
         $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'max:255', Rule::in(self::USER_REASONS)],
             'description' => ['required', 'string', 'min:15', 'max:1500'],
             'evidence_url' => ['nullable', 'url', 'max:500'],
             'evidence_images' => ['nullable', 'array', 'max:5'],
             'evidence_images.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'reason.required' => 'Pilih kategori alasan pelaporan.',
+            'reason.in' => 'Pilih kategori alasan pelaporan yang valid.',
             'description.required' => 'Deskripsi kronologi laporan wajib diisi.',
             'description.min' => 'Deskripsi minimal 15 karakter agar admin dapat memverifikasi.',
             'evidence_url.url' => 'Tautan bukti pendukung harus berupa URL yang valid.',
