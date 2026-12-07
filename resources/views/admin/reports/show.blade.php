@@ -215,7 +215,7 @@
                         @php
                             $fullUrl = \Illuminate\Support\Str::startsWith($imgPath, ['http://', 'https://'])
                                 ? $imgPath
-                                : asset('media/' . ltrim($imgPath, '/'));
+                                : route('reports.evidence', ['report' => $report->id, 'index' => $loop->index]);
                         @endphp
                         <a href="{{ $fullUrl }}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-800 bg-slate-950 group relative">
                             <img src="{{ $fullUrl }}" alt="Bukti laporan" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-200">

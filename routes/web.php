@@ -27,6 +27,10 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
     ->middleware(['auth', 'active_user'])
     ->name('payments.proof');
+Route::get('/reports/{report}/evidence/{index}', [\App\Http\Controllers\ReportEvidenceController::class, 'show'])
+    ->whereNumber('index')
+    ->middleware(['auth', 'active_user', 'throttle:60,1'])
+    ->name('reports.evidence');
 Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\AkunController::class, 'updatePaymentSettings'])
     ->middleware(['auth', 'active_user', 'community_owner'])
     ->name('penyedia-komunitas.akun.update-payment-settings');
@@ -179,7 +183,7 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group
     Route::get('/riwayat/aktivitas', [DashboardController::class, 'verifiedActivitiesHistory'])->name('history.activities');
     Route::get('/riwayat/poin', [DashboardController::class, 'pointsHistoryIndex'])->name('history.points');
 
-    // Fitur Pelaporan Sisi User (AD-05 Bagian A)
+    // Fitur Pelaporan Sisi User
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/community/{community}', [UserReportController::class, 'createCommunity'])->name('reports.community.create');
     Route::post('/reports/community/{community}', [UserReportController::class, 'storeCommunity'])->middleware('throttle:6,1')->name('reports.community.store');
@@ -254,11 +258,9 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
     Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
 
-    // Laporan Anggota Komunitas
+    // Laporan Anggota Komunitas (read-only bagi penyedia)
     Route::get('/laporan', [PenyediaReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/{id}', [PenyediaReportController::class, 'show'])->name('laporan.show');
-    Route::post('/laporan/{id}/dismiss', [PenyediaReportController::class, 'dismiss'])->name('laporan.dismiss');
-    Route::post('/laporan/{id}/forward', [PenyediaReportController::class, 'forwardToAdmin'])->name('laporan.forward');
 
     Route::get('/akun', [PenyediaAkunController::class, 'index'])->name('akun.index');
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
@@ -275,9 +277,37 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
 // MEDIA STREAMING ROUTE (Cloudflare R2 with Fast Local Disk Cache)
 // ============================================================
 Route::get('/media/{path}', function (string $path) {
-    if (str_starts_with(ltrim($path, '/'), 'payments/')) {
-        abort(404);
+    $normalizedPath = str_replace('\\', '/', ltrim($path, '/'));
+
+    // Tolak segmen berbahaya: kosong, '.', dan '..'
+    foreach (explode('/', $normalizedPath) as $segment) {
+        if ($segment === '' || $segment === '.' || $segment === '..') {
+            abort(404);
+        }
     }
+
+    // Hanya direktori aset publik yang boleh dilayani lewat /media
+    $allowedPrefixes = [
+        'communities/covers/',
+        'communities/logos/',
+        'communities/payment-qris/',
+        'contents/covers/',
+        'events/covers/',
+        'events/qris/',
+        'users/avatars/',
+    ];
+
+    $allowed = false;
+    foreach ($allowedPrefixes as $prefix) {
+        if (str_starts_with($normalizedPath, $prefix)) {
+            $allowed = true;
+            break;
+        }
+    }
+    abort_unless($allowed, 404);
+
+    // Pakai path yang sudah divalidasi untuk semua kode di bawahnya
+    $path = $normalizedPath;
 
     $cachedFile = public_path('media/' . $path);
 
