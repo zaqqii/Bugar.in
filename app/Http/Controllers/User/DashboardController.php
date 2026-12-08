@@ -568,7 +568,7 @@ class DashboardController extends Controller
         // Data Asli Komunitas dari Database (mengambil seluruh komunitas yang aktif)
         $communities = Community::where('is_active', true)
             ->with(['owner', 'schedules' => fn($q) => $q->where('is_active', true)->whereNotIn('status', ['cancelled', 'completed']), 'events' => fn($q) => $q->active()])
-            ->withCount(['members', 'schedules' => fn($q) => $q->where('is_active', true)->whereNotIn('status', ['cancelled', 'completed']), 'events' => fn($q) => $q->active(), 'followers'])
+            ->withCount(['members' => fn($q) => $q->where('status', 'active'), 'schedules' => fn($q) => $q->where('is_active', true)->whereNotIn('status', ['cancelled', 'completed']), 'events' => fn($q) => $q->active(), 'followers'])
             ->latest()
             ->get();
 
@@ -765,7 +765,7 @@ class DashboardController extends Controller
 
         // Data Keikutsertaan Komunitas User
         $userMemberships = $user instanceof User
-            ? $user->communityMemberships()->with('community')->get()
+            ? $user->communityMemberships()->where('status', 'active')->with('community')->get()
             : collect();
         $followedCommunityIds = $user instanceof User
             ? $user->followedCommunities()->pluck('communities.id')->all()

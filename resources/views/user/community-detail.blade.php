@@ -248,14 +248,52 @@
                     
                     {{-- 1. Tombol Gabung Komunitas (Cek Status is_public) --}}
                     @if($isMemberUser)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Anggota Aktif</span>
-                        </button>
+                        <div class="inline-flex flex-wrap items-center gap-2" x-data="{ leaveModalOpen: false }">
+                            <button type="button"
+                                    disabled
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Anggota Aktif</span>
+                            </button>
+                            <button type="button"
+                                    @click="leaveModalOpen = true"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50/70 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                                </svg>
+                                <span>Keluar</span>
+                            </button>
+
+                            <div x-show="leaveModalOpen"
+                                 x-cloak
+                                 @keydown.escape.window="leaveModalOpen = false"
+                                 class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                                 role="dialog" aria-modal="true" aria-labelledby="leave-community-title">
+                                <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="leaveModalOpen = false"></div>
+                                <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-slate-100">
+                                    <h3 id="leave-community-title" class="text-base font-bold text-slate-900">Keluar dari Komunitas?</h3>
+                                    <p class="mt-1.5 text-xs sm:text-sm text-slate-600">
+                                        Yakin ingin keluar dari <span class="font-semibold text-slate-800">{{ $community->name ?? 'komunitas ini' }}</span>?
+                                    </p>
+                                    <div class="mt-4 flex items-center justify-end gap-2">
+                                        <button type="button"
+                                                @click="leaveModalOpen = false"
+                                                class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition cursor-pointer">
+                                            Batal
+                                        </button>
+                                        <form method="POST" action="{{ route('user.communities.leave', $community->id ?? 1) }}" class="m-0">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer">
+                                                Ya, Keluar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     @elseif(auth()->check() && (auth()->user()->isJoinBlocked() || $community->isUserBlockedOrBanned(auth()->user())))
                         <button type="button"
                                 disabled

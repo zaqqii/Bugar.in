@@ -31,6 +31,14 @@
                     .catch(() => {});
             }
         },
+        leaveModalOpen: false,
+        leaveCommunityUrl: '',
+        leaveCommunityName: '',
+        openLeaveModal(url, name) {
+            this.leaveCommunityUrl = url;
+            this.leaveCommunityName = name || 'komunitas ini';
+            this.leaveModalOpen = true;
+        },
         agendaView: 'calendar',
         agendaTypeFilter: 'all',
         agendaCommunityFilter: 'all',
@@ -2096,7 +2104,7 @@
                                         };
 
                                         $hasCustomCover = !empty($comm->cover_image);
-                                        $isMember = $comm->members()->where('user_id', auth()->id())->exists();
+                                        $isMember = $comm->members()->where('user_id', auth()->id())->where('status', 'active')->exists();
                                     @endphp
 
                                     <div x-show="
@@ -2235,10 +2243,10 @@
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                                 </svg>
-                                                <span>{{ number_format($comm->members_count ?? $comm->members()->count() ?? 0) }} Member</span>
+                                                <span>{{ number_format($comm->members_count ?? $comm->members()->where('status', 'active')->count() ?? 0) }} Member</span>
                                             </div>
 
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex flex-wrap items-center gap-2">
                                                 @if($isMember)
                                                     <span class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold">
                                                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -2246,6 +2254,14 @@
                                                         </svg>
                                                         <span>Tergabung</span>
                                                     </span>
+                                                    <button type="button"
+                                                            @click="openLeaveModal(@js(route('user.communities.leave', $comm->id)), @js($comm->name))"
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50/70 text-slate-500 hover:text-rose-600 border border-slate-200/80 hover:border-rose-200 text-xs font-medium transition-colors cursor-pointer">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                                                        </svg>
+                                                        <span>Keluar</span>
+                                                    </button>
                                                 @else
                                                     <form action="{{ route('user.communities.join', $comm->id) }}" method="POST" class="m-0">
                                                         @csrf
@@ -3869,17 +3885,29 @@
                                             </span>
                                         </td>
                                         <td class="py-3 px-5 text-right">
-                                            <button type="button"
-                                                    @click="openMembershipDetail(
-                                                        {{ (int) ($m->community?->id ?? 0) }},
-                                                        @js($m->community?->name ?? 'Komunitas'),
-                                                        @js(ucfirst($m->community?->sport_category ?? '-')),
-                                                        @js($m->community?->city ?? '-'),
-                                                        @js(ucfirst($m->status ?? 'Aktif'))
-                                                    )"
-                                                    class="text-blue-600 hover:text-blue-800 font-semibold text-xs transition-colors cursor-pointer">
-                                                Lihat Detail &rarr;
-                                            </button>
+                                            <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                                                <button type="button"
+                                                        @click="openMembershipDetail(
+                                                            {{ (int) ($m->community?->id ?? 0) }},
+                                                            @js($m->community?->name ?? 'Komunitas'),
+                                                            @js(ucfirst($m->community?->sport_category ?? '-')),
+                                                            @js($m->community?->city ?? '-'),
+                                                            @js(ucfirst($m->status ?? 'Aktif'))
+                                                        )"
+                                                        class="text-blue-600 hover:text-blue-800 font-semibold text-xs transition-colors cursor-pointer">
+                                                    Lihat Detail &rarr;
+                                                </button>
+                                                @if($m->community)
+                                                    <button type="button"
+                                                            @click="openLeaveModal(@js(route('user.communities.leave', $m->community->id)), @js($m->community->name))"
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50/70 text-slate-500 hover:text-rose-600 border border-slate-200/80 hover:border-rose-200 text-xs font-medium transition-colors cursor-pointer">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                                                        </svg>
+                                                        <span>Keluar</span>
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -4107,6 +4135,35 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+        </div>
+
+        {{-- Modal Konfirmasi Keluar Komunitas --}}
+        <div x-show="leaveModalOpen"
+             x-cloak
+             @keydown.escape.window="leaveModalOpen = false"
+             class="fixed inset-0 z-[999] flex items-center justify-center p-4"
+             role="dialog" aria-modal="true" aria-labelledby="dashboard-leave-community-title">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="leaveModalOpen = false"></div>
+            <div class="relative z-10 w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-slate-100">
+                <h3 id="dashboard-leave-community-title" class="text-base font-bold text-slate-900">Keluar dari Komunitas?</h3>
+                <p class="mt-1.5 text-xs sm:text-sm text-slate-600">
+                    Yakin ingin keluar dari <span class="font-semibold text-slate-800" x-text="leaveCommunityName"></span>?
+                </p>
+                <div class="mt-4 flex items-center justify-end gap-2">
+                    <button type="button"
+                            @click="leaveModalOpen = false"
+                            class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition cursor-pointer">
+                        Batal
+                    </button>
+                    <form method="POST" :action="leaveCommunityUrl" class="m-0">
+                        @csrf
+                        <button type="submit"
+                                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer">
+                            Ya, Keluar
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

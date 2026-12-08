@@ -169,6 +169,7 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group
     Route::post('/communities/{community}/follow', [DashboardController::class, 'followCommunity'])->name('communities.follow');
     Route::delete('/communities/{community}/unfollow', [DashboardController::class, 'unfollowCommunity'])->name('communities.unfollow');
     Route::post('/communities/{id}/join', [CommunityController::class, 'join'])->middleware('throttle:join')->name('communities.join');
+    Route::post('/communities/{id}/leave', [CommunityController::class, 'leave'])->name('communities.leave');
     Route::get('/schedules/{schedule}/availability', [DashboardController::class, 'scheduleAvailability'])->name('schedules.availability');
     Route::post('/schedules/{schedule}/join', [DashboardController::class, 'joinSchedule'])->middleware('throttle:join')->name('schedules.join');
     Route::post('/events/{event}/join', [DashboardController::class, 'joinEvent'])->middleware('throttle:join')->name('events.join');
