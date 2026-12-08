@@ -944,6 +944,7 @@ class EventController extends Controller
         }
 
         $level5MinPoints = (int) config('points.levels.5.min_points', 2000);
+        $isPaidEvent = (float) $event->registration_fee > 0;
 
         // Query peserta: privasi ketat (hanya id, name, avatar, total_points untuk hitung level),
         // muat relasi pembayaran untuk event berbayar, prioritaskan peserta Level 5 paling atas,
@@ -956,7 +957,7 @@ class EventController extends Controller
                 $q->select('id', 'participant_id', 'check_in_at', 'method');
             },
         ];
-        if ((float) $event->registration_fee > 0) {
+        if ($isPaidEvent) {
             $participantRelations['payments'] = fn($q) => $q
                 ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
                 ->orderByDesc('id');
@@ -987,6 +988,7 @@ class EventController extends Controller
             'percentage' => $event->fillPercentage(),
             'limit'      => $event->capacity,
         ];
+        $canDeleteEvent = $event->status === 'draft' || $statusCounts['total'] === 0;
 
         // Flag jendela waktu dari Event::attendanceWindow() (read-only)
         $window = $event->attendanceWindow();
@@ -1031,6 +1033,8 @@ class EventController extends Controller
             'statusCounts',
             'filterStatus',
             'capacity',
+            'isPaidEvent',
+            'canDeleteEvent',
             'windowInfo'
         ));
     }
