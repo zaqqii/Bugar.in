@@ -27,13 +27,16 @@ class UserDashboardModelTest extends TestCase
         $this->assertTrue(method_exists(DashboardController::class, 'joinSchedule'));
         $this->assertTrue(method_exists(DashboardController::class, 'joinEvent'));
         $this->assertTrue(method_exists(DashboardController::class, 'redeemReward'));
-        $this->assertTrue(method_exists(DashboardController::class, 'streakCheckIn'));
+        // Streak kini dihitung dari aktivitas attendance tervalidasi, bukan tombol check-in streak manual.
+        $this->assertTrue(method_exists(DashboardController::class, 'index'));
+        $this->assertTrue(method_exists(DashboardController::class, 'getCheckinToken'));
         $this->assertTrue(Route::has('user.communities.follow'));
         $this->assertTrue(Route::has('user.communities.unfollow'));
         $this->assertTrue(Route::has('user.schedules.join'));
         $this->assertTrue(Route::has('user.events.join'));
         $this->assertTrue(Route::has('user.rewards.redeem'));
-        $this->assertTrue(Route::has('user.streak.check-in'));
+        $this->assertTrue(Route::has('user.dashboard'));
+        $this->assertTrue(Route::has('user.schedules.checkin-token'));
     }
 
     public function test_points_history_polymorphic_relation()
