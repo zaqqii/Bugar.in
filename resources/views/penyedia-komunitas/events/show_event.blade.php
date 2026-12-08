@@ -1,6 +1,6 @@
 @extends('layouts.penyedia-komunitas')
 
-@section('title', 'Peserta Event: ' . $event->title . ' - Penyedia Komunitas')
+@section('title', 'Kelola Event: ' . $event->title . ' - Penyedia Komunitas')
 
 @section('content')
 <div class="max-w-6xl mx-auto pb-16 space-y-6" x-data="{
@@ -173,7 +173,7 @@
         @endif
 
         {{-- Meta Info Grid --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-6 border-t border-slate-100 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-slate-100 text-xs">
             {{-- Tanggal & Jam --}}
             <div class="flex items-start gap-3">
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 text-sm font-bold">
@@ -224,8 +224,69 @@
                     <span class="text-slate-500 block">{{ $event->community->city ?? 'Indonesia' }}</span>
                 </div>
             </div>
+
+            {{-- Biaya pendaftaran --}}
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 text-sm font-bold">Rp</div>
+                <div>
+                    <span class="block font-bold text-slate-400 uppercase tracking-wider text-[10px]">Biaya Pendaftaran</span>
+                    <span class="font-extrabold text-slate-800 text-sm block">
+                        {{ $isPaidEvent ? 'Rp ' . number_format((float) $event->registration_fee, 0, ',', '.') : 'Gratis' }}
+                    </span>
+                    @if($isPaidEvent)
+                        <span class="text-slate-500 block mt-0.5">Pembayaran transfer manual</span>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
+
+    {{-- Aksi pengelolaan event: semua perubahan tetap memakai route/controller yang sudah ada. --}}
+    <section class="rounded-2xl border border-rose-100 bg-white p-5 shadow-xs sm:p-6" aria-labelledby="event-management-heading">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-rose-600">Pengelolaan Event</p>
+                <h2 id="event-management-heading" class="mt-1 text-base font-extrabold text-slate-900">Tindakan untuk event ini</h2>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">Kelola publikasi dan pendaftaran. Perubahan tetap mengikuti status serta validasi event.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @if($event->canBeEdited())
+                    <a href="{{ route('penyedia-komunitas.events.edit', $event) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50">Edit Event</a>
+                @endif
+
+                @if($event->canBePublished())
+                    <form method="POST" action="{{ route('penyedia-komunitas.events.publish', $event) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Publikasikan event ini?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                        @csrf
+                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700">Publikasikan</button>
+                    </form>
+                @endif
+
+                @if($event->canCloseRegistration())
+                    <form method="POST" action="{{ route('penyedia-komunitas.events.close-registration', $event) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Tutup pendaftaran event ini?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                        @csrf
+                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100">Tutup Pendaftaran</button>
+                    </form>
+                @endif
+
+                @if($event->canBeCancelled() && $event->status !== 'draft')
+                    <form method="POST" action="{{ route('penyedia-komunitas.events.cancel', $event) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Batalkan event ini? Peserta aktif akan diberi notifikasi.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                        @csrf
+                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Batalkan Event</button>
+                    </form>
+                @endif
+
+                @if($canDeleteEvent)
+                    <form method="POST" action="{{ route('penyedia-komunitas.events.destroy', $event) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Hapus event ini?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Hapus Event</button>
+                    </form>
+                @else
+                    <p class="basis-full text-xs text-slate-500 lg:text-right">Event yang memiliki riwayat peserta tidak dapat dihapus. Gunakan Batalkan Event bila perlu.</p>
+                @endif
+            </div>
+        </div>
+    </section>
 
     {{-- Kartu Ringkasan Status (Filter Interaktif) --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -339,7 +400,7 @@
                             <th class="py-3 px-5 w-12">No</th>
                             <th class="py-3 px-5">Peserta</th>
                             <th class="py-3 px-5">Status</th>
-                            @if((float) $event->registration_fee > 0)
+                            @if($isPaidEvent)
                                 <th class="py-3 px-5">Pembayaran</th>
                             @endif
                             <th class="py-3 px-5">Waktu Daftar</th>
@@ -414,7 +475,7 @@
                                         {{ $badgeConfig['label'] }}
                                     </span>
                                 </td>
-                                @if((float) $event->registration_fee > 0)
+                                @if($isPaidEvent)
                                     @php
                                         $participantPayment = $participant->payments->first();
                                         $paymentBadge = match($participantPayment?->status) {
@@ -547,14 +608,14 @@
                                             </span>
 
                                         @elseif($participant->status === 'waiting_payment')
-                                            @if((float) $event->registration_fee > 0 && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                            @if($isPaidEvent && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                                 <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="return confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?')">
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
                                                         @csrf
                                                         <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
                                                         <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
                                                     </form>
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="return confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.')" class="flex min-w-56 flex-col gap-2">
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;" class="flex min-w-56 flex-col gap-2">
                                                         @csrf
                                                         <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
                                                         <label for="payment-reason-{{ $participantPayment->getKey() }}" class="sr-only">Alasan penolakan (minimal 10 karakter)</label>
