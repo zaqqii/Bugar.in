@@ -1,6 +1,6 @@
 @extends('layouts.penyedia-komunitas')
 
-@section('title', 'Detail Jadwal: ' . $schedule->title . ' - Penyedia Komunitas')
+@section('title', 'Kelola Jadwal: ' . $schedule->title . ' - Penyedia Komunitas')
 
 @section('content')
 <div class="max-w-5xl mx-auto pb-16 space-y-6" x-data="{
@@ -14,76 +14,15 @@
     }
 }">
 
-    {{-- Breadcrumb & Back --}}
-    <div class="flex items-center justify-between flex-wrap gap-3">
-        <a href="{{ route('penyedia-komunitas.jadwal.index') }}"
-           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            Kembali ke Daftar Jadwal
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <a href="{{ route('penyedia-komunitas.jadwal.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-rose-600 transition-colors">
+            <span aria-hidden="true">←</span> Kembali ke Daftar Jadwal
         </a>
-
-        <div class="flex items-center gap-2 flex-wrap">
-            {{-- Tombol Buka Check-in QR --}}
-            @php
-                $tz = config('app.timezone', 'Asia/Jakarta');
-                $isScheduleToday = $schedule->date && \Carbon\Carbon::parse($schedule->date, $tz)->isToday();
-            @endphp
-            @if(!$schedule->streak_enabled)
-                <button type="button" disabled
-                        title="Aktifkan streak jadwal untuk memakai check-in QR"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
-                    <span>📷 Check-in (Nonaktif)</span>
-                </button>
-            @elseif($isScheduleToday && !$schedule->isCancelled())
-                <a href="{{ route('penyedia-komunitas.jadwal.checkin', $schedule) }}"
-                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
-                    <span>📷 Buka Scanner Check-in</span>
-                </a>
-            @else
-                <button type="button"
-                        disabled
-                        title="{{ $schedule->isCancelled() ? 'Sesi dibatalkan' : ($schedule->isFinished() ? 'Sesi telah selesai' : 'Check-in hanya aktif pada hari sesi berlangsung') }}"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
-                    <span>📷 Check-in (Nonaktif)</span>
-                </button>
-            @endif
-
-            @if(!$schedule->isCancelled() && !$schedule->isFinished())
-                <a href="{{ route('penyedia-komunitas.jadwal.edit', $schedule) }}"
-                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                    </svg>
-                    <span>Edit Jadwal</span>
-                </a>
-
-                {{-- Batalkan Sesi --}}
-                <form method="POST" action="{{ route('penyedia-komunitas.jadwal.cancel', $schedule) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan sesi ini? Seluruh peserta terdaftar akan dibatalkan.')">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition">
-                        <span>Batalkan Sesi</span>
-                    </button>
-                </form>
-
-                {{-- Batalkan Seri --}}
-                @if($schedule->series_id)
-                    <form method="POST" action="{{ route('penyedia-komunitas.jadwal.cancel-series', $schedule) }}" onsubmit="return confirm('Batalkan seluruh sesi mendatang dalam seri ini?')">
-                        @csrf
-                        @method('PATCH')
-                        <button type="submit"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
-                            <span>Batalkan Seluruh Seri</span>
-                        </button>
-                    </form>
-                @endif
-            @endif
+        <div class="sm:text-right">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Kelola Jadwal</p>
+            <p class="text-xs text-slate-500">Detail, peserta, pengaturan, dan tindakan jadwal</p>
         </div>
-    </div>
-
+    </header>
     {{-- Flash Messages --}}
     @if(session('success'))
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-between shadow-sm">
@@ -101,7 +40,7 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div class="space-y-2">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider">
+                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold uppercase tracking-wider">
                         {{ $community->sport_category ?? 'Olahraga' }}
                     </span>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border {{ $schedule->levelBadgeClass() }}">
@@ -156,7 +95,7 @@
                 </div>
                 @if($schedule->capacity !== null)
                     <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
-                        <div class="h-full rounded-full {{ $capacityDisplay['is_full'] ? 'bg-rose-500' : ($capacityDisplay['percentage'] >= 80 ? 'bg-amber-500' : 'bg-blue-600') }}"
+                        <div class="h-full rounded-full {{ $capacityDisplay['is_full'] ? 'bg-rose-500' : ($capacityDisplay['percentage'] >= 80 ? 'bg-amber-500' : 'bg-rose-600') }}"
                              style="width: {{ $capacityDisplay['percentage'] }}%"></div>
                     </div>
                     <span class="block text-[10px] mt-1 {{ $capacityDisplay['is_full'] ? 'font-bold text-rose-600' : 'text-slate-500' }}">{{ $capacityDisplay['is_full'] ? 'Penuh' : 'Sisa ' . $capacityDisplay['remaining'] . ' slot' }} · {{ $capacityDisplay['percentage'] }}% terisi</span>
@@ -170,7 +109,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-6 border-t border-slate-100 text-xs">
             {{-- Waktu & Tanggal --}}
             <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold">
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 font-bold">
                     📅
                 </div>
                 <div>
@@ -198,7 +137,7 @@
                         {{ $schedule->location }}
                     </span>
                     @if($schedule->maps_url)
-                        <a href="{{ $schedule->maps_url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1 mt-0.5">
+                        <a href="{{ $schedule->maps_url }}" target="_blank" rel="noopener noreferrer" class="text-rose-600 font-semibold hover:underline inline-flex items-center gap-1 mt-0.5">
                             Buka di Google Maps &nearr;
                         </a>
                     @endif
@@ -221,34 +160,125 @@
         </div>
     </div>
 
+    {{-- Pengaturan dan tindakan jadwal --}}
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Tampilkan untuk pengguna</h2>
+                <p class="text-xs text-slate-500 mt-1">{{ $schedule->is_active ? 'Jadwal sedang ditampilkan di agenda pengguna.' : 'Jadwal sedang disembunyikan dari agenda pengguna.' }}</p>
+            </div>
+            <form method="POST" action="{{ route('penyedia-komunitas.jadwal.toggle-active', $schedule) }}" onsubmit="return confirm('{{ $schedule->is_active ? 'Sembunyikan jadwal ini dari pengguna?' : 'Tampilkan jadwal ini kepada pengguna?' }}')">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="w-full sm:w-auto inline-flex justify-center px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                    {{ $schedule->is_active ? 'Sembunyikan dari pengguna' : 'Tampilkan untuk pengguna' }}
+                </button>
+            </form>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Check-in QR streak</h2>
+                <p class="text-xs text-slate-500 mt-1">QR hanya tersedia untuk jadwal streak dari komunitas terverifikasi.</p>
+            </div>
+            @if($qrCheckinAvailable)
+                <a href="{{ route('penyedia-komunitas.jadwal.checkin', $schedule) }}" class="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">📷 Buka halaman check-in</a>
+            @elseif($canUseQrCheckin)
+                <p class="text-xs rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-600">Check-in tersedia pada hari jadwal selama sesi belum dibatalkan atau selesai.</p>
+            @else
+                <p class="text-xs rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-600">QR tidak tersedia untuk jadwal ini. Pastikan streak jadwal aktif dan komunitas sudah terverifikasi.</p>
+            @endif
+        </div>
+    </section>
+
+    @if(!$schedule->isCancelled() && $schedule->status !== 'completed')
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" @if($errors->any()) open @endif>
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-3 p-5 sm:p-6 hover:bg-rose-50/40">
+                <span>
+                    <span class="block text-sm font-extrabold text-slate-900">Ubah jadwal</span>
+                    <span class="block text-xs text-slate-500 mt-1">Edit detail jadwal dan pilih sesi yang akan diperbarui.</span>
+                </span>
+                <span class="shrink-0 text-rose-600 font-bold">Buka form</span>
+            </summary>
+            <div class="border-t border-slate-100 p-4 sm:p-6">
+                @if($errors->any())
+                    <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                        <p class="font-bold">Periksa kembali data jadwal:</p>
+                        <ul class="mt-2 list-disc pl-5 space-y-1">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('penyedia-komunitas.jadwal.update', $schedule) }}" class="space-y-6">
+                    @csrf
+                    @method('PUT')
+                    @include('penyedia-komunitas.jadwal._form', [
+                        'schedule' => $schedule,
+                        'community' => $community,
+                        'activeParticipantsCount' => $activeParticipantsCount,
+                    ])
+                    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-slate-100 pt-5">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </details>
+    @else
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-600">Jadwal yang dibatalkan atau selesai ditampilkan dalam mode baca.</div>
+    @endif
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-3">Batalkan atau hapus jadwal</h2>
+        <p class="text-xs text-slate-500 mb-4">Pembatalan memberi tahu peserta dan mengubah status pendaftaran sesuai alur yang sudah ada.</p>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+            @if(!$schedule->isCancelled() && $schedule->status !== 'completed')
+                <form method="POST" action="{{ route('penyedia-komunitas.jadwal.cancel', $schedule) }}" onsubmit="return confirm('Batalkan hanya sesi ini? Peserta terdaftar pada sesi ini akan diberi tahu.')">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">Batalkan hanya sesi ini</button>
+                </form>
+                @if($schedule->series_id)
+                    <form method="POST" action="{{ route('penyedia-komunitas.jadwal.cancel-series', $schedule) }}" onsubmit="return confirm('Batalkan seluruh sesi mendatang dalam seri ini?')">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">Batalkan seluruh seri mendatang</button>
+                    </form>
+                @endif
+            @endif
+            @if($activeParticipantsCount === 0)
+                <form method="POST" action="{{ route('penyedia-komunitas.jadwal.destroy', $schedule) }}" onsubmit="return confirm('Hapus jadwal ini? Tindakan ini menghapus jadwal dari daftar penyedia.')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold">Hapus jadwal</button>
+                </form>
+            @else
+                <p class="text-xs text-slate-500 self-center">Jadwal memiliki peserta aktif, sehingga belum dapat dihapus.</p>
+            @endif
+        </div>
+    </section>
+
     {{-- Ringkasan Jumlah Peserta --}}
-    @php
-        $totalAll     = $statusCounts->sum();
-        $cntRegistered = $statusCounts->get('registered', 0);
-        $cntAttended   = $statusCounts->get('attended', 0);
-        $cntNoShow     = $statusCounts->get('no_show', 0);
-        $cntCancelled  = $statusCounts->get('cancelled', 0);
-    @endphp
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {{-- Total --}}
         <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}"
-           class="group flex flex-col gap-1 p-4 rounded-2xl border {{ $filterStatus === null ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 'bg-white border-slate-200 hover:border-blue-300 hover:shadow-sm' }} transition">
-            <span class="text-[11px] font-bold uppercase tracking-wider {{ $filterStatus === null ? 'text-blue-100' : 'text-slate-400' }}">Semua Peserta</span>
-            <span class="text-2xl font-extrabold {{ $filterStatus === null ? 'text-white' : 'text-slate-900' }}">{{ $totalAll }}</span>
+           class="group flex flex-col gap-1 p-4 rounded-2xl border {{ $filterStatus === null ? 'bg-rose-600 border-rose-600 text-white shadow-md' : 'bg-white border-slate-200 hover:border-rose-300 hover:shadow-sm' }} transition">
+            <span class="text-[11px] font-bold uppercase tracking-wider {{ $filterStatus === null ? 'text-rose-100' : 'text-slate-400' }}">Semua Peserta</span>
+            <span class="text-2xl font-extrabold {{ $filterStatus === null ? 'text-white' : 'text-slate-900' }}">{{ $participantSummary['total'] }}</span>
         </a>
 
         {{-- Terdaftar --}}
         <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}?status_peserta=registered"
            class="group flex flex-col gap-1 p-4 rounded-2xl border {{ $filterStatus === 'registered' ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-white border-slate-200 hover:border-emerald-300 hover:shadow-sm' }} transition">
             <span class="text-[11px] font-bold uppercase tracking-wider {{ $filterStatus === 'registered' ? 'text-emerald-100' : 'text-slate-400' }}">Terdaftar</span>
-            <span class="text-2xl font-extrabold {{ $filterStatus === 'registered' ? 'text-white' : 'text-slate-900' }}">{{ $cntRegistered }}</span>
+            <span class="text-2xl font-extrabold {{ $filterStatus === 'registered' ? 'text-white' : 'text-slate-900' }}">{{ $participantSummary['registered'] }}</span>
         </a>
 
         {{-- Hadir --}}
         <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}?status_peserta=attended"
-           class="group flex flex-col gap-1 p-4 rounded-2xl border {{ $filterStatus === 'attended' ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 'bg-white border-slate-200 hover:border-blue-300 hover:shadow-sm' }} transition">
-            <span class="text-[11px] font-bold uppercase tracking-wider {{ $filterStatus === 'attended' ? 'text-blue-100' : 'text-slate-400' }}">Hadir</span>
-            <span class="text-2xl font-extrabold {{ $filterStatus === 'attended' ? 'text-white' : 'text-slate-900' }}">{{ $cntAttended }}</span>
+            class="group flex flex-col gap-1 p-4 rounded-2xl border {{ $filterStatus === 'attended' ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-white border-slate-200 hover:border-emerald-300 hover:shadow-sm' }} transition">
+            <span class="text-[11px] font-bold uppercase tracking-wider {{ $filterStatus === 'attended' ? 'text-emerald-100' : 'text-slate-400' }}">Hadir</span>
+            <span class="text-2xl font-extrabold {{ $filterStatus === 'attended' ? 'text-white' : 'text-slate-900' }}">{{ $participantSummary['attended'] }}</span>
         </a>
 
         {{-- Tidak Hadir & Dibatalkan (gabungan tile kecil) --}}
@@ -256,12 +286,12 @@
             <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}?status_peserta=no_show"
                class="flex items-center justify-between px-3 py-2 rounded-xl border {{ $filterStatus === 'no_show' ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 hover:border-amber-300' }} transition">
                 <span class="text-[11px] font-bold {{ $filterStatus === 'no_show' ? 'text-amber-100' : 'text-slate-500' }}">Tidak Hadir</span>
-                <span class="font-extrabold text-sm {{ $filterStatus === 'no_show' ? 'text-white' : 'text-slate-800' }}">{{ $cntNoShow }}</span>
+                <span class="font-extrabold text-sm {{ $filterStatus === 'no_show' ? 'text-white' : 'text-slate-800' }}">{{ $participantSummary['no_show'] }}</span>
             </a>
             <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}?status_peserta=cancelled"
                class="flex items-center justify-between px-3 py-2 rounded-xl border {{ $filterStatus === 'cancelled' ? 'bg-slate-700 border-slate-700 text-white' : 'bg-white border-slate-200 hover:border-slate-400' }} transition">
                 <span class="text-[11px] font-bold {{ $filterStatus === 'cancelled' ? 'text-slate-200' : 'text-slate-500' }}">Dibatalkan</span>
-                <span class="font-extrabold text-sm {{ $filterStatus === 'cancelled' ? 'text-white' : 'text-slate-800' }}">{{ $cntCancelled }}</span>
+                <span class="font-extrabold text-sm {{ $filterStatus === 'cancelled' ? 'text-white' : 'text-slate-800' }}">{{ $participantSummary['cancelled'] }}</span>
             </a>
         </div>
     </div>
@@ -287,13 +317,13 @@
                 </h2>
                 <p class="text-xs text-slate-500 mt-0.5">
                     @if($filterStatus)
-                        Menampilkan hasil filter. <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-blue-600 font-semibold hover:underline">Lihat semua</a>
+                        Menampilkan hasil filter. <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-rose-600 font-semibold hover:underline">Lihat semua</a>
                     @else
                         Pengguna yang telah mendaftar ke sesi latihan ini.
                     @endif
                 </p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold self-start sm:self-auto">
+            <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold self-start sm:self-auto">
                 {{ $participants->total() }} Peserta
             </span>
         </div>
@@ -309,7 +339,7 @@
                     <h4 class="text-sm font-bold text-slate-800">Tidak Ada Hasil Filter</h4>
                     <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1">
                         Tidak ada peserta dengan status ini. Coba pilih filter lain atau
-                        <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-blue-600 font-semibold hover:underline">tampilkan semua</a>.
+                        <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-rose-600 font-semibold hover:underline">tampilkan semua</a>.
                     </p>
                 @else
                     <h4 class="text-sm font-bold text-slate-800">Belum Ada Peserta</h4>
@@ -326,7 +356,7 @@
                             <th class="py-3 px-5">No</th>
                             <th class="py-3 px-5">Peserta</th>
                             <th class="py-3 px-5">Status Sesi</th>
-                            <th class="py-3 px-5">Check-in</th>
+                            <th class="py-3 px-5">Kehadiran & Check-in</th>
                             <th class="py-3 px-5">Riwayat Komunitas</th>
                             <th class="py-3 px-5">Mendaftar</th>
                             <th class="py-3 px-5 text-right">Aksi</th>
@@ -354,7 +384,7 @@
                                 $colorMap = [
                                     'registered'      => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                     'cancelled'       => 'bg-slate-100 text-slate-600 border-slate-200',
-                                    'attended'        => 'bg-blue-50 text-blue-700 border-blue-200',
+                                    'attended'        => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                     'no_show'         => 'bg-amber-50 text-amber-700 border-amber-200',
                                     'waiting_list'    => 'bg-indigo-50 text-indigo-700 border-indigo-200',
                                     'waiting_payment' => 'bg-orange-50 text-orange-700 border-orange-200',
@@ -371,9 +401,9 @@
                                         @if($avatarUrl)
                                             <img src="{{ $avatarUrl }}"
                                                  alt=""
-                                                 class="w-8 h-8 rounded-full object-cover shrink-0 bg-blue-100">
+                                                 class="w-8 h-8 rounded-full object-cover shrink-0 bg-rose-100">
                                         @else
-                                            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-sm">
+                                            <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center shrink-0 text-sm">
                                                 {{ strtoupper(substr($participant->user->name ?? 'U', 0, 1)) }}
                                             </div>
                                         @endif
@@ -381,6 +411,9 @@
                                             <span class="block font-bold text-slate-900 truncate">
                                                 {{ $participant->user->name ?? 'Pengguna #' . $participant->user_id }}
                                             </span>
+                                            @if($participant->user?->username)
+                                                <span class="block text-[10px] text-slate-500 truncate">{{ '@' . $participant->user->username }}</span>
+                                            @endif
                                             {{-- TIDAK menampilkan email, BMI, tinggi, berat, atau data sensitif --}}
                                         </div>
                                     </div>
@@ -391,15 +424,14 @@
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-5">
-                                    @if($checkInAt)
-                                        <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                            {{ $checkInAt }} {{ $scheduleTimezone }}
+                                    @if($att)
+                                        <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">Hadir</span>
+                                        <span class="block text-[10px] text-slate-500 mt-0.5">
+                                            {{ $att->method === 'qr_scan' ? 'QR dipindai' : ($att->method === 'manual' ? 'Dicatat manual' : 'Check-in tercatat') }}
+                                            @if($checkInAt) · {{ $checkInAt }} {{ $scheduleTimezone }} @endif
                                         </span>
                                     @else
-                                        <span class="text-slate-300 font-medium">—</span>
+                                        <span class="text-slate-500 font-medium">Belum check-in —</span>
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-5">

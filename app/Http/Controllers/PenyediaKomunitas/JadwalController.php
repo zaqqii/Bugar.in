@@ -341,7 +341,10 @@ class JadwalController extends Controller
         }
 
         $participantsQuery = $schedule->participants()
-            ->with(['user', 'attendance'])
+            ->with([
+                'user' => fn ($query) => $query->select('id', 'name', 'avatar', 'username'),
+                'attendance',
+            ])
             ->orderBy('registered_at', 'desc');
 
         if ($filterStatus !== null) {
@@ -357,12 +360,26 @@ class JadwalController extends Controller
             ->pluck('cnt', 'status');
 
         $activeParticipantsCount = ($statusCounts->get('registered', 0) + $statusCounts->get('attended', 0));
+        $participantSummary = [
+            'total' => $statusCounts->sum(),
+            'registered' => (int) $statusCounts->get('registered', 0),
+            'attended' => (int) $statusCounts->get('attended', 0),
+            'no_show' => (int) $statusCounts->get('no_show', 0),
+            'cancelled' => (int) $statusCounts->get('cancelled', 0),
+        ];
         $capacityDisplay = [
             'filled' => $activeParticipantsCount,
             'is_full' => $schedule->capacity !== null && $activeParticipantsCount >= $schedule->capacity,
             'percentage' => $schedule->capacity ? (int) min(100, round(($activeParticipantsCount / $schedule->capacity) * 100)) : null,
             'remaining' => $schedule->capacity === null ? null : max(0, $schedule->capacity - $activeParticipantsCount),
         ];
+        $canUseQrCheckin = $community->isVerified() && (bool) $schedule->streak_enabled;
+        $qrCheckinAvailable = $canUseQrCheckin
+            && $schedule->date
+            && Carbon::parse($schedule->date, config('app.timezone', 'Asia/Jakarta'))->isToday()
+            && $schedule->is_active
+            && !$schedule->isCancelled()
+            && $schedule->status !== 'completed';
 
         // Riwayat kehadiran peserta di komunitas ini dihitung dengan SATU query groupBy
         $userIds = $participants->pluck('user_id')->filter()->unique()->values();
@@ -391,7 +408,10 @@ class JadwalController extends Controller
             'capacityDisplay'        => $capacityDisplay,
             'attendanceStats'        => $attendanceStats,
             'statusCounts'           => $statusCounts,
+            'participantSummary'     => $participantSummary,
             'filterStatus'           => $filterStatus,
+            'canUseQrCheckin'        => $canUseQrCheckin,
+            'qrCheckinAvailable'     => $qrCheckinAvailable,
             'scheduleTimezone'       => $this->timezoneLabel(config('app.timezone', 'Asia/Jakarta')),
         ]);
     }
