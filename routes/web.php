@@ -256,9 +256,16 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
     Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
 
-    // Laporan Anggota Komunitas (read-only bagi penyedia)
+   // Laporan Anggota Komunitas & Pelaporan Peserta oleh Penyedia
     Route::get('/laporan', [PenyediaReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/{id}', [PenyediaReportController::class, 'show'])->name('laporan.show');
+    Route::post('/laporan/peserta/{user}', [PenyediaReportController::class, 'storeParticipant'])
+        ->middleware('throttle:6,1')
+        ->name('laporan.peserta.store');
+
+    // Profil Peserta Read-Only untuk Penyedia
+    Route::get('/peserta/{user}/profil', [\App\Http\Controllers\PenyediaKomunitas\ParticipantProfileController::class, 'show'])
+        ->name('peserta.profil.show');
 
     Route::get('/akun', [PenyediaAkunController::class, 'index'])->name('akun.index');
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
