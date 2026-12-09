@@ -199,7 +199,8 @@ class DashboardController extends Controller
             $user = User::find(Auth::id());
         }
 
-        return DB::transaction(function () use ($event, $user) {
+        try {
+            return DB::transaction(function () use ($event, $user) {
             // 0. Kunci baris user terlebih dahulu untuk menserialkan join paralel oleh user yang sama
             /** @var User $lockedUser */
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->first();
@@ -280,9 +281,20 @@ class DashboardController extends Controller
                 }
             }
 
+            // 9b. Lepaskan slot peserta waiting_payment yang sudah melewati tenggat pembayaran atau SLA 24 jam
+            $paymentService = app(\App\Services\PaymentService::class);
+            $paymentService->expireOverdueForEvent($lockedEvent);
+
             // 10. Cek kuota / kapasitas: kegiatan penuh DITOLAK (tidak ada waiting_list di MVP)
             if ($lockedEvent->isFull()) {
-                return back()->with('error', 'Mohon maaf, kuota peserta untuk event ini sudah penuh.');
+                $hasWaitingPayment = $lockedEvent->participants()
+                    ->where('status', 'waiting_payment')
+                    ->exists();
+                $fullMessage = $hasWaitingPayment
+                    ? 'Semua slot saat ini sedang ditahan oleh peserta yang menunggu pembayaran. Silakan cek kembali nanti.'
+                    : 'Slot sudah terpenuhi.';
+
+                return back()->with('error', $fullMessage);
             }
 
             // 11. Tentukan status baru (hanya waiting_payment atau registered)
@@ -295,8 +307,9 @@ class DashboardController extends Controller
                     'registered_at' => now(),
                     'cancelled_at'  => null,
                 ]);
+                $participant = $existing;
             } else {
-                Participant::create([
+                $participant = Participant::create([
                     'user_id'              => $currentUser->id,
                     'participatable_type'  => Event::class,
                     'participatable_id'    => $lockedEvent->id,
@@ -309,12 +322,20 @@ class DashboardController extends Controller
             $lockedEvent->syncParticipantsCount();
 
             if ($newStatus === 'waiting_payment') {
+                $paymentService->forParticipant($participant);
+
                 $fee = 'Rp ' . number_format($lockedEvent->registration_fee, 0, ',', '.');
                 return back()->with('success', "Pendaftaran event berhasil! Silakan selesaikan pembayaran sebesar {$fee} kepada penyelenggara. Status: Menunggu Pembayaran.");
             } else {
                 return back()->with('success', 'Selamat! Pendaftaran event berhasil. Kamu telah terdaftar resmi sebagai peserta.');
             }
         });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $message = collect($e->errors())->flatten()->first()
+                ?: 'Pembayaran event belum dapat diproses.';
+
+            return back()->with('error', $message);
+        }
     }
 
     public function cancelParticipation(Request $request)

@@ -40,12 +40,48 @@ class PaymentController extends Controller
 
         $payment = $payments->expireIfDue($payment);
         $participant->refresh();
+        $event->refresh();
 
         $maxAttempts = (int) config('payment.max_proof_attempts', 3);
         $canUpload = $participant->status === 'waiting_payment'
             && in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true)
             && (int) $payment->proof_attempts < $maxAttempts
             && (!$payment->expires_at || now()->lt($payment->expires_at));
+
+        $reviewDeadlineAt = $payment->reviewDeadlineAt();
+        $reviewSlaExpired = $payment->status === Payment::STATUS_PROOF_UPLOADED && $payment->isReviewSlaExpired();
+        $eventFull = $event->isFull();
+        $canRejoin = $participant->status === 'cancelled'
+            && !$eventFull
+            && $event->status === 'published'
+            && $event->is_active
+            && !$event->isFinished();
+
+        $statusNotice = null;
+        if ($payment->status === Payment::STATUS_EXPIRED) {
+            $statusNotice = 'Waktu pembayaran habis, slot sudah dilepas.';
+            if ($eventFull) {
+                $statusNotice .= ' Slot sudah terpenuhi.';
+            } elseif ($canRejoin) {
+                $statusNotice .= ' Slot masih tersedia, Anda dapat mendaftar kembali.';
+            }
+        } elseif ($payment->status === Payment::STATUS_PROOF_UPLOADED && $participant->status === 'cancelled') {
+            $statusNotice = 'Penahanan slot berakhir karena batas waktu pemeriksaan bukti (24 jam) telah lewat.';
+            if ($eventFull) {
+                $statusNotice .= ' Slot sudah terpenuhi.';
+            } elseif ($canRejoin) {
+                $statusNotice .= ' Slot masih tersedia, Anda dapat mendaftar kembali.';
+            }
+        } elseif ($payment->status === Payment::STATUS_PROOF_UPLOADED && $participant->status === 'waiting_payment') {
+            $statusNotice = 'Bukti sudah diterima dan sedang menunggu pemeriksaan penerima. Anda tidak perlu mengunggah ulang selama pemeriksaan berlangsung.';
+        } elseif ($payment->status === Payment::STATUS_REJECTED && $participant->status === 'cancelled') {
+            $statusNotice = 'Bukti pembayaran ditolak dan slot pendaftaran telah dilepas.';
+            if ($eventFull) {
+                $statusNotice .= ' Slot sudah terpenuhi.';
+            } elseif ($canRejoin) {
+                $statusNotice .= ' Slot masih tersedia, Anda dapat mendaftar kembali.';
+            }
+        }
 
         $qrisUrl = null;
         if ($payment->destination_qris) {
@@ -60,7 +96,12 @@ class PaymentController extends Controller
             'payment',
             'maxAttempts',
             'canUpload',
-            'qrisUrl'
+            'qrisUrl',
+            'reviewDeadlineAt',
+            'reviewSlaExpired',
+            'eventFull',
+            'canRejoin',
+            'statusNotice'
         ));
     }
 
@@ -72,6 +113,13 @@ class PaymentController extends Controller
 
         $event = $participant->participatable;
         abort_unless($event instanceof Event && (float) $event->registration_fee > 0, 404);
+
+        if ($participant->status === 'cancelled') {
+            return redirect()
+                ->route('user.payments.show', $participant)
+                ->withErrors(['payment' => 'Waktu pembayaran habis, slot sudah dilepas.']);
+        }
+
         abort_unless($participant->status === 'waiting_payment', 403);
 
         $validated = $request->validate([
