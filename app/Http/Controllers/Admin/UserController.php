@@ -25,6 +25,7 @@ class UserController extends Controller
             'community_owners' => User::where('role', 'community_owner')->count(),
             'new_this_month' => User::where('created_at', '>=', now()->startOfMonth())->count(),
             'active_users' => User::where('is_active', true)->count(),
+            'suspended_users' => User::where('is_active', false)->count(),
             'users_in_communities' => User::where('role', 'user')->whereHas('joinedCommunities')->count(),
             'total_points_distributed' => User::sum('total_points'),
         ];
@@ -158,6 +159,55 @@ class UserController extends Controller
             'roleDistribution',
             'communitiesList'
         ));
+    }
+
+    /**
+     * Tampilkan halaman detail terpisah untuk satu akun pengguna.
+     */
+    public function show(User $user)
+    {
+        $user->load([
+            'joinedCommunities' => function ($q) {
+                $q->select(
+                    'communities.id',
+                    'communities.name',
+                    'communities.slug',
+                    'communities.sport_category',
+                    'communities.city',
+                    'communities.is_active'
+                );
+            },
+            'ownedCommunities' => function ($q) {
+                $q->select(
+                    'communities.id',
+                    'communities.owner_id',
+                    'communities.name',
+                    'communities.slug',
+                    'communities.sport_category',
+                    'communities.city',
+                    'communities.verification_status',
+                    'communities.is_active',
+                    'communities.members_count',
+                    'communities.followers_count',
+                    'communities.suspended_reason',
+                    'communities.suspended_at'
+                );
+            },
+            'participants' => function ($q) {
+                $q->with('participatable')
+                    ->latest('registered_at')
+                    ->limit(5);
+            },
+        ])->loadCount([
+            'joinedCommunities',
+            'ownedCommunities',
+            'participants',
+            'pointsHistories',
+        ]);
+
+        $canManageSuspension = ! $user->isAdmin() && $user->id !== Auth::id();
+
+        return view('admin.users.show', compact('user', 'canManageSuspension'));
     }
 
     /**
