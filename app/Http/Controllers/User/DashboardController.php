@@ -474,6 +474,14 @@ class DashboardController extends Controller
             ], 400);
         }
 
+        $schedule->loadMissing('community');
+        if (data_get($schedule, 'community.verification_status') !== 'verified') {
+            return response()->json([
+                'error' => 'community_not_verified',
+                'message' => 'QR streak tidak tersedia untuk jadwal ini'
+            ], 403);
+        }
+
         if ($schedule->isCancelled() || !$schedule->is_active) {
             return response()->json([
                 'error' => 'session_cancelled',
@@ -519,7 +527,14 @@ class DashboardController extends Controller
             ], 400);
         }
 
-        $tokenData = $tokenService->issue($participant);
+        try {
+            $tokenData = $tokenService->issue($participant);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'error' => 'streak_qr_unavailable',
+                'message' => $e->getMessage(),
+            ], 403);
+        }
 
         return response()->json($tokenData);
     }
@@ -849,7 +864,7 @@ class DashboardController extends Controller
         // Ambil daftar kota unik dari database komunitas asli
         $cities = $communities->pluck('city')->filter()->unique()->values();
 
-        $todayJoinedSchedule = null;
+       $todayJoinedSchedule = null;
         if (!empty($joinedScheduleIds)) {
             $todayJoinedSchedule = Schedule::whereIn('id', $joinedScheduleIds)
                 ->whereDate('date', $todayStr)
@@ -861,12 +876,19 @@ class DashboardController extends Controller
                 ->first();
         }
 
+        $canShowStreakQr = (bool) (
+            $todayJoinedSchedule
+            && $todayJoinedSchedule->streak_enabled
+            && data_get($todayJoinedSchedule, 'community.verification_status') === 'verified'
+        );
+
         return view('user.dashboard', compact(
             'user',
             'communities',
             'events',
             'schedules',
             'todayJoinedSchedule',
+            'canShowStreakQr',
             'agendaItems',
             'leaderboard',
             'verifiedActivities',

@@ -13,8 +13,25 @@ class CheckinTokenService
      *
      * @return array{token: string, expires_in: int, rotate_in: int}
      */
-    public function issue(Participant $participant): array
+        public function issue(Participant $participant): array
     {
+        $participant->loadMissing('participatable');
+        $schedule = $participant->participatable;
+
+        $isSchedule = $schedule instanceof \App\Models\Schedule;
+        $isStreakEnabled = $isSchedule && (bool) $schedule->streak_enabled;
+
+        if ($isSchedule) {
+            $schedule->loadMissing('community');
+        }
+
+        $isCommunityVerified = $isSchedule
+            && data_get($schedule, 'community.verification_status') === 'verified';
+
+        if (!$isStreakEnabled || !$isCommunityVerified) {
+            throw new \DomainException('QR streak tidak tersedia untuk jadwal ini');
+        }
+
         $token = bin2hex(random_bytes(20));
         $cacheKey = $this->cacheKey($token);
         $ttlSeconds = (int) config('schedules.checkin_token_ttl_seconds', 180);

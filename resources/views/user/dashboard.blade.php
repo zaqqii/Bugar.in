@@ -3325,7 +3325,7 @@
                         </div>
                         <p class="mt-1 text-xs text-slate-500">{{ $streakStats['active_days_this_week'] }} dari 5 hari target berdasarkan kehadiran komunitas</p>
                     </div>
-                    @if($todayJoinedSchedule && $todayJoinedSchedule->streak_enabled)
+                   @if($canShowStreakQr)
                         @php $tjsId = $todayJoinedSchedule->id; $tjsTitle = $todayJoinedSchedule->title; @endphp
                         <button type="button"
                             @click="qrOpenModal({{ $tjsId }}, '{{ addslashes($tjsTitle) }}')"
@@ -3338,6 +3338,8 @@
                         </button>
                     @elseif($todayJoinedSchedule && !$todayJoinedSchedule->streak_enabled)
                         <p class="text-xs sm:text-sm text-slate-500 font-semibold py-1">Sesi hari ini tidak mengaktifkan fitur streak (presensi QR tidak diperlukan).</p>
+                    @elseif($todayJoinedSchedule)
+                        <p class="text-xs sm:text-sm text-slate-500 font-medium py-1">QR streak tidak tersedia untuk jadwal ini.</p>
                     @else
                         <p class="text-xs sm:text-sm text-slate-500 font-medium py-1">Tidak ada sesi terdaftar hari ini. Daftarkan diri ke jadwal untuk mendapatkan QR check-in.</p>
                     @endif
