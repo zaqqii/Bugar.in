@@ -47,7 +47,9 @@
             <div class="mt-6 rounded-2xl bg-blue-50 p-4 sm:p-5">
                 <p class="text-sm font-medium text-slate-600">Jumlah yang perlu ditransfer</p>
                 <p class="mt-1 text-3xl font-extrabold tracking-tight text-blue-700">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</p>
-                @if($payment->expires_at)
+                @if($payment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED && $reviewDeadlineAt)
+                    <p class="mt-2 text-xs text-slate-600">Batas pemeriksaan bukti (SLA 24 jam): <strong>{{ $reviewDeadlineAt->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y, H:i') }} WIB</strong></p>
+                @elseif($payment->expires_at)
                     <p class="mt-2 text-xs text-slate-600">Batas pembayaran: <strong>{{ $payment->expires_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y, H:i') }} WIB</strong></p>
                 @else
                     <p class="mt-2 text-xs text-slate-600">Ikuti batas pembayaran yang ditampilkan pada event.</p>
@@ -130,10 +132,12 @@
                     <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">Kirim bukti untuk diperiksa</button>
                 </form>
             </section>
+        @elseif($statusNotice)
+            <div class="rounded-2xl border {{ $payment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED && !$reviewSlaExpired ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-slate-100 text-slate-700' }} p-4 text-sm leading-relaxed">{{ $statusNotice }}</div>
         @elseif($payment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
             <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm leading-relaxed text-blue-800">Bukti sudah diterima dan sedang menunggu pemeriksaan penerima. Anda tidak perlu mengunggah ulang selama pemeriksaan berlangsung.</div>
         @elseif($payment->status === \App\Models\Payment::STATUS_EXPIRED)
-            <div class="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-relaxed text-slate-700">Batas waktu pembayaran telah berakhir. Pendaftaran event ini tidak lagi aktif.</div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-relaxed text-slate-700">Waktu pembayaran habis, slot sudah dilepas.</div>
         @endif
 
         <p class="px-1 text-xs leading-relaxed text-slate-500">Pembatalan pendaftaran tidak otomatis mengembalikan dana. Jika Anda sudah transfer, hubungi penyelenggara untuk tindak lanjut.</p>

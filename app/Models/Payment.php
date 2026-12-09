@@ -47,4 +47,20 @@ class Payment extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    public function reviewDeadlineAt(): ?\Carbon\Carbon
+    {
+        if (!$this->proof_uploaded_at) {
+            return null;
+        }
+
+        return $this->proof_uploaded_at->copy()->addHours((int) config('payment.review_sla_hours', 24));
+    }
+
+    public function isReviewSlaExpired(): bool
+    {
+        $deadline = $this->reviewDeadlineAt();
+
+        return $deadline !== null && now()->greaterThanOrEqualTo($deadline);
+    }
 }

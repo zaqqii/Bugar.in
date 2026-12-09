@@ -26,6 +26,11 @@ class PaymentService
         }
 
         return DB::transaction(function () use ($snapshot): ?Payment {
+            User::query()
+                ->whereKey($snapshot->user_id)
+                ->lockForUpdate()
+                ->first();
+
             $event = Event::withTrashed()
                 ->whereKey($snapshot->participatable_id)
                 ->lockForUpdate()
@@ -68,13 +73,13 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
 
-            if ($existing) {
+            if ($existing && $this->belongsToCurrentRegistration($existing, $lockedParticipant)) {
                 if ($existing->status === Payment::STATUS_EXPIRED) {
-                    if ($this->belongsToCurrentRegistration($existing, $lockedParticipant)) {
-                        $this->cancelWaitingParticipant($lockedParticipant, $event);
-                        return $existing;
-                    }
-                } elseif (
+                    $this->cancelWaitingParticipant($lockedParticipant, $event);
+                    return $existing;
+                }
+
+                if (
                     $existing->status === Payment::STATUS_REJECTED
                     && (int) $existing->proof_attempts >= (int) config('payment.max_proof_attempts', 3)
                     && !$this->isPastDeadline($existing)
@@ -320,7 +325,7 @@ class PaymentService
 
         if ($expired) {
             throw ValidationException::withMessages([
-                'payment' => 'Batas waktu pembayaran sudah berakhir. Pendaftaran telah dibatalkan.',
+                'payment' => 'Waktu pembayaran habis, slot sudah dilepas.',
             ]);
         }
 
@@ -354,13 +359,30 @@ class PaymentService
                     ]);
                 }
 
-                if ($participant->status !== 'waiting_payment') {
+                if (!in_array($participant->status, ['waiting_payment', 'cancelled'], true)) {
                     throw ValidationException::withMessages([
                         'payment' => 'Pendaftaran ini sudah tidak menunggu pembayaran.',
                     ]);
                 }
 
+                if ($participant->status === 'waiting_payment' && $lockedPayment->isReviewSlaExpired()) {
+                    $this->cancelWaitingParticipant($participant, $event);
+                }
+
+                if ($participant->status === 'cancelled') {
+                    if ($event->isFull()) {
+                        throw ValidationException::withMessages([
+                            'payment' => 'Kuota penuh.',
+                        ]);
+                    }
+                } elseif ($event->capacity !== null && $event->seatsTaken() > $event->capacity) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'Kuota penuh.',
+                    ]);
+                }
+
                 $participant->status = 'registered';
+                $participant->cancelled_at = null;
                 $participant->save();
                 $event->syncParticipantsCount();
 
@@ -445,7 +467,7 @@ class PaymentService
                     ]);
                 }
 
-                if ($participant->status !== 'waiting_payment') {
+                if (!in_array($participant->status, ['waiting_payment', 'cancelled'], true)) {
                     throw ValidationException::withMessages([
                         'payment' => 'Pendaftaran ini sudah tidak menunggu pembayaran.',
                     ]);
@@ -457,6 +479,8 @@ class PaymentService
                 $lockedPayment->reviewed_at = now();
                 $lockedPayment->rejection_reason = $reason;
                 $lockedPayment->save();
+
+                $this->cancelWaitingParticipant($participant, $event);
 
                 AuditLogger::record('payment.rejected', $lockedPayment, ['status' => $oldStatus], [
                     'status' => $lockedPayment->status,
@@ -529,6 +553,33 @@ class PaymentService
         });
     }
 
+    /**
+     * Evaluasi dan lepaskan slot seluruh pembayaran event yang melewati tenggat awal atau SLA 24 jam.
+     * Harus dipanggil di dalam transaksi dengan baris event yang sudah terkunci.
+     */
+    public function expireOverdueForEvent(Event $lockedEvent): void
+    {
+        $participants = Participant::query()
+            ->where('participatable_type', Event::class)
+            ->where('participatable_id', $lockedEvent->getKey())
+            ->where('status', 'waiting_payment')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($participants as $participant) {
+            $payment = Payment::query()
+                ->where('participant_id', $participant->getKey())
+                ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($payment) {
+                $this->expireLockedIfDue($payment, $participant, $lockedEvent);
+            }
+        }
+    }
+
     public function canViewProof(Payment $payment, User $viewer): bool
     {
         if ((int) $payment->payer_id === (int) $viewer->getKey() || $viewer->isAdmin()) {
@@ -593,17 +644,29 @@ class PaymentService
             return;
         }
 
-        if (
-            $payment->purpose !== Payment::PURPOSE_EVENT_REGISTRATION
-            || !in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true)
-            || !$this->isPastDeadline($payment)
-        ) {
+        if ($payment->purpose !== Payment::PURPOSE_EVENT_REGISTRATION) {
             return;
         }
 
-        $payment->status = Payment::STATUS_EXPIRED;
-        $payment->save();
-        if ($this->belongsToCurrentRegistration($payment, $participant)) {
+        if (
+            in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true)
+            && $this->isPastDeadline($payment)
+        ) {
+            $payment->status = Payment::STATUS_EXPIRED;
+            $payment->save();
+
+            if ($this->belongsToCurrentRegistration($payment, $participant)) {
+                $this->cancelWaitingParticipant($participant, $event);
+            }
+
+            return;
+        }
+
+        if (
+            $payment->status === Payment::STATUS_PROOF_UPLOADED
+            && $payment->isReviewSlaExpired()
+            && $this->belongsToCurrentRegistration($payment, $participant)
+        ) {
             $this->cancelWaitingParticipant($participant, $event);
         }
     }
@@ -649,8 +712,18 @@ class PaymentService
             ]);
         }
 
+        User::query()
+            ->whereKey($participantSnapshot->user_id)
+            ->lockForUpdate()
+            ->first();
+
         $event = Event::withTrashed()
             ->whereKey($participantSnapshot->participatable_id)
+            ->lockForUpdate()
+            ->first();
+
+        $participant = Participant::query()
+            ->whereKey($snapshot->participant_id)
             ->lockForUpdate()
             ->first();
 
@@ -658,11 +731,6 @@ class PaymentService
             ->whereKey($snapshot->getKey())
             ->lockForUpdate()
             ->firstOrFail();
-
-        $participant = Participant::query()
-            ->whereKey($snapshot->participant_id)
-            ->lockForUpdate()
-            ->first();
 
         if (
             !$event
