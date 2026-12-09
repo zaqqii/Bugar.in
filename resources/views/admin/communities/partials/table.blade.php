@@ -37,7 +37,7 @@
                     </td>
                     <td class="py-4 px-5 text-xs text-slate-300">
                         <div>Anggota: <span class="font-bold text-white">{{ $comm->members_count ?? 0 }}</span></div>
-                        <div>Pengikut: <span class="font-bold text-white">1</span></div>
+                        <div>Pengikut: <span class="font-bold text-white">{{ $comm->followers_count ?? 0 }}</span></div>
                     </td>
                     <td class="py-4 px-5">
                         @if($comm->verification_status === 'verified')
@@ -50,18 +50,60 @@
                             <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-semibold">Rejected</span>
                         @endif
                     </td>
-                    <td class="py-4 px-5">
+                    <td class="py-4 px-5 align-top">
                         @if($comm->is_active)
-                            <span class="px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-semibold">Aktif</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span>Aktif</span>
+                            </span>
                         @else
-                            <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-semibold">Nonaktif</span>
+                            <div class="space-y-1 max-w-[230px]">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                    <span>Ditangguhkan</span>
+                                </span>
+                                @if($comm->suspended_reason)
+                                    <div class="text-[11px] text-rose-200/90 leading-snug break-words line-clamp-2" title="{{ $comm->suspended_reason }}">
+                                        {{ $comm->suspended_reason }}
+                                    </div>
+                                @endif
+                                @if($comm->suspended_at)
+                                    <div class="text-[10px] font-mono text-slate-400">
+                                        {{ $comm->suspended_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') }} WIB
+                                    </div>
+                                @endif
+                            </div>
                         @endif
                     </td>
                     <td class="py-4 px-5 text-right">
-                        <a href="{{ route('admin.communities.show', $comm->id) }}"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
-                            Kelola Detail &rarr;
-                        </a>
+                        <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            <a href="{{ route('admin.communities.show', $comm->id) }}"
+                               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+                                Detail &rarr;
+                            </a>
+
+                            @if($comm->is_active)
+                                <button type="button"
+                                        data-open-suspend-community
+                                        data-suspend-url="{{ route('admin.communities.suspend', $comm) }}"
+                                        data-community-name="{{ $comm->name }}"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition cursor-pointer">
+                                    Tangguhkan
+                                </button>
+                            @else
+                                <form method="POST"
+                                      action="{{ route('admin.communities.activate', $comm) }}"
+                                      class="inline"
+                                      onsubmit="return confirm('Aktifkan kembali komunitas {{ addslashes($comm->name) }}?');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                            class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition cursor-pointer">
+                                        Aktifkan
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @empty
