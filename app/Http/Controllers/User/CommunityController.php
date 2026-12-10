@@ -22,7 +22,6 @@ class CommunityController extends Controller
                 $q->where('id', $id)
                   ->orWhere('slug', $id);
             })
-            ->where('is_active', true)
             ->with(['owner', 'schedules' => function ($q) {
                 $today = Carbon::now(config('app.timezone', 'Asia/Jakarta'))->toDateString();
                 $q->where('is_active', true)
@@ -40,13 +39,26 @@ class CommunityController extends Controller
             ->withCount([
                 'members',
                 'followers',
-                'events' => function ($q) {
+                'events as events_created_count',
+                'events as events_executed_count' => function ($q) {
+                    $q->whereHas('participants', fn($p) => $p->where('status', 'attended'));
+                },
+                'schedules as schedules_created_count',
+                'schedules as schedules_executed_count' => function ($q) {
+                    $q->whereHas('participants', fn($p) => $p->where('status', 'attended'));
+                },
+                'events as upcoming_events_count' => function ($q) {
                     $q->where('is_active', true)
                       ->active()
                       ->notFinished();
-                }
+                },
             ])
             ->firstOrFail();
+
+        $isInactive = ! (bool) $community->is_active;
+        $isBlocked = auth()->check()
+            ? (auth()->user()->isJoinBlocked() || $community->isUserBlockedOrBanned(auth()->user()))
+            : false;
 
         $isMember = auth()->check()
             ? $community->members()->where('user_id', auth()->id())->where('status', 'active')->exists()
@@ -80,7 +92,15 @@ class CommunityController extends Controller
                 ->all()
             : [];
 
-        return view('user.community-detail', compact('community', 'isMember', 'isFollower', 'similarCommunities', 'joinedScheduleIds'));
+        return view('user.community-detail', compact(
+            'community',
+            'isMember',
+            'isFollower',
+            'isInactive',
+            'isBlocked',
+            'similarCommunities',
+            'joinedScheduleIds'
+        ));
     }
 
     public function join($id)
