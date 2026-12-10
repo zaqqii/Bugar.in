@@ -5,10 +5,12 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\Event;
-use App\Models\Participant;
 use App\Models\Schedule;
+use App\Services\ProviderStatsService;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
@@ -29,7 +31,7 @@ class DashboardController extends Controller
         'completed' => 'Selesai',
     ];
 
-    public function index()
+    public function index(ProviderStatsService $providerStatsService)
     {
         $user = Auth::user();
 
@@ -44,6 +46,7 @@ class DashboardController extends Controller
             return view('penyedia-komunitas.dashboard', [
                 'community' => null,
                 'stats' => null,
+                'providerStats' => null,
                 'upcomingItems' => collect(),
                 'pendingMembers' => collect(),
             ]);
@@ -96,30 +99,29 @@ class DashboardController extends Controller
         $totalUpcomingActivities = (clone $upcomingEventsQuery)->count()
             + (clone $upcomingSchedulesQuery)->count();
 
-        $attendedParticipantsTotal = Participant::query()
-            ->where('status', 'attended')
-            ->where(function ($query) use ($community) {
-                $query->whereHasMorph(
-                    'participatable',
-                    [Event::class],
-                    fn($eventQuery) => $eventQuery->where('community_id', $community->id)
-                )->orWhereHasMorph(
-                    'participatable',
-                    [Schedule::class],
-                    fn($scheduleQuery) => $scheduleQuery->where('community_id', $community->id)
-                );
-            })
-            ->count();
+        $providerStats = $providerStatsService->getCommunityStats(
+            $community,
+            ProviderStatsService::PERIOD_ALL,
+            null,
+            null,
+            $user
+        );
 
         $followersCount = $community->followers()->count();
 
         $stats = [
             'active_members' => $community->active_members_count ?? 0,
             'followers' => $followersCount,
-            'attended_participants' => $attendedParticipantsTotal,
+            'attended_participants' => $providerStats['summary']['attended_count'],
+            'registrants_count' => $providerStats['summary']['registrants_count'],
+            'events_count' => $providerStats['summary']['events_count'],
+            'reports_count' => $providerStats['summary']['reports_count'],
+            'approved_payments_count' => $providerStats['summary']['approved_payments_count'],
+            'gross_revenue' => $providerStats['summary']['gross_revenue'],
+            'platform_share' => $providerStats['summary']['platform_share'],
+            'provider_share' => $providerStats['summary']['provider_share'],
+            'revenue_note' => $providerStats['summary']['revenue_note'],
             'upcoming_activities' => $totalUpcomingActivities,
-            'average_rating' => $community->average_rating,
-            'ratings_count' => $community->ratings_count,
         ];
 
         $upcomingEvents = (clone $upcomingEventsQuery)
@@ -151,8 +153,80 @@ class DashboardController extends Controller
         return view('penyedia-komunitas.dashboard', compact(
             'community',
             'stats',
+            'providerStats',
             'upcomingItems',
             'pendingMembers'
+        ));
+    }
+
+    public function statistik(Request $request, ProviderStatsService $providerStatsService)
+    {
+        $user = Auth::user();
+        $community = Community::where('owner_id', $user->id)->first();
+        $periodOptions = ProviderStatsService::availablePeriods();
+        $eventStatusLabels = self::EVENT_STATUS_LABELS;
+
+        $selectedPeriod = trim((string) $request->query('period', ProviderStatsService::PERIOD_ALL));
+        if ($selectedPeriod === '') {
+            $selectedPeriod = ProviderStatsService::PERIOD_ALL;
+        }
+
+        $startDate = $request->filled('start_date') ? trim((string) $request->query('start_date')) : null;
+        $endDate = $request->filled('end_date') ? trim((string) $request->query('end_date')) : null;
+
+        if (!$community) {
+            return view('penyedia-komunitas.statistik.index', [
+                'community' => null,
+                'stats' => null,
+                'periodOptions' => $periodOptions,
+                'selectedPeriod' => $selectedPeriod,
+                'startDate' => $startDate,
+                'endDate' => $endDate,
+                'filterError' => null,
+                'hasAnyData' => false,
+                'eventStatusLabels' => $eventStatusLabels,
+            ]);
+        }
+
+        $filterError = null;
+        try {
+            $stats = $providerStatsService->getCommunityStats(
+                $community,
+                $selectedPeriod,
+                $startDate,
+                $endDate,
+                $user
+            );
+            $selectedPeriod = $stats['period']['key'];
+        } catch (InvalidArgumentException $e) {
+            $filterError = $e->getMessage();
+            $stats = $providerStatsService->getCommunityStats(
+                $community,
+                ProviderStatsService::PERIOD_ALL,
+                null,
+                null,
+                $user
+            );
+            $selectedPeriod = ProviderStatsService::PERIOD_ALL;
+        }
+
+        $hasAnyData = ($stats['summary']['events_count'] > 0)
+            || ($stats['summary']['registrants_count'] > 0)
+            || ($stats['summary']['reports_count'] > 0)
+            || ($stats['summary']['approved_payments_count'] > 0)
+            || ($stats['cancelled_events']['approved_payments_count'] > 0)
+            || ! empty($stats['events']);
+
+        return view('penyedia-komunitas.statistik.index', compact(
+            'community',
+            'stats',
+            'periodOptions',
+            'selectedPeriod',
+            'startDate',
+            'endDate',
+            'filterError',
+            'hasAnyData',
+            'eventStatusLabels'
         ));
     }
 
