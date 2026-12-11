@@ -448,6 +448,8 @@
                                 </td>
                                 <td class="py-3.5 px-5 text-right">
                                     <div class="flex items-center justify-end gap-1.5">
+                                        <x-penyedia-komunitas.participant-actions :participant="$participant" />
+
                                         {{-- Tombol Keluarkan Peserta --}}
                                         @if($participant->status === 'registered')
                                             <form method="POST" action="{{ route('penyedia-komunitas.jadwal.participants.remove', [$schedule, $participant]) }}" onsubmit="return confirm('Keluarkan peserta {{ addslashes($participant->user->name ?? 'ini') }} dari jadwal?')">
@@ -485,6 +487,8 @@
             @endif
         @endif
     </div>
+
+    <x-penyedia-komunitas.participant-report-profile-modals />
 
     {{-- Modal Konfirmasi Blokir --}}
     <div x-show="blockModalOpen"
