@@ -263,8 +263,22 @@
                 {{-- Right: Action Buttons Group (Gabung, Ikuti, Kontak/Sosmed) --}}
                 <div class="flex flex-wrap items-center gap-2.5">
                     
-                    {{-- 1. Tombol Gabung Komunitas (Cek Status is_public) --}}
-                    @if($isMemberUser)
+                    {{-- 1. Tombol Gabung Komunitas (Cek Status aktif, blokir, member, is_public) --}}
+                    @if($isInactiveCommunity)
+                        <button type="button"
+                                disabled
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
+                                title="Komunitas sedang nonaktif">
+                            <span>Komunitas Nonaktif</span>
+                        </button>
+                    @elseif($isBlockedUser)
+                        <button type="button"
+                                disabled
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
+                                title="Akses bergabung dibatasi">
+                            <span>Bergabung Dibatasi</span>
+                        </button>
+                    @elseif($isMemberUser)
                         <button type="button"
                                 disabled
                                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
@@ -272,20 +286,6 @@
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                             </svg>
                             <span>Anggota Aktif</span>
-                        </button>
-                    @elseif($isInactive ?? false)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
-                                title="Komunitas sedang nonaktif">
-                            <span>Komunitas Nonaktif</span>
-                        </button>
-                    @elseif($isBlocked ?? (auth()->check() && (auth()->user()->isJoinBlocked() || $community->isUserBlockedOrBanned(auth()->user()))))
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
-                                title="Akses bergabung dibatasi">
-                            <span>Bergabung Dibatasi</span>
                         </button>
                     @elseif($isPublic)
                         <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">

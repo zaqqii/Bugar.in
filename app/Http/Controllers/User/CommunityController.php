@@ -35,9 +35,13 @@ class CommunityController extends Controller
                   ->active()
                   ->notFinished()
                   ->orderBy('event_date', 'asc');
-            }, 'members.user'])
+            }, 'members' => function ($q) {
+                $q->where('status', 'active')->with('user');
+            }])
             ->withCount([
-                'members',
+                'members' => function ($q) {
+                    $q->where('status', 'active');
+                },
                 'followers',
                 'events as events_created_count',
                 'events as events_executed_count' => function ($q) {

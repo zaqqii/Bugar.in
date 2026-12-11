@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Community;
 use App\Models\CommunityBlock;
+use App\Models\CommunityMember;
 use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Schedule;
@@ -124,10 +125,33 @@ class CommunityDetailTest extends TestCase
             'registered_at' => now(),
         ]);
 
+        // Add 1 active, 1 left, and 1 banned member (only active should count)
+        CommunityMember::create([
+            'user_id' => $attendee->id,
+            'community_id' => $community->id,
+            'status' => 'active',
+            'joined_at' => now()->subDays(5),
+        ]);
+        CommunityMember::create([
+            'user_id' => $registrant->id,
+            'community_id' => $community->id,
+            'status' => 'left',
+            'joined_at' => now()->subDays(4),
+            'left_at' => now()->subDay(),
+        ]);
+        CommunityMember::create([
+            'user_id' => User::factory()->create(['role' => 'user'])->id,
+            'community_id' => $community->id,
+            'status' => 'banned',
+            'joined_at' => now()->subDays(4),
+        ]);
+
         $response = $this->actingAs($viewer)->get(route('user.communities.show', $community->id));
 
         $response->assertOk();
         $loaded = $response->viewData('community');
+        $this->assertSame(1, (int) $loaded->members_count);
+        $this->assertCount(1, $loaded->members);
         $this->assertSame(2, (int) $loaded->events_created_count);
         $this->assertSame(1, (int) $loaded->events_executed_count);
         $this->assertSame(3, (int) $loaded->schedules_created_count);
