@@ -668,61 +668,154 @@ class DashboardController extends Controller
             ->orderBy('start_time', 'asc')
             ->get();
 
-        // Agenda kalender menggabungkan event bertanggal dan latihan bertanggal.
-        $agendaItems = $events->map(fn(Event $event) => [
-            'id' => 'event-' . $event->id,
-            'raw_id' => $event->id,
-            'kind' => 'event',
-            'type' => $event->type,
-            'title' => $event->title,
-            'description' => $event->description,
-            'community' => $event->community?->name ?? 'Komunitas',
-            'sport' => $event->community?->sport_category ?? 'olahraga',
-            'location' => $event->location,
-            'maps_url' => $event->maps_url,
-            'date' => $event->event_date ? Carbon::parse($event->event_date)->format('Y-m-d') : null,
-            'date_formatted' => $event->event_date ? Carbon::parse($event->event_date)->locale('id')->isoFormat('dddd, D MMMM Y') : null,
-            'day' => null,
-            'start' => $event->start_time ? substr($event->start_time, 0, 5) : null,
-            'end' => $event->end_time ? substr($event->end_time, 0, 5) : null,
-            'capacity' => $event->capacity,
-            'filled' => (int) ($event->participants_count ?? $event->activeParticipantsCount()),
-            'remaining' => $event->capacity !== null ? max(0, (int) $event->capacity - (int) ($event->participants_count ?? $event->activeParticipantsCount())) : null,
-            'status' => $event->status,
-            'is_finished' => $event->isFinished(),
-            'streak_enabled' => false,
-        ]);
+        // Partisipasi aktif user (jadwal & event) untuk tombol status & pembayaran
+        $userParticipants = ($user instanceof User)
+            ? Participant::where('user_id', $user->id)
+                ->whereIn('status', ['waiting_list', 'waiting_payment', 'registered', 'attended'])
+                ->with(['participatable.community', 'payments' => fn($q) => $q->latest()])
+                ->get()
+                ->keyBy(fn($p) => $p->participatable_type . '-' . $p->participatable_id)
+            : collect();
 
-        $agendaItems = $agendaItems->concat($schedules->map(fn(Schedule $schedule) => [
-            'id' => 'schedule-' . $schedule->id,
-            'raw_id' => $schedule->id,
-            'kind' => 'schedule',
-            'type' => 'latihan_rutin',
-            'title' => $schedule->title,
-            'level' => $schedule->level,
-            'level_label' => $schedule->levelLabel(),
-            'level_badge_class' => $schedule->levelBadgeClass(),
-            'description' => $schedule->description,
-            'community' => $schedule->community?->name ?? 'Komunitas',
-            'sport' => $schedule->community?->sport_category ?? 'olahraga',
-            'location' => $schedule->location,
-            'maps_url' => $schedule->maps_url,
-            'date' => $schedule->date ? $schedule->date->format('Y-m-d') : null,
-            'date_formatted' => $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : $schedule->dayLabel(),
-            'day' => null,
-            'start' => substr($schedule->start_time, 0, 5),
-            'end' => substr($schedule->end_time, 0, 5),
-            'capacity' => $schedule->capacity,
-            'filled' => $schedule->activeParticipantsCount(),
-            'remaining' => $schedule->remainingSlots(),
-            'status' => $schedule->status,
-            'is_finished' => $schedule->isFinished(),
-            'is_cancelled' => $schedule->isCancelled(),
-            'series_id' => $schedule->series_id,
-            'is_recurring' => !empty($schedule->series_id),
-            'streak_enabled' => (bool) $schedule->streak_enabled,
-            'is_today' => $schedule->date ? $schedule->date->isToday() : false,
-        ]))->values();
+        $participantStatusLabels = [
+            'registered' => 'Sudah Ikut',
+            'attended' => 'Hadir',
+            'waiting_list' => 'Waiting List',
+            'waiting_payment' => 'Menunggu Pembayaran',
+        ];
+
+        $paymentStatusLabels = [
+            'awaiting_proof' => 'Menunggu Pembayaran',
+            'proof_uploaded' => 'Menunggu Verifikasi',
+            'approved' => 'Lunas',
+            'rejected' => 'Pembayaran Ditolak',
+            'expired' => 'Kedaluwarsa',
+        ];
+
+        $timezoneLabels = [
+            'Asia/Jakarta' => 'WIB',
+            'Asia/Makassar' => 'WITA',
+            'Asia/Jayapura' => 'WIT',
+        ];
+
+        // Agenda kalender menggabungkan event bertanggal dan latihan bertanggal.
+        $agendaItems = $events->map(function (Event $event) use ($userParticipants, $participantStatusLabels, $paymentStatusLabels, $timezoneLabels) {
+            $participant = $userParticipants->get(Event::class . '-' . $event->id);
+            $latestPayment = $participant?->payments?->first();
+            $fee = (int) ($event->registration_fee ?? 0);
+            $isPaid = $fee > 0;
+            $filled = (int) ($event->participants_count ?? $event->activeParticipantsCount());
+            $remaining = $event->capacity !== null ? max(0, (int) $event->capacity - $filled) : null;
+            $tz = method_exists($event, 'timezoneName') ? $event->timezoneName() : config('app.timezone', 'Asia/Jakarta');
+
+            $paymentStatus = $latestPayment?->status;
+            $paymentStatusLabel = null;
+            if ($isPaid && $participant) {
+                if ($paymentStatus && isset($paymentStatusLabels[$paymentStatus])) {
+                    $paymentStatusLabel = $paymentStatusLabels[$paymentStatus];
+                } elseif ($participant->status === 'waiting_payment') {
+                    $paymentStatusLabel = 'Menunggu Pembayaran';
+                } elseif (in_array($participant->status, ['registered', 'attended'], true)) {
+                    $paymentStatusLabel = 'Lunas';
+                }
+            }
+
+            return [
+                'id' => 'event-' . $event->id,
+                'raw_id' => $event->id,
+                'kind' => 'event',
+                'type' => $event->type,
+                'title' => $event->title,
+                'description' => $event->description,
+                'community' => $event->community?->name ?? 'Komunitas',
+                'community_id' => $event->community_id,
+                'community_url' => $event->community_id ? route('user.communities.show', $event->community_id) : null,
+                'sport' => $event->community?->sport_category ?? 'olahraga',
+                'location' => $event->location,
+                'maps_url' => $event->maps_url,
+                'date' => $event->event_date ? Carbon::parse($event->event_date)->format('Y-m-d') : null,
+                'date_formatted' => $event->event_date ? Carbon::parse($event->event_date)->locale('id')->isoFormat('dddd, D MMMM Y') : null,
+                'day' => null,
+                'start' => $event->start_time ? substr($event->start_time, 0, 5) : null,
+                'end' => $event->end_time ? substr($event->end_time, 0, 5) : null,
+                'timezone' => $tz,
+                'timezone_label' => $timezoneLabels[$tz] ?? 'WIB',
+                'capacity' => $event->capacity,
+                'filled' => $filled,
+                'remaining' => $remaining,
+                'is_full' => $event->isFull(),
+                'registration_fee' => $fee,
+                'is_paid' => $isPaid,
+                'fee_formatted' => $isPaid ? 'Rp ' . number_format($fee, 0, ',', '.') : 'Gratis',
+                'status' => $event->status,
+                'is_finished' => $event->isFinished(),
+                'is_registration_closed' => method_exists($event, 'isRegistrationClosed') ? $event->isRegistrationClosed() : false,
+                'streak_enabled' => false,
+                'is_joined' => $participant !== null,
+                'participant_id' => $participant?->id,
+                'participant_status' => $participant?->status,
+                'participant_status_label' => $participant ? ($participantStatusLabels[$participant->status] ?? ucfirst($participant->status)) : null,
+                'can_cancel' => $participant !== null && in_array($participant->status, Participant::CANCELLABLE_STATUSES, true),
+                'payment_status' => $paymentStatus,
+                'payment_status_label' => $paymentStatusLabel,
+                'payment_url' => ($participant && $isPaid) ? route('user.payments.show', $participant->id) : null,
+            ];
+        });
+
+        $agendaItems = $agendaItems->concat($schedules->map(function (Schedule $schedule) use ($userParticipants, $participantStatusLabels, $timezoneLabels) {
+            $participant = $userParticipants->get(Schedule::class . '-' . $schedule->id);
+            $tz = method_exists($schedule, 'timezoneName') ? $schedule->timezoneName() : config('app.timezone', 'Asia/Jakarta');
+
+            return [
+                'id' => 'schedule-' . $schedule->id,
+                'raw_id' => $schedule->id,
+                'kind' => 'schedule',
+                'type' => 'latihan_rutin',
+                'title' => $schedule->title,
+                'level' => $schedule->level,
+                'level_label' => $schedule->levelLabel(),
+                'level_badge_class' => $schedule->levelBadgeClass(),
+                'description' => $schedule->description,
+                'community' => $schedule->community?->name ?? 'Komunitas',
+                'community_id' => $schedule->community_id,
+                'community_url' => $schedule->community_id ? route('user.communities.show', $schedule->community_id) : null,
+                'sport' => $schedule->community?->sport_category ?? 'olahraga',
+                'location' => $schedule->location,
+                'maps_url' => $schedule->maps_url,
+                'date' => $schedule->date ? $schedule->date->format('Y-m-d') : null,
+                'date_formatted' => $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : $schedule->dayLabel(),
+                'day' => null,
+                'start' => substr($schedule->start_time, 0, 5),
+                'end' => substr($schedule->end_time, 0, 5),
+                'timezone' => $tz,
+                'timezone_label' => $timezoneLabels[$tz] ?? 'WIB',
+                'capacity' => $schedule->capacity,
+                'filled' => $schedule->activeParticipantsCount(),
+                'remaining' => $schedule->remainingSlots(),
+                'is_full' => $schedule->isFull(),
+                'registration_fee' => 0,
+                'is_paid' => false,
+                'fee_formatted' => 'Gratis',
+                'status' => $schedule->status,
+                'is_finished' => $schedule->isFinished(),
+                'is_cancelled' => $schedule->isCancelled(),
+                'is_registration_closed' => false,
+                'series_id' => $schedule->series_id,
+                'is_recurring' => !empty($schedule->series_id),
+                'streak_enabled' => (bool) $schedule->streak_enabled,
+                'is_today' => $schedule->date ? $schedule->date->isToday() : false,
+                'is_joined' => $participant !== null,
+                'participant_id' => $participant?->id,
+                'participant_status' => $participant?->status,
+                'participant_status_label' => $participant ? ($participantStatusLabels[$participant->status] ?? ucfirst($participant->status)) : null,
+                'can_cancel' => $participant !== null && in_array($participant->status, Participant::CANCELLABLE_STATUSES, true),
+                'payment_status' => null,
+                'payment_status_label' => null,
+                'payment_url' => null,
+            ];
+        }))->values();
+
+        $agendaItemsById = $agendaItems->keyBy('id');
 
         // Leaderboard per cabang olahraga berdasarkan jumlah kehadiran valid (RF-09).
         $leaderboard = $leaderboardService->build($user instanceof User ? $user : null);
@@ -807,22 +900,6 @@ class DashboardController extends Controller
             ? $user->followedCommunities()->pluck('communities.id')->all()
             : [];
 
-        // Partisipasi aktif user (jadwal & event) untuk tombol status
-        $userParticipants = ($user instanceof User)
-            ? Participant::where('user_id', $user->id)
-                ->whereIn('status', ['waiting_list', 'waiting_payment', 'registered', 'attended'])
-                ->with('participatable.community')
-                ->get()
-                ->keyBy(fn($p) => $p->participatable_type . '-' . $p->participatable_id)
-            : collect();
-
-        $participantStatusLabels = [
-            'registered' => 'Terdaftar',
-            'attended' => 'Hadir',
-            'waiting_list' => 'Waiting List',
-            'waiting_payment' => 'Menunggu Pembayaran',
-        ];
-
         $joinedActivitiesByCommunity = $userParticipants
             ->filter(fn($p) => $p->participatable !== null && $p->participatable->community_id !== null)
             ->groupBy(fn($p) => (int) $p->participatable->community_id)
@@ -890,6 +967,7 @@ class DashboardController extends Controller
             'todayJoinedSchedule',
             'canShowStreakQr',
             'agendaItems',
+            'agendaItemsById',
             'leaderboard',
             'verifiedActivities',
             'streakRecords',
