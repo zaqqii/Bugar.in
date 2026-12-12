@@ -145,27 +145,7 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group
     Route::post('/onboarding/sports', [ProfileController::class, 'saveOnboardingSports'])->name('onboarding.sports.store');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('/explore', function () {
-        $today = \Carbon\Carbon::now(config('app.timezone', 'Asia/Jakarta'))->toDateString();
-        $joinedScheduleIds = auth()->check()
-            ? \App\Models\Participant::where('user_id', auth()->id())
-                ->where('participatable_type', \App\Models\Schedule::class)
-                ->whereIn('status', ['registered', 'attended'])
-                ->pluck('participatable_id')
-                ->all()
-            : [];
-        return view('user.explore', [
-            'communities' => Community::with(['schedules' => fn($q) => $q->where('is_active', true)->whereNull('cancelled_at')->whereNotIn('status', ['cancelled', 'completed'])->whereDate('date', '>=', $today)->orderBy('date')->orderBy('start_time')])->where('is_active', true)->paginate(6),
-            'sportCategories' => Community::where('is_active', true)
-                                ->pluck('sport_category')
-                                ->map(fn($item) => trim($item))
-                                ->unique(fn($item) => strtolower($item))
-                                ->values(),
-            'cities' => Community::distinct()->pluck('city'),
-            'totalActiveSessions' => Schedule::where('is_active', true)->whereNull('cancelled_at')->whereNotIn('status', ['cancelled', 'completed'])->whereDate('date', '>=', $today)->count(),
-            'joinedScheduleIds' => $joinedScheduleIds,
-        ]);
-    })->name('explore');
+    Route::get('/explore', [CommunityController::class, 'explore'])->name('explore');
     Route::get('/communities/{id}', [CommunityController::class, 'show'])->name('communities.show');
     Route::post('/communities/{community}/follow', [DashboardController::class, 'followCommunity'])->name('communities.follow');
     Route::delete('/communities/{community}/unfollow', [DashboardController::class, 'unfollowCommunity'])->name('communities.unfollow');

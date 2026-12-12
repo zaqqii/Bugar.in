@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\CommunityBlock;
 use App\Models\CommunityMember;
+use App\Models\Event;
+use App\Models\Participant;
+use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -13,6 +16,213 @@ use Illuminate\Support\Facades\DB;
 
 class CommunityController extends Controller
 {
+    /**
+     * Tampilkan halaman Explore (komunitas, event, dan jadwal mendatang).
+     */
+    public function explore()
+    {
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->toDateString();
+        $userId = auth()->id();
+
+        $communities = Community::with([
+                'schedules' => fn($q) => $q->where('is_active', true)
+                    ->whereNull('cancelled_at')
+                    ->whereNotIn('status', ['cancelled', 'completed'])
+                    ->whereDate('date', '>=', $today)
+                    ->orderBy('date')
+                    ->orderBy('start_time'),
+            ])
+            ->withCount(['members' => fn($q) => $q->where('status', 'active')])
+            ->where('is_active', true)
+            ->paginate(6);
+
+        $sportCategories = Community::where('is_active', true)
+            ->pluck('sport_category')
+            ->map(fn($item) => trim($item))
+            ->unique(fn($item) => strtolower($item))
+            ->values();
+
+        $cities = Community::distinct()->pluck('city');
+
+        $upcomingSchedules = Schedule::where('is_active', true)
+            ->whereNull('cancelled_at')
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->whereDate('date', '>=', $today)
+            ->with('community')
+            ->orderBy('date', 'asc')
+            ->orderBy('start_time', 'asc')
+            ->get();
+
+        $upcomingEvents = Event::where('is_active', true)
+            ->active()
+            ->notFinished()
+            ->with('community')
+            ->withCount(['participants' => fn($q) => $q->whereIn('status', Participant::SEAT_STATUSES)])
+            ->orderBy('event_date', 'asc')
+            ->get();
+
+        $totalActiveSessions = $upcomingSchedules->count();
+
+        $userParticipants = $userId
+            ? Participant::where('user_id', $userId)
+                ->whereIn('status', ['waiting_list', 'waiting_payment', 'registered', 'attended'])
+                ->with(['payments' => fn($q) => $q->latest()])
+                ->get()
+                ->keyBy(fn($p) => $p->participatable_type . '-' . $p->participatable_id)
+            : collect();
+
+        $joinedScheduleIds = $userId
+            ? $userParticipants
+                ->filter(fn($p) => $p->participatable_type === Schedule::class && in_array($p->status, ['registered', 'attended'], true))
+                ->pluck('participatable_id')
+                ->all()
+            : [];
+
+        $activeMemberCommunityIds = $userId
+            ? CommunityMember::where('user_id', $userId)
+                ->where('status', 'active')
+                ->pluck('community_id')
+                ->all()
+            : [];
+
+        $participantStatusLabels = [
+            'registered' => 'Sudah Ikut',
+            'attended' => 'Hadir',
+            'waiting_list' => 'Waiting List',
+            'waiting_payment' => 'Menunggu Pembayaran',
+        ];
+
+        $paymentStatusLabels = [
+            'awaiting_proof' => 'Menunggu Pembayaran',
+            'proof_uploaded' => 'Menunggu Verifikasi',
+            'approved' => 'Lunas',
+            'rejected' => 'Pembayaran Ditolak',
+            'expired' => 'Kedaluwarsa',
+        ];
+
+        $timezoneLabels = [
+            'Asia/Jakarta' => 'WIB',
+            'Asia/Makassar' => 'WITA',
+            'Asia/Jayapura' => 'WIT',
+        ];
+
+        $eventActivities = $upcomingEvents->map(function (Event $event) use ($userParticipants, $participantStatusLabels, $paymentStatusLabels, $timezoneLabels) {
+            $participant = $userParticipants->get(Event::class . '-' . $event->id);
+            $latestPayment = $participant?->payments?->first();
+            $fee = (int) ($event->registration_fee ?? 0);
+            $isPaid = $fee > 0;
+            $filled = (int) ($event->participants_count ?? $event->activeParticipantsCount());
+            $remaining = $event->capacity !== null ? max(0, (int) $event->capacity - $filled) : null;
+            $itemTz = method_exists($event, 'timezoneName') ? $event->timezoneName() : config('app.timezone', 'Asia/Jakarta');
+            $tzLabel = $timezoneLabels[$itemTz] ?? 'WIB';
+
+            $paymentStatus = $latestPayment?->status;
+            $paymentStatusLabel = null;
+            if ($isPaid && $participant) {
+                if ($paymentStatus && isset($paymentStatusLabels[$paymentStatus])) {
+                    $paymentStatusLabel = $paymentStatusLabels[$paymentStatus];
+                } elseif ($participant->status === 'waiting_payment') {
+                    $paymentStatusLabel = 'Menunggu Pembayaran';
+                } elseif (in_array($participant->status, ['registered', 'attended'], true)) {
+                    $paymentStatusLabel = 'Lunas';
+                }
+            }
+
+            $start = $event->start_time ? substr($event->start_time, 0, 5) : null;
+            $end = $event->end_time ? substr($event->end_time, 0, 5) : null;
+
+            return [
+                'id' => 'event-' . $event->id,
+                'raw_id' => $event->id,
+                'kind' => 'event',
+                'title' => $event->title,
+                'description' => $event->description ?: 'Event olahraga terbuka untuk peserta.',
+                'community' => $event->community?->name ?? 'Komunitas',
+                'community_url' => $event->community_id ? route('user.communities.show', $event->community_id) : null,
+                'sport' => ucfirst($event->community?->sport_category ?? 'Olahraga'),
+                'date_sort' => $event->event_date ? Carbon::parse($event->event_date)->format('Y-m-d') : '9999-12-31',
+                'date_formatted' => $event->event_date ? Carbon::parse($event->event_date)->locale('id')->isoFormat('dddd, D MMMM Y') : 'Mendatang',
+                'time' => $start ? ($end ? "{$start} – {$end} {$tzLabel}" : "{$start} {$tzLabel}") : $tzLabel,
+                'location' => $event->location ?: 'Lokasi belum ditentukan',
+                'maps_url' => $event->maps_url,
+                'capacity' => $event->capacity,
+                'registeredCount' => $filled,
+                'remaining' => $remaining,
+                'isFull' => $event->isFull(),
+                'isRegistrationClosed' => method_exists($event, 'isRegistrationClosed') ? $event->isRegistrationClosed() : false,
+                'isPaid' => $isPaid,
+                'feeFormatted' => $isPaid ? 'Rp ' . number_format($fee, 0, ',', '.') : 'Gratis',
+                'isJoined' => $participant !== null,
+                'participantStatusLabel' => $participant ? ($participantStatusLabels[$participant->status] ?? ucfirst($participant->status)) : null,
+                'canCancel' => $participant !== null && in_array($participant->status, Participant::CANCELLABLE_STATUSES, true),
+                'paymentStatusLabel' => $paymentStatusLabel,
+                'paymentUrl' => ($participant && $isPaid) ? route('user.payments.show', $participant->id) : null,
+                'joinUrl' => route('user.events.join', $event->id),
+                'availabilityUrl' => null,
+                'levelLabel' => null,
+                'levelBadgeClass' => null,
+                'streakEnabled' => false,
+                'seriesId' => null,
+            ];
+        });
+
+        $scheduleActivities = $upcomingSchedules->map(function (Schedule $schedule) use ($userParticipants, $participantStatusLabels, $timezoneLabels) {
+            $participant = $userParticipants->get(Schedule::class . '-' . $schedule->id);
+            $itemTz = method_exists($schedule, 'timezoneName') ? $schedule->timezoneName() : config('app.timezone', 'Asia/Jakarta');
+            $tzLabel = $timezoneLabels[$itemTz] ?? 'WIB';
+
+            return [
+                'id' => 'schedule-' . $schedule->id,
+                'raw_id' => $schedule->id,
+                'kind' => 'schedule',
+                'title' => $schedule->title,
+                'description' => $schedule->description ?: 'Latihan bersama rekan komunitas olahraga.',
+                'community' => $schedule->community?->name ?? 'Komunitas',
+                'community_url' => $schedule->community_id ? route('user.communities.show', $schedule->community_id) : null,
+                'sport' => ucfirst($schedule->community?->sport_category ?? 'Olahraga'),
+                'date_sort' => $schedule->date ? $schedule->date->format('Y-m-d') : '9999-12-31',
+                'date_formatted' => $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : $schedule->dayLabel(),
+                'time' => substr($schedule->start_time, 0, 5) . ' – ' . substr($schedule->end_time, 0, 5) . ' ' . $tzLabel,
+                'location' => $schedule->location ?: 'Lokasi belum ditentukan',
+                'maps_url' => $schedule->maps_url,
+                'capacity' => $schedule->capacity,
+                'registeredCount' => $schedule->activeParticipantsCount(),
+                'remaining' => $schedule->remainingSlots(),
+                'isFull' => $schedule->isFull(),
+                'isRegistrationClosed' => false,
+                'isPaid' => false,
+                'feeFormatted' => 'Gratis',
+                'isJoined' => $participant !== null,
+                'participantStatusLabel' => $participant ? ($participantStatusLabels[$participant->status] ?? ucfirst($participant->status)) : null,
+                'canCancel' => $participant !== null && in_array($participant->status, Participant::CANCELLABLE_STATUSES, true),
+                'paymentStatusLabel' => null,
+                'paymentUrl' => null,
+                'joinUrl' => route('user.schedules.join', $schedule->id),
+                'availabilityUrl' => route('user.schedules.availability', $schedule->id),
+                'levelLabel' => $schedule->levelLabel(),
+                'levelBadgeClass' => $schedule->levelBadgeClass(),
+                'streakEnabled' => (bool) $schedule->streak_enabled,
+                'seriesId' => $schedule->series_id,
+            ];
+        });
+
+        $exploreActivities = $eventActivities
+            ->concat($scheduleActivities)
+            ->sortBy('date_sort')
+            ->values();
+
+        return view('user.explore', compact(
+            'communities',
+            'sportCategories',
+            'cities',
+            'totalActiveSessions',
+            'joinedScheduleIds',
+            'activeMemberCommunityIds',
+            'exploreActivities'
+        ));
+    }
+
     /**
      * Tampilkan halaman detail komunitas.
      */

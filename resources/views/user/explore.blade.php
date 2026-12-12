@@ -29,6 +29,7 @@
           searchQuery: '',
           selectedCity: '',
           selectedCategories: [],
+          activityFilter: 'all',
           showFilterDropdown: false,
           scheduleModalOpen: false,
           modalSchedule: null,
@@ -366,7 +367,7 @@
                                     };
 
                                     $hasCustomCover = !empty($comm->cover_image);
-                                    $isMember = $comm->members()->where('user_id', auth()->id())->exists();
+                                    $isMember = in_array($comm->id, $activeMemberCommunityIds ?? [], true);
                                 @endphp
 
                                 <div x-show="
@@ -465,12 +466,16 @@
                                                         @endif
                                                         <button type="button"
                                                                 @click="openScheduleModal({
-                                                                    id: {{ $firstSch->id }},
+                                                                    id: 'schedule-{{ $firstSch->id }}',
+                                                                    raw_id: {{ $firstSch->id }},
+                                                                    kind: 'schedule',
                                                                     title: '{{ addslashes($firstSch->title) }}',
-                                                                    dateFull: '{{ $schDateFull }}',
-                                                                    time: '{{ substr($firstSch->start_time, 0, 5) }} - {{ substr($firstSch->end_time, 0, 5) }} WIB',
-                                                                    location: '{{ addslashes($firstSch->location) }}',
-                                                                    mapsUrl: '{{ $firstSch->maps_url }}',
+                                                                    community: '{{ addslashes($comm->name) }}',
+                                                                    community_url: '{{ route('user.communities.show', $comm->id) }}',
+                                                                    date_formatted: '{{ $schDateFull }}',
+                                                                    time: '{{ substr($firstSch->start_time, 0, 5) }} – {{ substr($firstSch->end_time, 0, 5) }} WIB',
+                                                                    location: '{{ addslashes($firstSch->location ?? 'Lokasi belum ditentukan') }}',
+                                                                    maps_url: '{{ $firstSch->maps_url }}',
                                                                     description: '{{ addslashes($firstSch->description ?? '') }}',
                                                                     levelLabel: '{{ $firstSch->levelLabel() }}',
                                                                     levelBadgeClass: '{{ $firstSch->levelBadgeClass() }}',
@@ -480,7 +485,11 @@
                                                                     registeredCount: {{ $initRegistered }},
                                                                     remaining: {{ $initRemaining !== null ? $initRemaining : 'null' }},
                                                                     isFull: {{ $initIsFull ? 'true' : 'false' }},
+                                                                    isRegistrationClosed: false,
+                                                                    isPaid: false,
+                                                                    feeFormatted: 'Gratis',
                                                                     isJoined: {{ $schIsJoined ? 'true' : 'false' }},
+                                                                    canCancel: {{ $schIsJoined ? 'true' : 'false' }},
                                                                     availabilityUrl: '{{ route('user.schedules.availability', $firstSch->id) }}',
                                                                     joinUrl: '{{ route('user.schedules.join', $firstSch->id) }}'
                                                                 })"
@@ -494,15 +503,19 @@
                                     </div>
 
                                     <!-- Card Footer: Members count & Action CTA -->
-                                    <div class="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 mt-auto">
+                                    <div class="p-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 mt-auto">
                                         <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             </svg>
-                                            <span>{{ number_format($comm->members_count ?? $comm->members()->count() ?? 0) }} Member</span>
+                                            <span>{{ number_format($comm->members_count ?? 0) }} Member</span>
                                         </div>
 
-                                        <div class="flex items-center gap-2">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <a href="{{ route('user.communities.show', $comm->id) }}"
+                                               class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-colors">
+                                                Lihat Detail
+                                            </a>
                                             @if($isMember)
                                                 <span class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold">
                                                     ✓ Tergabung
@@ -527,6 +540,134 @@
                             {{ $communities->links() }}
                         </div>
                     @endif
+
+                    {{-- ==============================================================
+                         EVENT & JADWAL MENDATANG (USR-04)
+                         ============================================================== --}}
+                    <section class="pt-6 space-y-4" aria-labelledby="explore-activities-heading">
+                        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 id="explore-activities-heading" class="text-base sm:text-lg font-extrabold text-slate-900">
+                                    Event &amp; Jadwal Mendatang
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    Temukan event dan sesi latihan rutin aktif yang akan datang.
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                                <button type="button" @click="activityFilter = 'all'"
+                                        :class="activityFilter === 'all' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    Semua
+                                </button>
+                                <button type="button" @click="activityFilter = 'event'"
+                                        :class="activityFilter === 'event' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    Event
+                                </button>
+                                <button type="button" @click="activityFilter = 'schedule'"
+                                        :class="activityFilter === 'schedule' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                                    Jadwal Rutin
+                                </button>
+                            </div>
+                        </div>
+
+                        @if(($exploreActivities ?? collect())->isEmpty())
+                            <div class="glass-card rounded-2xl p-8 text-center text-sm text-slate-500">
+                                Belum ada event atau jadwal mendatang saat ini.
+                            </div>
+                        @else
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                @foreach($exploreActivities as $act)
+                                    @php
+                                        $isEvent = $act['kind'] === 'event';
+                                    @endphp
+                                    <div x-show="activityFilter === 'all' || activityFilter === '{{ $act['kind'] }}'"
+                                         class="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 border-l-4 {{ $isEvent ? 'border-l-cyan-500' : 'border-l-blue-600' }} flex flex-col justify-between gap-3">
+                                        <div class="space-y-2 min-w-0">
+                                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border {{ $isEvent ? 'bg-cyan-100 text-cyan-800 border-cyan-200' : 'bg-blue-100 text-blue-700 border-blue-200' }}">
+                                                        {{ $isEvent ? 'Event' : 'Jadwal Rutin' }}
+                                                    </span>
+                                                    @if($act['isPaid'])
+                                                        <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                            Berbayar · {{ $act['feeFormatted'] }}
+                                                        </span>
+                                                    @else
+                                                        <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                            Gratis
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <span class="text-[11px] font-semibold text-slate-500">{{ $act['sport'] }}</span>
+                                            </div>
+
+                                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">
+                                                {{ $act['title'] }}
+                                            </h3>
+
+                                            <div class="text-xs text-slate-500 space-y-1">
+                                                <div class="font-semibold text-slate-700">
+                                                    {{ $act['date_formatted'] }} · {{ $act['time'] }}
+                                                </div>
+                                                <div class="truncate">
+                                                    {{ $act['community'] }} &bull; {{ $act['location'] }}
+                                                </div>
+                                                <div>
+                                                    {{ $act['capacity'] !== null ? "Sisa {$act['remaining']} dari {$act['capacity']} slot" : 'Kuota bebas' }}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                                            <button type="button"
+                                                    @click="openScheduleModal(@js($act))"
+                                                    class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition cursor-pointer">
+                                                Lihat Detail
+                                            </button>
+
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                @if($act['isJoined'])
+                                                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                                                        ✓ {{ $act['participantStatusLabel'] ?? 'Sudah Ikut' }}
+                                                    </span>
+                                                    @if($act['canCancel'])
+                                                        <form method="POST" action="{{ route('user.participation.cancel') }}" class="m-0" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pendaftaran ini?')">
+                                                            @csrf
+                                                            <input type="hidden" name="type" value="{{ $act['kind'] }}">
+                                                            <input type="hidden" name="id" value="{{ $act['raw_id'] }}">
+                                                            <button type="submit" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer">
+                                                                Batal Daftar
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                @elseif($act['isRegistrationClosed'])
+                                                    <button type="button" disabled
+                                                            class="px-3.5 py-1.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">
+                                                        Pendaftaran Ditutup
+                                                    </button>
+                                                @elseif($act['isFull'])
+                                                    <button type="button" disabled
+                                                            class="px-3.5 py-1.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">
+                                                        Penuh
+                                                    </button>
+                                                @else
+                                                    <form method="POST" action="{{ $act['joinUrl'] }}" class="m-0">
+                                                        @csrf
+                                                        <button type="submit" class="btn-primary text-xs px-3.5 py-1.5">
+                                                            Ikuti
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </section>
 
                 </div>
             </div>
@@ -570,61 +711,97 @@
 
                 {{-- Badges --}}
                 <div class="flex items-center gap-2 flex-wrap pr-8">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border"
-                          :class="modalSchedule.levelBadgeClass"
-                          x-text="modalSchedule.levelLabel"></span>
-                    
-                    <template x-if="modalSchedule.seriesId">
-                        <span class="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                            🔗 Seri Rutin
-                        </span>
+                    <span :class="modalSchedule.kind === 'event' ? 'bg-cyan-100 text-cyan-800 border-cyan-200' : 'bg-blue-100 text-blue-700 border-blue-200'"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                          x-text="modalSchedule.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
+
+                    <template x-if="modalSchedule.levelLabel">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                              :class="modalSchedule.levelBadgeClass"
+                              x-text="modalSchedule.levelLabel"></span>
+                    </template>
+
+                    <template x-if="modalSchedule.isPaid">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold"
+                              x-text="`Berbayar · ${modalSchedule.feeFormatted}`"></span>
                     </template>
 
                     <template x-if="modalSchedule.streakEnabled">
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
-                            🔥 Streak Aktif
+                            Streak Aktif
                         </span>
                     </template>
                 </div>
 
                 {{-- Judul & Deskripsi --}}
                 <div>
-                    <h3 class="text-xl font-extrabold text-slate-900 leading-snug" x-text="modalSchedule.title"></h3>
-                    <p class="text-xs text-slate-500 mt-1" x-text="modalSchedule.description || 'Latihan bersama rekan komunitas olahraga.'"></p>
+                    <h3 class="text-xl font-extrabold text-slate-900 leading-snug break-words" x-text="modalSchedule.title"></h3>
+                    <p class="text-xs text-slate-500 mt-1" x-text="modalSchedule.description || 'Kegiatan olahraga bersama komunitas.'"></p>
                 </div>
 
                 {{-- Detail Box --}}
                 <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
-                    <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📅</span>
+                    <div>
+                        <span class="block font-bold text-slate-900" x-text="modalSchedule.date_formatted || modalSchedule.dateFull"></span>
+                        <span class="text-slate-500 font-medium" x-text="modalSchedule.time"></span>
+                    </div>
+
+                    <div class="space-y-1">
+                        <span class="block font-bold text-slate-900 break-words" x-text="modalSchedule.location"></span>
                         <div>
-                            <span class="block font-bold text-slate-900" x-text="modalSchedule.dateFull"></span>
-                            <span class="text-slate-500 font-medium" x-text="modalSchedule.time"></span>
+                            <span class="text-slate-500">Komunitas: </span>
+                            <a x-show="modalSchedule.community_url"
+                               :href="modalSchedule.community_url"
+                               class="font-bold text-blue-600 hover:underline"
+                               x-text="modalSchedule.community"></a>
+                            <span x-show="!modalSchedule.community_url"
+                                  class="font-semibold text-slate-700"
+                                  x-text="modalSchedule.community"></span>
+                        </div>
+                        <template x-if="modalSchedule.maps_url || modalSchedule.mapsUrl">
+                            <a :href="modalSchedule.maps_url || modalSchedule.mapsUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
+                                <span>Buka di Google Maps</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                        </template>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <span class="block font-bold text-slate-900">Kuota &amp; Sisa Slot</span>
+                            <span class="text-slate-600"
+                                  x-text="modalSchedule.capacity !== null ? `${modalSchedule.registeredCount || 0}/${modalSchedule.capacity} terisi · Sisa ${modalSchedule.remaining} slot` : `${modalSchedule.registeredCount || 0} peserta · Tanpa batas slot`"></span>
+                        </div>
+
+                        <div>
+                            <span class="block font-bold text-slate-900">Biaya</span>
+                            <span :class="modalSchedule.isPaid ? 'text-amber-700 font-bold' : 'text-emerald-700 font-semibold'"
+                                  x-text="modalSchedule.feeFormatted || 'Gratis'"></span>
                         </div>
                     </div>
 
-                    <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📍</span>
-                        <div class="space-y-1">
-                            <span class="block font-bold text-slate-900" x-text="modalSchedule.location"></span>
-                            <template x-if="modalSchedule.mapsUrl">
-                                <a :href="modalSchedule.mapsUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
-                                    <span>Buka di Google Maps</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                    </svg>
-                                </a>
+                    <template x-if="modalSchedule.isPaid">
+                        <div class="rounded-xl bg-white border border-amber-200 p-3 space-y-2">
+                            <div class="font-bold text-slate-900">Informasi Pembayaran</div>
+                            <template x-if="modalSchedule.isJoined">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <span class="text-amber-700 font-semibold" x-text="modalSchedule.paymentStatusLabel || 'Menunggu Pembayaran'"></span>
+                                    <a x-show="modalSchedule.paymentUrl"
+                                       :href="modalSchedule.paymentUrl"
+                                       class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">
+                                        Halaman Pembayaran &rarr;
+                                    </a>
+                                </div>
+                            </template>
+                            <template x-if="!modalSchedule.isJoined">
+                                <p class="text-slate-600 leading-relaxed">
+                                    Klik <strong>Ikuti</strong> untuk mendaftar, lalu selesaikan pembayaran melalui halaman pembayaran resmi (upload bukti transfer/QRIS).
+                                </p>
                             </template>
                         </div>
-                    </div>
-
-                    <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">👥</span>
-                        <div>
-                            <span class="block font-bold text-slate-900">Kapasitas Slot</span>
-                            <span class="text-slate-600" x-text="modalSchedule.capacity ? `${modalSchedule.registeredCount || 0}/${modalSchedule.capacity} peserta terdaftar` : `${modalSchedule.registeredCount || 0} peserta terdaftar · Tanpa batas slot`"></span>
-                        </div>
-                    </div>
+                    </template>
                 </div>
 
                 {{-- Action Footer --}}
@@ -636,18 +813,20 @@
                     <div>
                         {{-- Jika sudah terdaftar --}}
                         <template x-if="modalSchedule.isJoined">
-                            <div class="flex items-center gap-2">
-                                <span class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                    ✓ Terdaftar
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"
+                                      x-text="`✓ ${modalSchedule.participantStatusLabel || 'Sudah Ikut'}`">
                                 </span>
-                                <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
-                                    @csrf
-                                    <input type="hidden" name="type" value="schedule">
-                                    <input type="hidden" name="id" :value="modalSchedule.id">
-                                    <button type="submit" class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
-                                        Batalkan Pendaftaran
-                                    </button>
-                                </form>
+                                <template x-if="modalSchedule.canCancel">
+                                    <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pendaftaran ini?')">
+                                        @csrf
+                                        <input type="hidden" name="type" :value="modalSchedule.kind || 'schedule'">
+                                        <input type="hidden" name="id" :value="modalSchedule.raw_id || modalSchedule.id">
+                                        <button type="submit" class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                                            Batal Daftar
+                                        </button>
+                                    </form>
+                                </template>
                             </div>
                         </template>
 
@@ -656,10 +835,10 @@
                             <form method="POST" :action="modalSchedule.joinUrl">
                                 @csrf
                                 <button type="submit"
-                                        :disabled="modalSchedule.isFull"
-                                        :class="modalSchedule.isFull ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                        :disabled="modalSchedule.isFull || modalSchedule.isRegistrationClosed"
+                                        :class="(modalSchedule.isFull || modalSchedule.isRegistrationClosed) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
                                         class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
-                                        x-text="modalSchedule.isFull ? 'Kuota Penuh' : 'Ikuti Sesi Ini →'">
+                                        x-text="modalSchedule.isRegistrationClosed ? 'Pendaftaran Ditutup' : (modalSchedule.isFull ? 'Penuh' : 'Ikuti')">
                                 </button>
                             </form>
                         </template>
