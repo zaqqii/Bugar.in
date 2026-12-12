@@ -11,6 +11,7 @@ use App\Models\Participant;
 use App\Models\Schedule;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\AuditLogger;
 use App\Services\CheckinTokenService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
@@ -832,16 +833,46 @@ class JadwalController extends Controller
             abort(404);
         }
 
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = filled($validated['reason'] ?? null)
+            ? trim($validated['reason'])
+            : 'Diblokir oleh pengelola komunitas.';
+
         $userId = $participant->user_id;
         $community = $schedule->community;
 
-        DB::transaction(function () use ($community, $userId, $request) {
-            CommunityBlock::firstOrCreate([
+        DB::transaction(function () use ($community, $userId, $reason) {
+            $block = CommunityBlock::where('community_id', $community->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            $oldValues = $block ? [
+                'blocked_by' => $block->blocked_by,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+            ] : null;
+
+            if (! $block) {
+                $block = new CommunityBlock();
+                $block->community_id = $community->id;
+                $block->user_id = $userId;
+            }
+
+            $block->blocked_by = Auth::id();
+            $block->reason = $reason;
+            $block->blocked_until = now()->addDay();
+            $block->save();
+
+            AuditLogger::record('community.participant_blocked', $block, $oldValues, [
                 'community_id' => $community->id,
                 'user_id' => $userId,
-            ], [
-                'blocked_by' => Auth::id(),
-                'reason' => $request->input('reason', 'Diblokir oleh pengelola komunitas.'),
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+                'source' => 'schedule',
             ]);
 
             // Batalkan seluruh partisipasi jadwal mendatang user ini di komunitas ini
@@ -883,6 +914,7 @@ class JadwalController extends Controller
         $community = Community::where('owner_id', $user->id)->firstOrFail();
 
         $blocks = CommunityBlock::where('community_id', $community->id)
+            ->active()
             ->with([
                 'user' => fn($q) => $q->select('id', 'name', 'avatar', 'username'),
                 'blocker' => fn($q) => $q->select('id', 'name'),
@@ -909,6 +941,11 @@ class JadwalController extends Controller
         }
 
         $userName = $block->user?->name ?? 'Pengguna';
+        AuditLogger::record('community.participant_unblocked', $block, [
+            'community_id' => $block->community_id,
+            'user_id' => $block->user_id,
+            'blocked_until' => $block->blocked_until?->toIso8601String(),
+        ], null);
         $block->delete();
 
         return back()->with('success', "Blokir untuk {$userName} berhasil dibuka.");

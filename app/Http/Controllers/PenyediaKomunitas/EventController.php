@@ -5,11 +5,13 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 use App\Exceptions\CheckinException;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Models\CommunityBlock;
 use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\AuditLogger;
 use App\Services\UserLevelService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
@@ -1208,5 +1210,62 @@ class EventController extends Controller
             'session_cancelled'    => 409,
             default                => 422,
         };
+    }
+
+    /**
+     * Blokir peserta event dari komunitas selama 1 hari (tidak membatalkan pendaftaran event yang sudah ada).
+     */
+    public function blockParticipant(Request $request, Event $event, Participant $participant)
+    {
+        $this->authorizeEventOwnership($event);
+
+        if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = filled($validated['reason'] ?? null)
+            ? trim($validated['reason'])
+            : 'Diblokir oleh pengelola komunitas.';
+
+        $community = $event->community;
+        $userId = $participant->user_id;
+
+        DB::transaction(function () use ($community, $userId, $reason): void {
+            $block = CommunityBlock::where('community_id', $community->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            $oldValues = $block ? [
+                'blocked_by' => $block->blocked_by,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+            ] : null;
+
+            if (! $block) {
+                $block = new CommunityBlock();
+                $block->community_id = $community->id;
+                $block->user_id = $userId;
+            }
+
+            $block->blocked_by = Auth::id();
+            $block->reason = $reason;
+            $block->blocked_until = now()->addDay();
+            $block->save();
+
+            AuditLogger::record('community.participant_blocked', $block, $oldValues, [
+                'community_id' => $community->id,
+                'user_id' => $userId,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+                'source' => 'event',
+            ]);
+        });
+
+        return back()->with('success', 'Pengguna berhasil diblokir selama 1 hari dari komunitas ini. Pendaftaran event yang sudah ada tidak dibatalkan.');
     }
 }

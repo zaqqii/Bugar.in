@@ -83,6 +83,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('/audit-logs/recent-activity', [AdminAuditLogController::class, 'recentActivity'])->name('audit-logs.recent-activity');
 
+        Route::post('/reports/community/{id}/toggle-status', [AdminReportController::class, 'toggleCommunityStatus'])->name('reports.community.toggle-status');
+        Route::post('/reports/user/{id}/toggle-status', [AdminReportController::class, 'toggleUserStatus'])->name('reports.user.toggle-status');
+
         Route::get('/communities', [CommunityManagementController::class, 'index'])->name('communities.index');
         Route::get('/communities/{community}', [CommunityManagementController::class, 'show'])->name('communities.show');
         Route::patch('/communities/{community}/toggle-active', [CommunityManagementController::class, 'toggleActive'])->name('communities.toggle-active');
@@ -253,6 +256,7 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     // === ATTENDANCE EVENT (RF-10a) ===
     Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
+    Route::post('/events/{event}/participants/{participant}/block', [PenyediaEventController::class, 'blockParticipant'])->middleware('throttle:30,1')->name('events.participants.block');
     Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
 
     // Laporan Anggota Komunitas (read-only bagi penyedia)

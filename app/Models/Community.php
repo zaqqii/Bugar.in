@@ -136,7 +136,7 @@ class Community extends Model
     public function isUserBlocked(int|User $user): bool
     {
         $userId = $user instanceof User ? $user->id : $user;
-        return $this->blocks()->where('user_id', $userId)->exists();
+        return $this->blocks()->where('user_id', $userId)->active()->exists();
     }
 
     public function isUserBanned(int|User $user): bool
