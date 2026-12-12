@@ -62,6 +62,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(['active_user', 'admin'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::patch('/users/{user}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
@@ -82,9 +83,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Audit Logs (AD-07)
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('/audit-logs/recent-activity', [AdminAuditLogController::class, 'recentActivity'])->name('audit-logs.recent-activity');
-
-        Route::post('/reports/community/{id}/toggle-status', [AdminReportController::class, 'toggleCommunityStatus'])->name('reports.community.toggle-status');
-        Route::post('/reports/user/{id}/toggle-status', [AdminReportController::class, 'toggleUserStatus'])->name('reports.user.toggle-status');
 
         Route::get('/communities', [CommunityManagementController::class, 'index'])->name('communities.index');
         Route::get('/communities/{community}', [CommunityManagementController::class, 'show'])->name('communities.show');
@@ -257,11 +255,18 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
     Route::post('/events/{event}/participants/{participant}/block', [PenyediaEventController::class, 'blockParticipant'])->middleware('throttle:30,1')->name('events.participants.block');
-    Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
+    Route::get('/statistik', [PenyediaDashboardController::class, 'statistik'])->name('statistik.index');
 
-    // Laporan Anggota Komunitas (read-only bagi penyedia)
+   // Laporan Anggota Komunitas & Pelaporan Peserta oleh Penyedia
     Route::get('/laporan', [PenyediaReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/{id}', [PenyediaReportController::class, 'show'])->name('laporan.show');
+    Route::post('/laporan/peserta/{user}', [PenyediaReportController::class, 'storeParticipant'])
+        ->middleware('throttle:6,1')
+        ->name('laporan.peserta.store');
+
+    // Profil Peserta Read-Only untuk Penyedia
+    Route::get('/peserta/{user}/profil', [\App\Http\Controllers\PenyediaKomunitas\ParticipantProfileController::class, 'show'])
+        ->name('peserta.profil.show');
 
     Route::get('/akun', [PenyediaAkunController::class, 'index'])->name('akun.index');
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
