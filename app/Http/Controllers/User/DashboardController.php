@@ -114,8 +114,12 @@ class DashboardController extends Controller
             }
 
             // 5. Cek apakah user diblokir oleh komunitas ini
-            if (CommunityBlock::where('community_id', $lockedSchedule->community_id)->where('user_id', $currentUser->id)->exists()) {
-                return back()->with('error', 'Anda tidak dapat bergabung karena telah diblokir dari komunitas ini.');
+            $activeBlock = CommunityBlock::where('community_id', $lockedSchedule->community_id)
+                ->where('user_id', $currentUser->id)
+                ->active()
+                ->first();
+            if ($activeBlock) {
+                return back()->with('error', $activeBlock->blockRejectionMessage());
             }
 
             // 6. Cek apakah sudah terdaftar aktif
@@ -249,8 +253,12 @@ class DashboardController extends Controller
             }
 
             // 7. Cek apakah user diblokir oleh komunitas ini
-            if (CommunityBlock::where('community_id', $lockedEvent->community_id)->where('user_id', $currentUser->id)->exists()) {
-                return back()->with('error', 'Anda tidak dapat bergabung karena telah diblokir dari komunitas ini.');
+            $activeBlock = CommunityBlock::where('community_id', $lockedEvent->community_id)
+                ->where('user_id', $currentUser->id)
+                ->active()
+                ->first();
+            if ($activeBlock) {
+                return back()->with('error', $activeBlock->blockRejectionMessage());
             }
 
             // 8. Cek apakah sudah terdaftar aktif

@@ -254,6 +254,7 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     // === ATTENDANCE EVENT (RF-10a) ===
     Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
+    Route::post('/events/{event}/participants/{participant}/block', [PenyediaEventController::class, 'blockParticipant'])->middleware('throttle:30,1')->name('events.participants.block');
     Route::get('/statistik', [PenyediaDashboardController::class, 'statistik'])->name('statistik.index');
 
    // Laporan Anggota Komunitas & Pelaporan Peserta oleh Penyedia

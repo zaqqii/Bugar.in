@@ -275,6 +275,7 @@ class AttendanceService
             // Periksa user peserta aktif & tidak diblokir di komunitas
             $isBlocked = CommunityBlock::where('community_id', $community->id)
                 ->where('user_id', $user->id)
+                ->active()
                 ->exists();
 
             if ($isBlocked) {
@@ -434,6 +435,7 @@ class AttendanceService
             // Cek blokir komunitas
             $isBlocked = CommunityBlock::where('community_id', $community->id)
                 ->where('user_id', $user->id)
+                ->active()
                 ->exists();
 
             if ($isBlocked) {

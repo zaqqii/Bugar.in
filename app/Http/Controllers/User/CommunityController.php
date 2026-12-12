@@ -110,9 +110,13 @@ class CommunityController extends Controller
             return back()->with('error', "Pendaftaran bergabung komunitas untuk akun Anda sedang dibatasi hingga {$until} WIB karena akumulasi ketidakhadiran (no-show).");
         }
 
-        // 2. Cek apakah user diblokir oleh komunitas ini
-        if ($community->isUserBlocked($user)) {
-            return back()->with('error', 'Anda tidak dapat bergabung karena telah diblokir dari komunitas ini.');
+        // 2. Cek apakah user diblokir oleh komunitas ini (blokir aktif)
+        $activeBlock = CommunityBlock::where('community_id', $community->id)
+            ->where('user_id', $user->id)
+            ->active()
+            ->first();
+        if ($activeBlock) {
+            return back()->with('error', $activeBlock->blockRejectionMessage());
         }
 
         return DB::transaction(function () use ($community, $user) {
