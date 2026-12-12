@@ -210,40 +210,31 @@
             </x-penyedia-komunitas.stat-card>
 
             <x-penyedia-komunitas.stat-card
-                title="Rating Komunitas"
-                value="{{ $stats['average_rating'] > 0 ? number_format($stats['average_rating'], 1) : '—' }}"
-                subvalue="/ 5.0"
-                badgeText="<svg viewBox='0 0 24 24' fill='currentColor'><path d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/></svg> {{ number_format($stats['ratings_count']) }} ulasan"
-                badgeType="primary-light"
-                iconBgClass="bg-yellow-100 text-yellow-600">
+                title="Pendapatan Penyedia (90%)"
+                value="Rp {{ number_format($stats['provider_share'], 0, ',', '.') }}"
+                subvalue="kotor Rp {{ number_format($stats['gross_revenue'], 0, ',', '.') }}"
+                badgeText="{{ number_format($stats['approved_payments_count']) }} transaksi &bull; Platform 10%: Rp {{ number_format($stats['platform_share'], 0, ',', '.') }}"
+                badgeType="success"
+                iconBgClass="bg-emerald-100 text-emerald-600">
                 <x-slot name="icon">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                              d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
                     </svg>
                 </x-slot>
             </x-penyedia-komunitas.stat-card>
 
-            @php
-                $verificationBadge = match ($community->verification_status) {
-                    'verified' => ['label' => '✓ Terverifikasi', 'type' => 'success'],
-                    'pending' => ['label' => '⏳ Menunggu Verifikasi', 'type' => 'primary-light'],
-                    'rejected' => ['label' => '✗ Ditolak', 'type' => 'danger'],
-                    'suspended' => ['label' => '⚠ Disuspend', 'type' => 'primary-light'],
-                    default => ['label' => $community->verification_status, 'type' => 'primary'],
-                };
-            @endphp
             <x-penyedia-komunitas.stat-card
-                title="Status Komunitas"
-                value="{{ ucfirst($community->sport_category) }}"
-                subvalue="kategori"
-                badgeText="{{ $verificationBadge['label'] }}"
-                badgeType="{{ $verificationBadge['type'] }}"
-                iconBgClass="bg-cyan-100 text-cyan-600">
+                title="Laporan Komunitas"
+                value="{{ number_format($stats['reports_count']) }}"
+                subvalue="laporan masuk"
+                badgeText="{{ $stats['reports_count'] > 0 ? 'Perlu perhatian' : 'Status aman' }}"
+                badgeType="{{ $stats['reports_count'] > 0 ? 'danger' : 'success' }}"
+                iconBgClass="{{ $stats['reports_count'] > 0 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600' }}">
                 <x-slot name="icon">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                     </svg>
                 </x-slot>
             </x-penyedia-komunitas.stat-card>
