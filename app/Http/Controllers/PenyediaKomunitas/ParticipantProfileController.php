@@ -8,12 +8,14 @@ use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Schedule;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ParticipantProfileController extends Controller
 {
-    public function show($userId): JsonResponse
+    public function show(Request $request, $userId): JsonResponse|View
     {
         $community = Community::where('owner_id', Auth::id())->firstOrFail();
         $participantUser = User::findOrFail($userId);
@@ -60,12 +62,18 @@ class ParticipantProfileController extends Controller
             'registered' => $participations->where('status', 'registered')->count(),
         ];
 
-        return response()->json([
+        $profile = [
             'id' => $participantUser->id,
             'name' => $participantUser->name,
             'avatar' => $avatar,
             'joined_at' => optional($joinedDate)->toIso8601String(),
             'attendance_summary' => $summary,
-        ]);
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json($profile);
+        }
+
+        return view('penyedia-komunitas.peserta.show', compact('profile'));
     }
 }
