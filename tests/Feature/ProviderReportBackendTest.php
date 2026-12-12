@@ -29,6 +29,7 @@ class ProviderReportBackendTest extends TestCase
             'owner_id' => $owner->id,
             'name' => "Komunitas {$suffix}",
             'slug' => "komunitas-{$suffix}",
+            'sport_category' => 'running',
             'is_active' => true,
             'is_public' => true,
         ]);
@@ -133,15 +134,16 @@ class ProviderReportBackendTest extends TestCase
         [$owner, $community, $schedule] = $this->createProviderWithCommunity('dup');
         $participantUser = $this->createParticipantUser($schedule, 'attended', 'dup1');
 
-        Report::create([
+        $existingReport = new Report([
             'reporter_id' => $owner->id,
             'reportable_type' => User::class,
             'reportable_id' => $participantUser->id,
-            'community_id' => $community->id,
             'reason' => 'Lainnya',
             'description' => 'Laporan awal yang masih berstatus pending di komunitas ini.',
             'status' => 'pending',
         ]);
+        $existingReport->community_id = $community->id;
+        $existingReport->save();
 
         $response = $this->actingAs($owner)->postJson(
             route('penyedia-komunitas.laporan.peserta.store', ['user' => $participantUser->id]),

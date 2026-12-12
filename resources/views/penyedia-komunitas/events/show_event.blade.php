@@ -537,6 +537,8 @@
                                 </td>
                                 <td class="py-3.5 px-5 text-right whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-2">
+                                        <x-penyedia-komunitas.participant-actions :participant="$participant" />
+
                                         @if($participant->status === 'registered')
                                             {{-- Tombol Hadir --}}
                                             @if($windowInfo['is_actionable'] && $windowInfo['is_checkin_open'])
@@ -649,6 +651,8 @@
             @endif
         @endif
     </div>
+
+    <x-penyedia-komunitas.participant-report-profile-modals />
 
     {{-- Modal Konfirmasi Aksi Presensi (Single Alpine Modal) --}}
     <div x-show="confirmModalOpen"
