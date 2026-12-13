@@ -1114,8 +1114,9 @@
 
             <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST" class="space-y-5">
                 @csrf
+                <input type="hidden" name="_active_tab" value="verifikasi">
                 <input type="hidden" name="verification_type" value="paid">
-
+                
                 {{-- Order Summary --}}
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="flex justify-between text-xs text-slate-600">
