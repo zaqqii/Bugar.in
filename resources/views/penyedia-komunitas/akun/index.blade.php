@@ -836,6 +836,7 @@
                     @elseif($canClaimFree)
                         <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST">
                             @csrf
+                            <input type="hidden" name="_active_tab" value="verifikasi">
                             <input type="hidden" name="verification_type" value="free">
                             <button type="submit"
                                     class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-2 transition hover:-translate-y-0.5 cursor-pointer">
