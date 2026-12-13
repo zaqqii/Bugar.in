@@ -365,6 +365,24 @@ class JadwalController extends Controller
 
         $participants = $participantsQuery->paginate(20)->withQueryString();
 
+        $activeBlocks = CommunityBlock::query()
+            ->where('community_id', $community->id)
+            ->whereIn('user_id', $participants->pluck('user_id')->filter()->unique())
+            ->active()
+            ->get()
+            ->keyBy('user_id');
+
+        $participantActions = $participants->getCollection()->mapWithKeys(function (Participant $participant) use ($activeBlocks, $schedule) {
+            $block = $activeBlocks->get($participant->user_id);
+
+            return [$participant->id => [
+                'can_mark_no_show' => (bool) $schedule->streak_enabled && $participant->status === 'registered',
+                'is_community_blocked' => $block !== null,
+                'block_is_permanent' => $block?->isPermanent() ?? false,
+                'blocked_until_formatted' => $block?->blockedUntilFormatted(),
+            ]];
+        });
+
         // Ringkasan jumlah per status — satu query aggregate
         $statusCounts = $schedule->participants()
             ->selectRaw('status, COUNT(*) as cnt')
@@ -416,6 +434,7 @@ class JadwalController extends Controller
             'schedule'               => $schedule,
             'community'              => $community,
             'participants'           => $participants,
+            'participantActions'     => $participantActions,
             'activeParticipantsCount'=> $activeParticipantsCount,
             'capacityDisplay'        => $capacityDisplay,
             'attendanceStats'        => $attendanceStats,
@@ -1027,7 +1046,7 @@ class JadwalController extends Controller
                 'user' => fn($q) => $q->select('id', 'name', 'avatar', 'username'),
                 'user.streaks',
             ])
-            ->whereIn('status', ['registered', 'attended'])
+            ->whereIn('status', ['registered', 'attended', 'no_show'])
             ->orderByRaw("CASE WHEN status = 'registered' THEN 0 ELSE 1 END")
             ->orderBy('registered_at', 'asc')
             ->get();
@@ -1083,7 +1102,7 @@ class JadwalController extends Controller
 
         $participants = $schedule->participants()
             ->with(['user' => fn($q) => $q->select('id', 'name', 'avatar', 'username')])
-            ->whereIn('status', ['registered', 'attended'])
+            ->whereIn('status', ['registered', 'attended', 'no_show'])
             ->orderByRaw("CASE WHEN status = 'registered' THEN 0 ELSE 1 END")
             ->orderBy('registered_at', 'asc')
             ->get();

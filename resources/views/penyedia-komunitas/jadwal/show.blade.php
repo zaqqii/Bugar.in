@@ -34,6 +34,15 @@
             <span>{{ session('error') }}</span>
         </div>
     @endif
+    @if($errors->any())
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold shadow-sm" role="alert">
+            <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $message)
+                    <li>{{ $message }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- Jadwal Overview Card --}}
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
@@ -366,6 +375,7 @@
                         @foreach($participants as $index => $participant)
                             @php
                                 $uStats     = $attendanceStats[$participant->user_id] ?? null;
+                                $participantAction = $participantActions->get($participant->id, []);
                                 $attended   = $uStats->attended_count ?? 0;
                                 $totalEval  = $uStats->total_evaluated ?? 0;
                                 $att        = $participant->attendance;
@@ -447,8 +457,29 @@
                                     {{ $participant->registered_at ? $participant->registered_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') : '-' }} {{ $scheduleTimezone }}
                                 </td>
                                 <td class="py-3.5 px-5 text-right">
-                                    <div class="flex items-center justify-end gap-1.5">
+                                    @if($participantAction['is_community_blocked'] ?? false)
+                                        <p class="mb-2 text-[10px] font-semibold text-rose-700 break-words">
+                                            @if($participantAction['block_is_permanent'] ?? false)
+                                                Diblokir tanpa batas waktu
+                                            @else
+                                                Diblokir sampai {{ $participantAction['blocked_until_formatted'] }} WIB
+                                            @endif
+                                        </p>
+                                    @endif
+                                    <div class="flex flex-wrap items-center justify-end gap-1.5">
                                         <x-penyedia-komunitas.participant-actions :participant="$participant" />
+
+                                        @if($participantAction['can_mark_no_show'] ?? false)
+                                            <form method="POST"
+                                                  action="{{ route('penyedia-komunitas.jadwal.checkin.no-show', [$schedule, $participant]) }}"
+                                                  onsubmit="return confirm('Tandai peserta ini tidak hadir?')">
+                                                @csrf
+                                                <button type="submit"
+                                                        class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-[11px] transition">
+                                                    Tidak Hadir
+                                                </button>
+                                            </form>
+                                        @endif
 
                                         {{-- Tombol Keluarkan Peserta --}}
                                         @if($participant->status === 'registered')
@@ -464,12 +495,12 @@
                                         @endif
 
                                         {{-- Tombol Blokir dari Komunitas --}}
-                                        @if(in_array($participant->status, ['registered', 'waiting_list', 'waiting_payment']))
+                                        @if(in_array($participant->status, ['registered', 'waiting_list', 'waiting_payment']) && !($participantAction['is_community_blocked'] ?? false))
                                             <button type="button"
                                                     @click="confirmBlock('{{ route('penyedia-komunitas.jadwal.participants.block', [$schedule, $participant]) }}', '{{ addslashes($participant->user->name ?? 'Pengguna') }}')"
                                                     title="Blokir dari komunitas ini"
                                                     class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-[11px] transition">
-                                                Blokir
+                                                Blokir 1 hari
                                             </button>
                                         @endif
                                     </div>
@@ -502,7 +533,7 @@
             <div>
                 <h3 class="text-base font-bold text-slate-900">Blokir Pengguna dari Komunitas?</h3>
                 <p class="text-xs text-slate-500 mt-1">
-                    Pengguna <strong x-text="blockUserName"></strong> tidak akan bisa mendaftar ke jadwal manapun di komunitas ini. Seluruh jadwal mendatang yang telah ia daftarkan di komunitas ini akan otomatis dibatalkan.
+                    Pengguna <strong x-text="blockUserName"></strong> tidak bisa mendaftar ke jadwal dan event komunitas ini selama 1 hari. Pendaftaran jadwal mendatangnya di komunitas ini juga akan dibatalkan.
                 </p>
             </div>
             <form :action="blockActionUrl" method="POST" class="space-y-3">
