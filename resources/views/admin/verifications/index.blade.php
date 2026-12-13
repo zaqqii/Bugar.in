@@ -131,27 +131,86 @@
                             <td class="px-5 py-4 font-semibold text-white">
                                 {{ number_format((int) $item->followers_count) }}
                             </td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-2">
+                           <td class="px-5 py-4 text-right">
+                                <div x-data="{ detailModalOpen: false }" class="inline-flex items-center justify-end gap-2">
+                                    {{-- Tombol Lihat Detail Permohonan & Bukti --}}
+                                    <button type="button"
+                                        @click="detailModalOpen = true"
+                                        class="px-3 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                        Lihat Detail
+                                    </button>
+
                                     @if($item->verification_type === 'paid' && $verificationPayment?->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                         <span class="text-[11px] text-amber-300">Menunggu bukti transfer</span>
                                     @else
-                                    <form method="POST" action="{{ route('admin.verifications.approve', $item) }}"
-                                          onsubmit="return confirm('Konfirmasi: Setujui permohonan verifikasi untuk komunitas \'{{ addslashes($item->name) }}\'?')">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit"
-                                            class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
-                                            Approve
-                                        </button>
-                                    </form>
+                                        <form method="POST" action="{{ route('admin.verifications.approve', $item) }}"
+                                            onsubmit="return confirm('Konfirmasi: Setujui permohonan verifikasi untuk komunitas \'{{ addslashes($item->name) }}\'?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+                                                Approve
+                                            </button>
+                                        </form>
 
-                                    <button type="button"
-                                        @click="openReject('{{ route('admin.verifications.reject', $item) }}', '{{ addslashes($item->name) }}')"
-                                        class="px-3 py-1.5 rounded-lg font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer">
-                                        Reject
-                                    </button>
+                                        <button type="button"
+                                            @click="openReject('{{ route('admin.verifications.reject', $item) }}', '{{ addslashes($item->name) }}')"
+                                            class="px-3 py-1.5 rounded-lg font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+                                            Reject
+                                        </button>
                                     @endif
+
+                                    {{-- Modal Detail Permohonan --}}
+                                    <div x-show="detailModalOpen" x-cloak
+                                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                                        <div @click.away="detailModalOpen = false"
+                                            class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-700 p-6 shadow-2xl text-left text-xs text-slate-200 space-y-4">
+                                            <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                                                <div>
+                                                    <h3 class="text-base font-bold text-white">Detail Permohonan Verifikasi</h3>
+                                                    <p class="text-slate-400 mt-0.5">{{ $item->name }}</p>
+                                                </div>
+                                                <button type="button" @click="detailModalOpen = false" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+                                            </div>
+
+                                            <div class="space-y-2">
+                                                <p><span class="text-slate-400">Komunitas:</span> <span class="font-semibold text-white">{{ $item->name }}</span></p>
+                                                <p><span class="text-slate-400">Pengelola:</span> {{ $item->owner->name ?? '-' }} ({{ $item->owner->email ?? '-' }})</p>
+                                                <p><span class="text-slate-400">Tipe:</span> {{ $item->verification_type ?? '-' }}</p>
+                                                <p><span class="text-slate-400">Biaya:</span> {{ !is_null($item->verification_fee) ? 'Rp ' . number_format((float) $item->verification_fee, 0, ',', '.') : '-' }}</p>
+                                                <p><span class="text-slate-400">Waktu Pengajuan:</span> {{ $item->verification_requested_at?->translatedFormat('d M Y, H:i') ?? '-' }}</p>
+                                                <p><span class="text-slate-400">Jumlah Pengikut:</span> {{ number_format((int) $item->followers_count) }}</p>
+
+                                                @if($item->verification_type === 'paid')
+                                                    <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                                                        <div class="font-semibold text-white">Informasi Pembayaran</div>
+                                                        <p><span class="text-slate-400">Status Pembayaran:</span> {{ $verificationPayment?->status ?? 'pembayaran belum dibuat' }}</p>
+                                                        @if($verificationPayment)
+                                                            <p><span class="text-slate-400">Tujuan:</span> {{ $verificationPayment->destination_bank ?? 'QRIS' }} • {{ $verificationPayment->destination_account ?? 'QRIS' }} a.n. {{ $verificationPayment->destination_name ?? '-' }}</p>
+                                                            <p><span class="text-slate-400">Pengirim:</span> {{ $verificationPayment->sender_name ?? '-' }}{{ $verificationPayment->transferred_at ? ' • ' . $verificationPayment->transferred_at->translatedFormat('d M Y, H:i') : '' }}</p>
+                                                            @if($verificationPayment->proof_path)
+                                                                <p class="pt-1">
+                                                                    <a href="{{ route('payments.proof', $verificationPayment) }}" target="_blank" rel="noopener"
+                                                                    class="inline-flex items-center gap-1 text-cyan-300 underline font-semibold">
+                                                                        Cek / Lihat Bukti Transfer Privat
+                                                                    </a>
+                                                                </p>
+                                                            @else
+                                                                <p class="text-amber-300">Bukti transfer belum diunggah.</p>
+                                                            @endif
+                                                        @endif
+                                                    </div>
+                                                @endif
+                                            </div>
+
+                                            <div class="flex justify-end pt-2">
+                                                <button type="button" @click="detailModalOpen = false"
+                                                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
+                                                    Tutup
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
