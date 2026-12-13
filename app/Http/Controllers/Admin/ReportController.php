@@ -466,13 +466,28 @@ class ReportController extends Controller
         return null;
     }
 
+    private function reportContextRedirect(Request $request, string $reportableType, int $reportableId)
+    {
+        $report = $request->filled('report_id')
+            ? Report::query()
+                ->whereKey($request->input('report_id'))
+                ->where('reportable_type', $reportableType)
+                ->where('reportable_id', $reportableId)
+                ->first()
+            : null;
+
+        return $report
+            ? redirect()->route('admin.reports.show', $report->getKey())
+            : back();
+    }
+
     /**
      * Tindakan lanjutan: Penonaktifan/aktivasi komunitas dari detail laporan via SuspensionService.
      */
     public function toggleCommunityStatus(Request $request, $communityId, SuspensionService $suspensionService)
     {
         if ($error = $this->guardResolvedReportContext($request)) {
-            return back()->with('error', $error);
+            return $this->reportContextRedirect($request, Community::class, (int) $communityId)->with('error', $error);
         }
 
         $community = Community::findOrFail($communityId);
@@ -480,7 +495,8 @@ class ReportController extends Controller
         if (! $community->is_active) {
             $suspensionService->activateCommunity($community, Auth::user());
 
-            return back()->with('success', "Komunitas '{$community->name}' berhasil diaktifkan kembali.");
+            return $this->reportContextRedirect($request, Community::class, (int) $communityId)
+                ->with('success', "Komunitas '{$community->name}' berhasil diaktifkan kembali.");
         }
 
         $validated = $request->validate([
@@ -494,10 +510,12 @@ class ReportController extends Controller
         try {
             $suspensionService->suspendCommunity($community, $validated['reason'], Auth::user());
         } catch (DomainException | InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->reportContextRedirect($request, Community::class, (int) $communityId)
+                ->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Komunitas '{$community->name}' berhasil dinonaktifkan sementara.");
+        return $this->reportContextRedirect($request, Community::class, (int) $communityId)
+            ->with('success', "Komunitas '{$community->name}' berhasil dinonaktifkan sementara.");
     }
 
     /**

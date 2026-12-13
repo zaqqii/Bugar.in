@@ -437,7 +437,7 @@ class AdminReportModerationTest extends TestCase
         // User biasa non-pelapor dan penyedia ditolak mengakses detail admin maupun bukti privat
         $this->actingAs($otherUser)
             ->get(route('admin.reports.show', $report->id))
-            ->assertRedirect(route('user.dashboard'));
+            ->assertRedirect(route('admin.login'));
 
         $this->actingAs($otherUser)
             ->get($expectedEvidenceUrl)
@@ -445,7 +445,7 @@ class AdminReportModerationTest extends TestCase
 
         $this->actingAs($owner)
             ->get(route('admin.reports.show', $report->id))
-            ->assertRedirect(route('penyedia.dashboard'));
+            ->assertRedirect(route('admin.login'));
 
         $this->actingAs($owner)
             ->get($expectedEvidenceUrl)
@@ -454,7 +454,7 @@ class AdminReportModerationTest extends TestCase
         // Tamu diarahkan ke login
         auth()->logout();
         $this->get($expectedEvidenceUrl)
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('auth.user.login'));
     }
 
     public function test_halaman_detail_menampilkan_status_ditangguhkan_alasan_dan_waktu_lalu_kembali_aktif(): void

@@ -224,14 +224,12 @@
 
             @if(! empty($evidenceItems))
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                    @foreach($evidenceImages as $imgPath)
+                    @foreach($evidenceItems as $evidenceItem)
                         @php
-                            $fullUrl = \Illuminate\Support\Str::startsWith($imgPath, ['http://', 'https://'])
-                                ? $imgPath
-                                : route('reports.evidence', ['report' => $report->id, 'index' => $loop->index]);
+                            $fullUrl = $evidenceItem['url'];
                         @endphp
                         <a href="{{ $fullUrl }}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-800 bg-slate-950 group relative">
-                            <img src="{{ $fullUrl }}" alt="Bukti laporan" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-200">
+                            <img src="{{ $fullUrl }}" alt="Bukti laporan {{ $evidenceItem['name'] }}" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-200">
                             <div class="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-semibold">
                                 Perbesar &nearr;
                             </div>
