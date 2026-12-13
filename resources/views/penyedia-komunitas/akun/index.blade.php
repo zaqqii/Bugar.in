@@ -833,7 +833,7 @@
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
                             ⏳ Pengajuan Sedang Ditinjau Admin
                         </button>
-                    @elseif($canClaimFree)
+                   @elseif($canClaimFree)
                         <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST">
                             @csrf
                             <input type="hidden" name="_active_tab" value="verifikasi">
@@ -1116,7 +1116,7 @@
                 @csrf
                 <input type="hidden" name="_active_tab" value="verifikasi">
                 <input type="hidden" name="verification_type" value="paid">
-                
+
                 {{-- Order Summary --}}
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="flex justify-between text-xs text-slate-600">

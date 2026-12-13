@@ -111,7 +111,7 @@ class PenyediaKomunitasAuthController extends Controller
                 'city'                => $request->kota,
                 'contact_email'       => $request->email,
                 'contact_phone'       => $request->whatsapp,
-                'verification_status' => 'pending',
+                'verification_status' => 'unverified',
                 'is_active'           => true,
                 'is_public'           => true,
             ]);
