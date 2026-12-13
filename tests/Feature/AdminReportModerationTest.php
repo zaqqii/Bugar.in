@@ -7,8 +7,10 @@ use App\Models\Community;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -389,5 +391,122 @@ class AdminReportModerationTest extends TestCase
             ])
             ->assertSessionHas('error');
         $this->assertTrue($admin->fresh()->is_active);
+    }
+
+    public function test_detail_laporan_admin_merender_bukti_lewat_route_privat_lap01_dan_melindungi_akses(): void
+    {
+        Storage::fake('r2_private');
+        Storage::fake('local');
+
+        $admin = $this->makeUser('admin');
+        $reporter = $this->makeUser('user');
+        $otherUser = $this->makeUser('user');
+        $owner = $this->makeUser('community_owner');
+        $community = $this->makeCommunity($owner);
+
+        $evidencePath = UploadedFile::fake()->image('bukti-pelanggaran.jpg')->store('reports/evidence', 'r2_private');
+
+        $report = new Report([
+            'reporter_id' => $reporter->id,
+            'reportable_type' => Community::class,
+            'reportable_id' => $community->id,
+            'reason' => 'Pelanggaran dengan lampiran bukti foto',
+            'description' => 'Terlampir bukti foto dari kejadian.',
+            'status' => 'pending',
+        ]);
+        $report->forceFill([
+            'evidence_images' => [$evidencePath],
+        ]);
+        $report->save();
+
+        $expectedEvidenceUrl = route('reports.evidence', ['report' => $report->id, 'index' => 0]);
+
+        // Admin melihat URL route privat LAP-01 dan tidak melihat URL publik /media/
+        $response = $this->actingAs($admin)
+            ->get(route('admin.reports.show', $report->id));
+
+        $response->assertOk()
+            ->assertSee($expectedEvidenceUrl, false)
+            ->assertDontSee('/media/');
+
+        // Admin dapat membuka berkas bukti lewat route privat LAP-01 (status 200)
+        $evidenceResponse = $this->actingAs($admin)
+            ->get($expectedEvidenceUrl);
+        $evidenceResponse->assertOk();
+
+        // User biasa non-pelapor dan penyedia ditolak mengakses detail admin maupun bukti privat
+        $this->actingAs($otherUser)
+            ->get(route('admin.reports.show', $report->id))
+            ->assertRedirect(route('user.dashboard'));
+
+        $this->actingAs($otherUser)
+            ->get($expectedEvidenceUrl)
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->get(route('admin.reports.show', $report->id))
+            ->assertRedirect(route('penyedia.dashboard'));
+
+        $this->actingAs($owner)
+            ->get($expectedEvidenceUrl)
+            ->assertForbidden();
+
+        // Tamu diarahkan ke login
+        auth()->logout();
+        $this->get($expectedEvidenceUrl)
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_halaman_detail_menampilkan_status_ditangguhkan_alasan_dan_waktu_lalu_kembali_aktif(): void
+    {
+        $admin = $this->makeUser('admin');
+        $reporter = $this->makeUser('user');
+        $owner = $this->makeUser('community_owner');
+        $community = $this->makeCommunity($owner);
+
+        $report = $this->makeReport($reporter, $community, [
+            'status' => 'resolved',
+            'handled_by' => $admin->id,
+            'handled_at' => now(),
+        ]);
+
+        // Tangguhkan komunitas lewat endpoint laporan
+        $suspendReason = 'Aktivitas komunitas terbukti melanggar aturan keselamatan anggota.';
+        $this->actingAs($admin)
+            ->post(route('admin.reports.community.toggle-status', $community->id), [
+                'report_id' => $report->id,
+                'reason' => $suspendReason,
+            ])
+            ->assertRedirect(route('admin.reports.show', $report->id));
+
+        $community->refresh();
+        $this->assertFalse($community->is_active);
+        $this->assertSame($suspendReason, $community->suspended_reason);
+        $this->assertNotNull($community->suspended_at);
+
+        // Detail laporan menampilkan status Ditangguhkan, alasan penangguhan, dan waktu penangguhan
+        $this->actingAs($admin)
+            ->get(route('admin.reports.show', $report->id))
+            ->assertOk()
+            ->assertSee('Ditangguhkan')
+            ->assertSee($suspendReason)
+            ->assertSee($community->suspended_at->format('d/m/Y H:i'));
+
+        // Aktivasi kembali komunitas membersihkan alasan & memulihkan tampilan Aktif
+        $this->actingAs($admin)
+            ->post(route('admin.reports.community.toggle-status', $community->id), [
+                'report_id' => $report->id,
+            ])
+            ->assertRedirect(route('admin.reports.show', $report->id));
+
+        $community->refresh();
+        $this->assertTrue($community->is_active);
+        $this->assertNull($community->suspended_reason);
+        $this->assertNull($community->suspended_at);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.show', $report->id))
+            ->assertOk()
+            ->assertDontSee($suspendReason);
     }
 }

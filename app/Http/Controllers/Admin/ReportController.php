@@ -246,12 +246,45 @@ class ReportController extends Controller
         $canToggleTargetStatus = $target instanceof Community
             || ($target instanceof User && ! $target->isAdmin() && $target->id !== Auth::id());
 
+        $targetSuspendedAtLabel = null;
+        if (($target instanceof Community || $target instanceof User) && ! $target->is_active && $target->suspended_at) {
+            $targetSuspendedAtLabel = $target->suspended_at
+                ->timezone(config('app.timezone', 'Asia/Jakarta'))
+                ->translatedFormat('d M Y, H:i') . ' WIB';
+        }
+
+        $rawImages = $report->evidence_images;
+        if (is_string($rawImages)) {
+            $decoded = json_decode($rawImages, true);
+            $rawImages = is_array($decoded) ? $decoded : (filled($rawImages) ? [$rawImages] : []);
+        }
+
+        $evidenceItems = [];
+        if (is_iterable($rawImages)) {
+            foreach ($rawImages as $index => $imgPath) {
+                if (! is_string($imgPath) || trim($imgPath) === '') {
+                    continue;
+                }
+
+                $evidenceItems[] = [
+                    'index' => $index,
+                    'name' => basename(str_replace('\\', '/', $imgPath)),
+                    'url' => route('reports.evidence', [
+                        'report' => $report->id,
+                        'index' => $index,
+                    ]),
+                ];
+            }
+        }
+
         return view('admin.reports.show', compact(
             'report',
             'auditLogs',
             'reporterRoleLabel',
             'targetRoleLabel',
-            'canToggleTargetStatus'
+            'canToggleTargetStatus',
+            'targetSuspendedAtLabel',
+            'evidenceItems'
         ));
     }
 
