@@ -23,18 +23,14 @@
     $isTimeLocked = $schedule->exists && $activeParticipants > 0;
 @endphp
 
-<div x-data="{
-    form: @json($initialForm),
-    capacityType: @json($initialForm['capacity_type']),
-    isVerified: @json($isVerified),
-    isTimeLocked: @json($isTimeLocked)
-}" class="space-y-6">
+<div x-data="scheduleForm()" class="space-y-6">
+    <script type="application/json" id="schedule-form-data">@json($initialForm)</script>
 
     {{-- Kategori Cabor (Otomatis dari Komunitas) --}}
     <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.504-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.004 0V5.625c0-.621-.504-1.125-1.125-1.125H9.375c-.621 0-1.125.504-1.125 1.125v8.625" />
                 </svg>
             </div>
@@ -52,9 +48,11 @@
     {{-- Alert jika waktu terkunci --}}
     @if($isTimeLocked)
         <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
-            <span class="text-lg">⚠️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
             <div>
-                <strong class="font-bold">Tanggal & Waktu Terkunci:</strong>
+                <strong class="font-bold">Tanggal &amp; Waktu Terkunci:</strong>
                 Sesi jadwal ini sudah memiliki <strong>{{ $activeParticipants }} peserta aktif</strong> terdaftar. Tanggal dan jam tidak dapat diubah demi kenyamanan peserta. Jika ingin mengganti jadwal pelaksanaan, silakan batalkan sesi ini dan buat jadwal baru.
             </div>
         </div>
@@ -222,8 +220,11 @@
                            x-model="form.repeat_weekly_monthly"
                            class="mt-0.5 rounded text-rose-600 focus:ring-rose-500">
                     <div>
-                        <span class="block text-xs font-bold text-slate-800">
-                            🔁 Ulangi tiap minggu sampai akhir bulan ini
+                        <span class="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                            </svg>
+                            <span>Ulangi tiap minggu sampai akhir bulan ini</span>
                         </span>
                         <span class="text-[11px] text-slate-600 block mt-0.5">
                             Jika dicentang, sistem otomatis membuat satu sesi per minggu pada hari yang sama mulai dari tanggal yang dipilih hingga akhir bulan berjalan (berbagi ID Seri).
@@ -234,7 +235,10 @@
         @elseif($schedule->series_id)
             <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <div class="text-xs text-rose-700 font-semibold flex items-center gap-1.5">
-                    <span>🔗</span> Sesi ini merupakan bagian dari jadwal berseri mingguan.
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    </svg>
+                    <span>Sesi ini merupakan bagian dari jadwal berseri mingguan.</span>
                 </div>
                 @php($selectedEditScope = old('edit_scope', 'single'))
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -399,8 +403,12 @@
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                            <span class="text-amber-500">🔥</span> Fitur Streak Olahraga
+                        <span class="text-xs font-bold text-slate-900 inline-flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" />
+                            </svg>
+                            <span>Fitur Streak Olahraga</span>
                         </span>
                         @if($isVerified)
                             <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
@@ -469,3 +477,42 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function scheduleForm() {
+        const el = document.getElementById('schedule-form-data');
+        let parsed = {};
+        if (el) {
+            try {
+                parsed = JSON.parse(el.textContent || '{}');
+            } catch (e) {
+                parsed = {};
+            }
+        }
+
+        const initialCapacityType = parsed.capacity_type ?? 'unlimited';
+
+        return {
+            form: {
+                title: parsed.title ?? '',
+                level: parsed.level ?? 'all_levels',
+                description: parsed.description ?? '',
+                location: parsed.location ?? '',
+                maps_url: parsed.maps_url ?? '',
+                date: parsed.date ?? '',
+                start_time: parsed.start_time ?? '07:00',
+                end_time: parsed.end_time ?? '09:00',
+                capacity_type: initialCapacityType,
+                capacity: parsed.capacity ?? '',
+                repeat_weekly_monthly: Boolean(parsed.repeat_weekly_monthly),
+                is_active: parsed.is_active !== undefined ? Boolean(parsed.is_active) : true,
+                streak_enabled: Boolean(parsed.streak_enabled),
+            },
+            capacityType: initialCapacityType,
+            isVerified: @json($isVerified),
+            isTimeLocked: @json($isTimeLocked),
+        };
+    }
+</script>
+@endpush
