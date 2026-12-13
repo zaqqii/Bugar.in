@@ -53,6 +53,7 @@
          scheduleId: {{ $schedule->id }},
          scanEndpoint: "{{ route('penyedia-komunitas.jadwal.checkin.scan', $schedule) }}",
          participantsEndpoint: "{{ route('penyedia-komunitas.jadwal.checkin.participants', $schedule) }}",
+         noShowEndpointTemplate: "{{ route('penyedia-komunitas.jadwal.checkin.no-show', [$schedule, '__participant__']) }}",
          manualCheckinBase: "{{ url('/penyedia-komunitas/jadwal/' . $schedule->id . '/checkin/manual') }}",
          csrfToken: "{{ csrf_token() }}",
          initialParticipants: @json($initialParticipantsData),
@@ -318,6 +319,15 @@
 
         {{-- Kolom Kanan: Ringkasan Kehadiran & Tabel Peserta (lg:col-span-7) --}}
         <div class="lg:col-span-7 space-y-5">
+            <div x-show="noShowFeedback.message"
+                 x-cloak
+                 role="status"
+                 aria-live="polite"
+                 :class="noShowFeedback.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'"
+                 class="rounded-xl border p-3 text-sm font-semibold break-words">
+                <span x-text="noShowFeedback.message"></span>
+            </div>
+
             {{-- Metric Ringkasan Kehadiran --}}
             <div class="grid grid-cols-3 gap-3">
                 <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
@@ -479,13 +489,15 @@
                                                     <span x-show="p.isProcessing" class="animate-spin text-[10px]">🔄</span>
                                                     <span x-text="p.isProcessing ? 'Memproses...' : 'Hadir'"></span>
                                                 </button>
-                                                <button type="button"
-                                                        @click="doMarkNoShow(p)"
-                                                        :disabled="p.isProcessing"
-                                                        class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-600 font-bold text-[11px] transition"
-                                                        title="Tandai peserta Tidak Hadir (Menunggu dukungan service Rifat)">
-                                                    <span>Tidak Hadir</span>
-                                                </button>
+                                                @if($schedule->streak_enabled)
+                                                    <button type="button"
+                                                            @click="doMarkNoShow(p)"
+                                                            :disabled="p.isProcessing"
+                                                            class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 font-bold text-[11px] transition"
+                                                            title="Tandai peserta Tidak Hadir">
+                                                        <span x-text="p.isProcessing ? 'Memproses...' : 'Tidak Hadir'"></span>
+                                                    </button>
+                                                @endif
                                             </div>
                                         </template>
                                         <template x-if="p.status === 'attended'">
@@ -524,6 +536,7 @@ function checkinScanner(config) {
         scheduleId: config.scheduleId,
         scanEndpoint: config.scanEndpoint,
         participantsEndpoint: config.participantsEndpoint,
+        noShowEndpointTemplate: config.noShowEndpointTemplate,
         manualCheckinBase: config.manualCheckinBase,
         csrfToken: config.csrfToken,
         participants: config.initialParticipants || [],
@@ -554,6 +567,7 @@ function checkinScanner(config) {
             current_streak: 0,
             total_points: 0
         },
+        noShowFeedback: { type: '', message: '' },
 
         initScanner() {
             // Polling berkala setiap 15 detik
@@ -809,9 +823,46 @@ function checkinScanner(config) {
 
         doMarkNoShow(participant) {
             if (participant.isProcessing) return;
-            if (!confirm(`Tandai ${participant.user_name} sebagai TIDAK HADIR?`)) return;
+            if (!confirm('Tandai peserta ini tidak hadir?')) return;
 
-            alert('Fitur "Tidak Hadir" belum didukung oleh AttendanceService di backend (Rifat). Status peserta belum diubah.');
+            participant.isProcessing = true;
+            this.noShowFeedback = { type: '', message: '' };
+
+            const endpoint = this.noShowEndpointTemplate.replace('__participant__', encodeURIComponent(participant.id));
+
+            fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                return { ok: response.ok, data };
+            })
+            .then(({ ok, data }) => {
+                const message = data.message || 'Permintaan Tidak Hadir tidak dapat diproses.';
+
+                if (!ok || !data.success) {
+                    this.noShowFeedback = { type: 'error', message };
+                    return;
+                }
+
+                participant.status = data.participant?.status || 'no_show';
+                this.noShowFeedback = { type: 'success', message };
+                this.fetchParticipants(true);
+            })
+            .catch(() => {
+                this.noShowFeedback = {
+                    type: 'error',
+                    message: 'Terjadi kesalahan jaringan saat menandai peserta Tidak Hadir.'
+                };
+            })
+            .finally(() => {
+                participant.isProcessing = false;
+            });
         },
 
         fetchParticipants(isSilent = false) {
