@@ -833,9 +833,10 @@
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
                             ⏳ Pengajuan Sedang Ditinjau Admin
                         </button>
-                    @elseif($canClaimFree)
+                   @elseif($canClaimFree)
                         <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST">
                             @csrf
+                            <input type="hidden" name="_active_tab" value="verifikasi">
                             <input type="hidden" name="verification_type" value="free">
                             <button type="submit"
                                     class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-2 transition hover:-translate-y-0.5 cursor-pointer">
@@ -922,7 +923,7 @@
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold text-center cursor-not-allowed">
                             Komunitas Sudah Terverifikasi
                         </button>
-                    @elseif($community?->verification_status === 'pending')
+                   @elseif($community?->verification_status === 'pending' && !empty($community?->verification_requested_at))
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
                             ⏳ Pengajuan Sedang Ditinjau Admin
                         </button>
@@ -1113,6 +1114,7 @@
 
             <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST" class="space-y-5">
                 @csrf
+                <input type="hidden" name="_active_tab" value="verifikasi">
                 <input type="hidden" name="verification_type" value="paid">
 
                 {{-- Order Summary --}}
