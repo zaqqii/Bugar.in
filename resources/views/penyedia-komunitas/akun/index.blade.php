@@ -923,7 +923,7 @@
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold text-center cursor-not-allowed">
                             Komunitas Sudah Terverifikasi
                         </button>
-                    @elseif($community?->verification_status === 'pending')
+                   @elseif($community?->verification_status === 'pending' && !empty($community?->verification_requested_at))
                         <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
                             ⏳ Pengajuan Sedang Ditinjau Admin
                         </button>

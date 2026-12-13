@@ -76,6 +76,9 @@
                 </thead>
                 <tbody class="divide-y divide-slate-800/70 text-xs">
                     @forelse($verifications as $item)
+                        @php
+                            $verificationPayment = $item->payments->firstWhere('purpose', \App\Models\Payment::PURPOSE_COMMUNITY_VERIFICATION);
+                        @endphp
                         <tr class="hover:bg-slate-900/50 transition">
                             <td class="px-5 py-4">
                                 <div class="font-bold text-white text-sm">{{ $item->name }}</div>
@@ -104,9 +107,6 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4 font-mono text-slate-300">
-                                @php
-                                    $verificationPayment = $item->payments->firstWhere('purpose', \App\Models\Payment::PURPOSE_COMMUNITY_VERIFICATION);
-                                @endphp
                                 {{ $verificationPayment?->method === 'qris' ? 'QRIS' : ($item->verification_payment_method ?? '-') }}
                                 @if($item->verification_type === 'paid')
                                     <div class="mt-2 space-y-1 text-[11px] normal-case text-slate-400">
@@ -131,9 +131,8 @@
                             <td class="px-5 py-4 font-semibold text-white">
                                 {{ number_format((int) $item->followers_count) }}
                             </td>
-                           <td class="px-5 py-4 text-right">
+                            <td class="px-5 py-4 text-right">
                                 <div x-data="{ detailModalOpen: false }" class="inline-flex items-center justify-end gap-2">
-                                    {{-- Tombol Lihat Detail Permohonan & Bukti --}}
                                     <button type="button"
                                         @click="detailModalOpen = true"
                                         class="px-3 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
@@ -144,7 +143,7 @@
                                         <span class="text-[11px] text-amber-300">Menunggu bukti transfer</span>
                                     @else
                                         <form method="POST" action="{{ route('admin.verifications.approve', $item) }}"
-                                            onsubmit="return confirm('Konfirmasi: Setujui permohonan verifikasi untuk komunitas \'{{ addslashes($item->name) }}\'?')">
+                                              onsubmit="return confirm('Konfirmasi: Setujui permohonan verifikasi untuk komunitas \'{{ addslashes($item->name) }}\'?')">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit"
@@ -162,9 +161,9 @@
 
                                     {{-- Modal Detail Permohonan --}}
                                     <div x-show="detailModalOpen" x-cloak
-                                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-                                        <div @click.away="detailModalOpen = false"
-                                            class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-700 p-6 shadow-2xl text-left text-xs text-slate-200 space-y-4">
+                                         class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                                        <div @click.outside="detailModalOpen = false"
+                                             class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-700 p-6 shadow-2xl text-left text-xs text-slate-200 space-y-4">
                                             <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
                                                 <div>
                                                     <h3 class="text-base font-bold text-white">Detail Permohonan Verifikasi</h3>
@@ -191,7 +190,7 @@
                                                             @if($verificationPayment->proof_path)
                                                                 <p class="pt-1">
                                                                     <a href="{{ route('payments.proof', $verificationPayment) }}" target="_blank" rel="noopener"
-                                                                    class="inline-flex items-center gap-1 text-cyan-300 underline font-semibold">
+                                                                       class="inline-flex items-center gap-1 text-cyan-300 underline font-semibold">
                                                                         Cek / Lihat Bukti Transfer Privat
                                                                     </a>
                                                                 </p>
@@ -203,10 +202,16 @@
                                                 @endif
                                             </div>
 
-                                            <div class="flex justify-end pt-2">
+                                            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
                                                 <button type="button" @click="detailModalOpen = false"
                                                     class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
                                                     Tutup
+                                                </button>
+
+                                                <button type="button"
+                                                    @click="detailModalOpen = false; openReject('{{ route('admin.verifications.reject', $item) }}', '{{ addslashes($item->name) }}')"
+                                                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+                                                    Tolak Permohonan
                                                 </button>
                                             </div>
                                         </div>
