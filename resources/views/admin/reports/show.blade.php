@@ -106,9 +106,19 @@
                             <div class="text-[11px] text-slate-400">
                                 Status:
                                 <span class="font-semibold {{ $target->is_active ? 'text-emerald-400' : 'text-rose-400' }}">
-                                    {{ $target->is_active ? 'Aktif' : 'Dinonaktifkan' }}
+                                    {{ $target->is_active ? 'Aktif' : 'Ditangguhkan' }}
                                 </span>
                             </div>
+                            @if(! $target->is_active && ($target->suspended_reason || $targetSuspendedAtLabel))
+                                <div class="mt-2 p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30 text-[11px] text-rose-200 space-y-0.5 break-words">
+                                    @if($target->suspended_reason)
+                                        <div><span class="font-semibold text-rose-300">Alasan:</span> {{ $target->suspended_reason }}</div>
+                                    @endif
+                                    @if($targetSuspendedAtLabel)
+                                        <div class="font-mono text-[10px] text-rose-200/80">{{ $targetSuspendedAtLabel }}</div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @elseif($targetType === 'User')
@@ -124,9 +134,19 @@
                             <div class="text-[11px] text-slate-400">
                                 Status akun:
                                 <span class="font-semibold {{ $target->is_active ? 'text-emerald-400' : 'text-rose-400' }}">
-                                    {{ $target->is_active ? 'Aktif' : 'Dinonaktifkan' }}
+                                    {{ $target->is_active ? 'Aktif' : 'Ditangguhkan' }}
                                 </span>
                             </div>
+                            @if(! $target->is_active && ($target->suspended_reason || $targetSuspendedAtLabel))
+                                <div class="mt-2 p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30 text-[11px] text-rose-200 space-y-0.5 break-words">
+                                    @if($target->suspended_reason)
+                                        <div><span class="font-semibold text-rose-300">Alasan:</span> {{ $target->suspended_reason }}</div>
+                                    @endif
+                                    @if($targetSuspendedAtLabel)
+                                        <div class="font-mono text-[10px] text-rose-200/80">{{ $targetSuspendedAtLabel }}</div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @else
@@ -181,19 +201,19 @@
             </div>
         </div>
 
-        {{-- Bukti pendukung --}}
-        <div class="space-y-1.5 pt-1">
+        {{-- Bukti pendukung (Route privat berotorisasi LAP-01) --}}
+        <div class="space-y-2 pt-1">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bukti pendukung</span>
             @if($report->evidence)
-                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 text-xs text-slate-300 truncate">
+                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-xs text-slate-300 min-w-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
                         </svg>
                         <span class="font-mono text-[11px] truncate">{{ $report->evidence }}</span>
                     </div>
                     <a href="{{ $report->evidence }}" target="_blank" rel="noopener noreferrer"
-                       class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors flex-shrink-0 inline-flex items-center gap-1">
+                       class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors flex-shrink-0 inline-flex items-center justify-center gap-1 w-full sm:w-auto">
                         <span>Buka tautan</span>
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
@@ -202,15 +222,7 @@
                 </div>
             @endif
 
-            @php
-                $evidenceImages = $report->evidence_images;
-                if (is_string($evidenceImages)) {
-                    $decoded = json_decode($evidenceImages, true);
-                    $evidenceImages = is_array($decoded) ? $decoded : (filled($evidenceImages) ? [$evidenceImages] : []);
-                }
-            @endphp
-
-            @if(!empty($evidenceImages) && is_iterable($evidenceImages))
+            @if(! empty($evidenceItems))
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                     @foreach($evidenceImages as $imgPath)
                         @php
@@ -228,7 +240,7 @@
                 </div>
             @endif
 
-            @if(!$report->evidence && empty($evidenceImages))
+            @if(! $report->evidence && empty($evidenceItems))
                 <div class="p-3 rounded-xl bg-slate-950/40 border border-dashed border-slate-800 text-xs text-slate-500 italic">
                     Tidak ada bukti lampiran tambahan.
                 </div>
@@ -461,9 +473,19 @@
                     <p class="text-xs text-slate-400 mt-0.5">
                         Status saat ini:
                         <span class="font-bold {{ $targetObj->is_active ? 'text-emerald-400' : 'text-rose-400' }}">
-                            {{ $targetObj->is_active ? 'Aktif' : 'Dinonaktifkan' }}
+                            {{ $targetObj->is_active ? 'Aktif' : 'Ditangguhkan' }}
                         </span>
                     </p>
+                    @if(! $targetObj->is_active && ($targetObj->suspended_reason || $targetSuspendedAtLabel))
+                        <div class="mt-2 p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30 text-[11px] text-rose-200 space-y-0.5 break-words">
+                            @if($targetObj->suspended_reason)
+                                <div><span class="font-semibold text-rose-300">Alasan penangguhan:</span> {{ $targetObj->suspended_reason }}</div>
+                            @endif
+                            @if($targetSuspendedAtLabel)
+                                <div class="font-mono text-[10px] text-rose-200/80">Sejak {{ $targetSuspendedAtLabel }}</div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
                 <div>
