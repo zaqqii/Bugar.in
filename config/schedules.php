@@ -25,6 +25,9 @@ return [
     // Flag enforcement no-show (default false)
     'no_show_enforcement' => (bool) env('SCHEDULE_NO_SHOW_ENFORCEMENT', false),
 
+    // Masa toleransi setelah sesi jadwal berakhir sebelum peserta ditandai no_show (menit)
+    'no_show_tolerance_minutes' => 30,
+
     /*
     |--------------------------------------------------------------------------
     | Aturan Check-in QR & Kehadiran Sesi

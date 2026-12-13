@@ -209,6 +209,7 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::get('/jadwal/{schedule}/checkin/participants', [PenyediaJadwalController::class, 'checkinParticipantsJson'])->name('jadwal.checkin.participants');
     Route::post('/jadwal/{schedule}/checkin/scan', [PenyediaJadwalController::class, 'checkinScan'])->middleware('throttle:60,1')->name('jadwal.checkin.scan');
     Route::post('/jadwal/{schedule}/checkin/manual/{participant}', [PenyediaJadwalController::class, 'checkinManual'])->middleware('throttle:60,1')->name('jadwal.checkin.manual');
+    Route::post('/jadwal/{schedule}/checkin/no-show/{participant}', [PenyediaJadwalController::class, 'markNoShow'])->middleware('throttle:60,1')->name('jadwal.checkin.no-show');
     Route::get('/jadwal/{schedule}/edit', [PenyediaJadwalController::class, 'edit'])->name('jadwal.edit');
     Route::put('/jadwal/{schedule}', [PenyediaJadwalController::class, 'update'])->name('jadwal.update');
     Route::delete('/jadwal/{schedule}', [PenyediaJadwalController::class, 'destroy'])->name('jadwal.destroy');
