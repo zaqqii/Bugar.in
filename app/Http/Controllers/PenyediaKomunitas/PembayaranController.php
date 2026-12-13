@@ -28,10 +28,20 @@ class PembayaranController extends Controller
         $query = Payment::query()
             ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
             ->whereIn('community_id', Community::query()->select('id')->where('owner_id', $user->getKey()))
-            ->whereHas('participant', function ($participantQuery) {
-                $participantQuery
-                    ->where('status', 'waiting_payment')
-                    ->where('participatable_type', Event::class);
+            ->where(function ($outerQuery) {
+                $outerQuery->whereHas('participant', function ($participantQuery) {
+                    $participantQuery
+                        ->where('status', 'waiting_payment')
+                        ->where('participatable_type', Event::class);
+                })->orWhere(function ($lateReviewQuery) {
+                    $lateReviewQuery
+                        ->where('status', Payment::STATUS_PROOF_UPLOADED)
+                        ->whereHas('participant', function ($participantQuery) {
+                            $participantQuery
+                                ->where('status', 'cancelled')
+                                ->where('participatable_type', Event::class);
+                        });
+                });
             })
             ->with([
                 'community:id,name',

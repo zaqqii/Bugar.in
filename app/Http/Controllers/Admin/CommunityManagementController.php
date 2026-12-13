@@ -18,7 +18,7 @@ class CommunityManagementController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Community::query();
+        $query = Community::with('owner:id,name,email');
 
         // 1. Filter Pencarian Nama Komunitas
         if ($request->filled('search')) {

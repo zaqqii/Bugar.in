@@ -11,6 +11,7 @@ use App\Models\Participant;
 use App\Models\Schedule;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\AuditLogger;
 use App\Services\CheckinTokenService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
@@ -352,7 +353,10 @@ class JadwalController extends Controller
         }
 
         $participantsQuery = $schedule->participants()
-            ->with(['user', 'attendance'])
+            ->with([
+                'user' => fn ($query) => $query->select('id', 'name', 'avatar', 'username'),
+                'attendance',
+            ])
             ->orderBy('registered_at', 'desc');
 
         if ($filterStatus !== null) {
@@ -368,12 +372,26 @@ class JadwalController extends Controller
             ->pluck('cnt', 'status');
 
         $activeParticipantsCount = ($statusCounts->get('registered', 0) + $statusCounts->get('attended', 0));
+        $participantSummary = [
+            'total' => $statusCounts->sum(),
+            'registered' => (int) $statusCounts->get('registered', 0),
+            'attended' => (int) $statusCounts->get('attended', 0),
+            'no_show' => (int) $statusCounts->get('no_show', 0),
+            'cancelled' => (int) $statusCounts->get('cancelled', 0),
+        ];
         $capacityDisplay = [
             'filled' => $activeParticipantsCount,
             'is_full' => $schedule->capacity !== null && $activeParticipantsCount >= $schedule->capacity,
             'percentage' => $schedule->capacity ? (int) min(100, round(($activeParticipantsCount / $schedule->capacity) * 100)) : null,
             'remaining' => $schedule->capacity === null ? null : max(0, $schedule->capacity - $activeParticipantsCount),
         ];
+        $canUseQrCheckin = $community->isVerified() && (bool) $schedule->streak_enabled;
+        $qrCheckinAvailable = $canUseQrCheckin
+            && $schedule->date
+            && Carbon::parse($schedule->date, config('app.timezone', 'Asia/Jakarta'))->isToday()
+            && $schedule->is_active
+            && !$schedule->isCancelled()
+            && $schedule->status !== 'completed';
 
         // Riwayat kehadiran peserta di komunitas ini dihitung dengan SATU query groupBy
         $userIds = $participants->pluck('user_id')->filter()->unique()->values();
@@ -402,7 +420,10 @@ class JadwalController extends Controller
             'capacityDisplay'        => $capacityDisplay,
             'attendanceStats'        => $attendanceStats,
             'statusCounts'           => $statusCounts,
+            'participantSummary'     => $participantSummary,
             'filterStatus'           => $filterStatus,
+            'canUseQrCheckin'        => $canUseQrCheckin,
+            'qrCheckinAvailable'     => $qrCheckinAvailable,
             'scheduleTimezone'       => $this->timezoneLabel(config('app.timezone', 'Asia/Jakarta')),
         ]);
     }
@@ -812,16 +833,46 @@ class JadwalController extends Controller
             abort(404);
         }
 
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = filled($validated['reason'] ?? null)
+            ? trim($validated['reason'])
+            : 'Diblokir oleh pengelola komunitas.';
+
         $userId = $participant->user_id;
         $community = $schedule->community;
 
-        DB::transaction(function () use ($community, $userId, $request) {
-            CommunityBlock::firstOrCreate([
+        DB::transaction(function () use ($community, $userId, $reason) {
+            $block = CommunityBlock::where('community_id', $community->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            $oldValues = $block ? [
+                'blocked_by' => $block->blocked_by,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+            ] : null;
+
+            if (! $block) {
+                $block = new CommunityBlock();
+                $block->community_id = $community->id;
+                $block->user_id = $userId;
+            }
+
+            $block->blocked_by = Auth::id();
+            $block->reason = $reason;
+            $block->blocked_until = now()->addDay();
+            $block->save();
+
+            AuditLogger::record('community.participant_blocked', $block, $oldValues, [
                 'community_id' => $community->id,
                 'user_id' => $userId,
-            ], [
-                'blocked_by' => Auth::id(),
-                'reason' => $request->input('reason', 'Diblokir oleh pengelola komunitas.'),
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+                'source' => 'schedule',
             ]);
 
             // Batalkan seluruh partisipasi jadwal mendatang user ini di komunitas ini
@@ -863,6 +914,7 @@ class JadwalController extends Controller
         $community = Community::where('owner_id', $user->id)->firstOrFail();
 
         $blocks = CommunityBlock::where('community_id', $community->id)
+            ->active()
             ->with([
                 'user' => fn($q) => $q->select('id', 'name', 'avatar', 'username'),
                 'blocker' => fn($q) => $q->select('id', 'name'),
@@ -889,6 +941,11 @@ class JadwalController extends Controller
         }
 
         $userName = $block->user?->name ?? 'Pengguna';
+        AuditLogger::record('community.participant_unblocked', $block, [
+            'community_id' => $block->community_id,
+            'user_id' => $block->user_id,
+            'blocked_until' => $block->blocked_until?->toIso8601String(),
+        ], null);
         $block->delete();
 
         return back()->with('success', "Blokir untuk {$userName} berhasil dibuka.");
@@ -1259,6 +1316,75 @@ class JadwalController extends Controller
                     'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
                 ], 500);
             }
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Menandai satu peserta jadwal sebagai Tidak Hadir (no_show) dari halaman scanner.
+     */
+    public function markNoShow(
+        Request $request,
+        Schedule $schedule,
+        Participant $participant,
+        AttendanceService $attendanceService
+    ) {
+        $this->authorizeScheduleOwnership($schedule);
+
+        if ($participant->participatable_type !== Schedule::class || (int) $participant->participatable_id !== (int) $schedule->id) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'wrong_session',
+                    'message' => 'Peserta tidak terdaftar pada sesi jadwal ini.',
+                ], 404);
+            }
+            abort(404);
+        }
+
+        try {
+            $result = $attendanceService->markScheduleNoShow($participant, Auth::user());
+            $user = $result['user'] ?? $participant->user;
+            $message = $result['message'] ?? "Peserta {$user->name} berhasil ditandai Tidak Hadir.";
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'participant' => [
+                        'id' => $participant->id,
+                        'status' => 'no_show',
+                    ],
+                ]);
+            }
+
+            return back()->with('success', $message);
+        } catch (CheckinException $e) {
+            $httpStatus = match ($e->getErrorCode()) {
+                'forbidden' => 403,
+                'wrong_session' => 404,
+                'cannot_mark_no_show', 'not_registered', 'session_cancelled' => 409,
+                default => 422,
+            };
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => $e->getErrorCode(),
+                    'message' => $e->getMessage(),
+                ], $httpStatus);
+            }
+
+            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'system_error',
+                    'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
     }

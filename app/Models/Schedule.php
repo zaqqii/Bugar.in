@@ -221,57 +221,6 @@ class Schedule extends Model
             return;
         }
 
-        if (!$this->isFinished() || $this->isCancelled()) {
-            return;
-        }
-
-        DB::transaction(function () {
-            $unattended = $this->participants()
-                ->where('status', 'registered')
-                ->lockForUpdate()
-                ->get();
-
-            if ($unattended->isEmpty()) {
-                return;
-            }
-
-            $userIds = $unattended->pluck('user_id')->unique();
-
-            $this->participants()
-                ->where('status', 'registered')
-                ->update([
-                    'status' => 'no_show',
-                    'updated_at' => now(),
-                ]);
-
-            $windowDays = config('schedules.no_show_window_days', 30);
-            $threshold = config('schedules.no_show_threshold', 3);
-            $durationMonths = config('schedules.block_duration_months', 1);
-            $tz = config('app.timezone', 'Asia/Jakarta');
-            $cutoffDate = Carbon::now($tz)->subDays($windowDays)->toDateString();
-
-            foreach ($userIds as $userId) {
-                $user = User::where('id', $userId)->lockForUpdate()->first();
-                if (!$user) {
-                    continue;
-                }
-
-                $noShowCount = Participant::where('user_id', $userId)
-                    ->where('participatable_type', Schedule::class)
-                    ->where('status', 'no_show')
-                    ->whereHasMorph('participatable', [Schedule::class], function ($q) use ($cutoffDate) {
-                        $q->whereDate('date', '>=', $cutoffDate);
-                    })
-                    ->count();
-
-                if ($noShowCount >= $threshold) {
-                    if (!$user->join_blocked_until || $user->join_blocked_until->isPast()) {
-                        $user->update([
-                            'join_blocked_until' => Carbon::now($tz)->addMonths($durationMonths),
-                        ]);
-                    }
-                }
-            }
-        });
+        app(\App\Services\AttendanceService::class)->markOverdueScheduleNoShows($this);
     }
 }

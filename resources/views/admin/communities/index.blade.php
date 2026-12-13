@@ -3,13 +3,17 @@
 @section('title', 'Kelola Klub & Komunitas — Console Ops')
 
 @section('content')
-<div class="min-h-screen bg-[#0B1120] text-slate-100 p-6 lg:p-8 space-y-6 font-sans">
+<div class="min-h-screen bg-[#0B1120] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6 font-sans">
 
-    {{-- Flash Alert --}}
-    @if(session('success'))
-        <div class="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-sm">
-            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">✓</span>
-            <span>{{ session('success') }}</span>
+    {{-- Validasi Alert --}}
+    @if($errors->any())
+        <div role="alert" class="p-4 rounded-xl bg-rose-950/60 border border-rose-500/30 text-rose-200 text-xs space-y-1">
+            <div class="font-bold text-rose-300">Validasi gagal:</div>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $error)
+                    <li class="break-words">{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -43,8 +47,8 @@
                 <div class="text-xl font-bold text-rose-400 mt-0.5">{{ $stats['suspended'] }}</div>
             </div>
             <div class="px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Nonaktif</div>
-                <div class="text-xl font-bold text-slate-300 mt-0.5">{{ $stats['inactive'] }}</div>
+                <div class="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">Ditangguhkan</div>
+                <div class="text-xl font-bold text-rose-300 mt-0.5">{{ $stats['inactive'] }}</div>
             </div>
         </div>
     </div>
@@ -92,7 +96,7 @@
                     class="w-full rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-slate-100 px-3.5 py-2.5 focus:outline-none focus:border-blue-500 cursor-pointer">
                     <option value="">Semua Status Operasional</option>
                     <option value="1" @selected(request('is_active') === '1')>Aktif</option>
-                    <option value="0" @selected(request('is_active') === '0')>Nonaktif</option>
+                    <option value="0" @selected(request('is_active') === '0')>Ditangguhkan</option>
                 </select>
             </div>
 
@@ -132,6 +136,71 @@
         {{-- Isi Tabel --}}
         <div id="table-container">
             @include('admin.communities.partials.table', ['communities' => $communities])
+        </div>
+    </div>
+
+    {{-- Modal Penangguhan Komunitas (Alasan Wajib Minimal 10 Karakter) --}}
+    <div id="suspendCommunityModal"
+         class="fixed inset-0 z-50 {{ $errors->has('reason') && old('suspend_target_url') ? 'flex' : 'hidden' }} items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="suspendCommunityModalTitle">
+        <div class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-700 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+                <div class="min-w-0">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30 mb-1.5">
+                        Konfirmasi Penangguhan
+                    </span>
+                    <h3 id="suspendCommunityModalTitle" class="text-base font-bold text-white break-words">
+                        Tangguhkan Komunitas <span id="suspendCommunityName">{{ old('suspend_target_name') }}</span>
+                    </h3>
+                </div>
+                <button type="button" data-close-suspend-modal class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                Komunitas yang ditangguhkan akan dinonaktifkan dari operasional publik sampai diaktifkan kembali oleh administrator.
+            </div>
+
+            <form id="suspendCommunityForm"
+                  method="POST"
+                  action="{{ old('suspend_target_url', '') }}"
+                  onsubmit="return confirm('Yakin ingin menangguhkan komunitas ini?');"
+                  class="space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" id="suspendTargetUrlInput" name="suspend_target_url" value="{{ old('suspend_target_url', '') }}">
+                <input type="hidden" id="suspendTargetNameInput" name="suspend_target_name" value="{{ old('suspend_target_name', '') }}">
+
+                <div>
+                    <label for="community_list_suspend_reason" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                        Alasan Penangguhan <span class="text-rose-400">* (minimal 10 karakter)</span>
+                    </label>
+                    <textarea id="community_list_suspend_reason"
+                              name="reason"
+                              rows="4"
+                              required
+                              minlength="10"
+                              maxlength="1000"
+                              placeholder="Jelaskan alasan penangguhan komunitas minimal 10 karakter..."
+                              class="w-full rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-100 placeholder-slate-500 p-3 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">{{ old('reason') }}</textarea>
+                    @error('reason')
+                        <p class="text-xs text-rose-400 mt-1.5">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
+                    <button type="button"
+                            data-close-suspend-modal
+                            class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition cursor-pointer">
+                        Konfirmasi &amp; Tangguhkan
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -197,8 +266,46 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Paginasi via AJAX
+    // Paginasi & Tombol Tangguhkan via Event Delegation (tetap bekerja setelah AJAX)
+    const suspendModal = document.getElementById('suspendCommunityModal');
+    const suspendForm = document.getElementById('suspendCommunityForm');
+    const suspendNameEl = document.getElementById('suspendCommunityName');
+    const suspendUrlInput = document.getElementById('suspendTargetUrlInput');
+    const suspendNameInput = document.getElementById('suspendTargetNameInput');
+
+    function closeSuspendModal() {
+        if (suspendModal) {
+            suspendModal.classList.add('hidden');
+            suspendModal.classList.remove('flex');
+        }
+    }
+
+    document.querySelectorAll('[data-close-suspend-modal]').forEach(btn => {
+        btn.addEventListener('click', closeSuspendModal);
+    });
+
+    if (suspendModal) {
+        suspendModal.addEventListener('click', function (e) {
+            if (e.target === suspendModal) {
+                closeSuspendModal();
+            }
+        });
+    }
+
     tableContainer.addEventListener('click', function (e) {
+        const suspendBtn = e.target.closest('[data-open-suspend-community]');
+        if (suspendBtn && suspendModal && suspendForm) {
+            const url = suspendBtn.getAttribute('data-suspend-url') || '';
+            const name = suspendBtn.getAttribute('data-community-name') || '';
+            suspendForm.setAttribute('action', url);
+            if (suspendNameEl) suspendNameEl.textContent = name;
+            if (suspendUrlInput) suspendUrlInput.value = url;
+            if (suspendNameInput) suspendNameInput.value = name;
+            suspendModal.classList.remove('hidden');
+            suspendModal.classList.add('flex');
+            return;
+        }
+
         const link = e.target.closest('.pagination a, nav a');
         if (link && link.href) {
             e.preventDefault();

@@ -5,11 +5,13 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 use App\Exceptions\CheckinException;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Models\CommunityBlock;
 use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\AuditLogger;
 use App\Services\UserLevelService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
@@ -944,6 +946,7 @@ class EventController extends Controller
         }
 
         $level5MinPoints = (int) config('points.levels.5.min_points', 2000);
+        $isPaidEvent = (float) $event->registration_fee > 0;
 
         // Query peserta: privasi ketat (hanya id, name, avatar, total_points untuk hitung level),
         // muat relasi pembayaran untuk event berbayar, prioritaskan peserta Level 5 paling atas,
@@ -956,7 +959,7 @@ class EventController extends Controller
                 $q->select('id', 'participant_id', 'check_in_at', 'method');
             },
         ];
-        if ((float) $event->registration_fee > 0) {
+        if ($isPaidEvent) {
             $participantRelations['payments'] = fn($q) => $q
                 ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
                 ->orderByDesc('id');
@@ -987,6 +990,7 @@ class EventController extends Controller
             'percentage' => $event->fillPercentage(),
             'limit'      => $event->capacity,
         ];
+        $canDeleteEvent = $event->status === 'draft' || $statusCounts['total'] === 0;
 
         // Flag jendela waktu dari Event::attendanceWindow() (read-only)
         $window = $event->attendanceWindow();
@@ -1031,6 +1035,8 @@ class EventController extends Controller
             'statusCounts',
             'filterStatus',
             'capacity',
+            'isPaidEvent',
+            'canDeleteEvent',
             'windowInfo'
         ));
     }
@@ -1204,5 +1210,62 @@ class EventController extends Controller
             'session_cancelled'    => 409,
             default                => 422,
         };
+    }
+
+    /**
+     * Blokir peserta event dari komunitas selama 1 hari (tidak membatalkan pendaftaran event yang sudah ada).
+     */
+    public function blockParticipant(Request $request, Event $event, Participant $participant)
+    {
+        $this->authorizeEventOwnership($event);
+
+        if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = filled($validated['reason'] ?? null)
+            ? trim($validated['reason'])
+            : 'Diblokir oleh pengelola komunitas.';
+
+        $community = $event->community;
+        $userId = $participant->user_id;
+
+        DB::transaction(function () use ($community, $userId, $reason): void {
+            $block = CommunityBlock::where('community_id', $community->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            $oldValues = $block ? [
+                'blocked_by' => $block->blocked_by,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+            ] : null;
+
+            if (! $block) {
+                $block = new CommunityBlock();
+                $block->community_id = $community->id;
+                $block->user_id = $userId;
+            }
+
+            $block->blocked_by = Auth::id();
+            $block->reason = $reason;
+            $block->blocked_until = now()->addDay();
+            $block->save();
+
+            AuditLogger::record('community.participant_blocked', $block, $oldValues, [
+                'community_id' => $community->id,
+                'user_id' => $userId,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+                'source' => 'event',
+            ]);
+        });
+
+        return back()->with('success', 'Pengguna berhasil diblokir selama 1 hari dari komunitas ini. Pendaftaran event yang sudah ada tidak dibatalkan.');
     }
 }

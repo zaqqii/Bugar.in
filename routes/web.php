@@ -27,6 +27,10 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 Route::get('/payments/{payment}/proof', [\App\Http\Controllers\PaymentProofController::class, 'show'])
     ->middleware(['auth', 'active_user'])
     ->name('payments.proof');
+Route::get('/reports/{report}/evidence/{index}', [\App\Http\Controllers\ReportEvidenceController::class, 'show'])
+    ->whereNumber('index')
+    ->middleware(['auth', 'active_user', 'throttle:60,1'])
+    ->name('reports.evidence');
 Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\PenyediaKomunitas\AkunController::class, 'updatePaymentSettings'])
     ->middleware(['auth', 'active_user', 'community_owner'])
     ->name('penyedia-komunitas.akun.update-payment-settings');
@@ -58,6 +62,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(['active_user', 'admin'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::patch('/users/{user}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
@@ -140,27 +145,7 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group
     Route::post('/onboarding/sports', [ProfileController::class, 'saveOnboardingSports'])->name('onboarding.sports.store');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('/explore', function () {
-        $today = \Carbon\Carbon::now(config('app.timezone', 'Asia/Jakarta'))->toDateString();
-        $joinedScheduleIds = auth()->check()
-            ? \App\Models\Participant::where('user_id', auth()->id())
-                ->where('participatable_type', \App\Models\Schedule::class)
-                ->whereIn('status', ['registered', 'attended'])
-                ->pluck('participatable_id')
-                ->all()
-            : [];
-        return view('user.explore', [
-            'communities' => Community::with(['schedules' => fn($q) => $q->where('is_active', true)->whereNull('cancelled_at')->whereNotIn('status', ['cancelled', 'completed'])->whereDate('date', '>=', $today)->orderBy('date')->orderBy('start_time')])->where('is_active', true)->paginate(6),
-            'sportCategories' => Community::where('is_active', true)
-                                ->pluck('sport_category')
-                                ->map(fn($item) => trim($item))
-                                ->unique(fn($item) => strtolower($item))
-                                ->values(),
-            'cities' => Community::distinct()->pluck('city'),
-            'totalActiveSessions' => Schedule::where('is_active', true)->whereNull('cancelled_at')->whereNotIn('status', ['cancelled', 'completed'])->whereDate('date', '>=', $today)->count(),
-            'joinedScheduleIds' => $joinedScheduleIds,
-        ]);
-    })->name('explore');
+    Route::get('/explore', [CommunityController::class, 'explore'])->name('explore');
     Route::get('/communities/{id}', [CommunityController::class, 'show'])->name('communities.show');
     Route::post('/communities/{community}/follow', [DashboardController::class, 'followCommunity'])->name('communities.follow');
     Route::delete('/communities/{community}/unfollow', [DashboardController::class, 'unfollowCommunity'])->name('communities.unfollow');
@@ -176,7 +161,7 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'active_user'])->group
     Route::get('/riwayat/aktivitas', [DashboardController::class, 'verifiedActivitiesHistory'])->name('history.activities');
     Route::get('/riwayat/poin', [DashboardController::class, 'pointsHistoryIndex'])->name('history.points');
 
-    // Fitur Pelaporan Sisi User (AD-05 Bagian A)
+    // Fitur Pelaporan Sisi User
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/community/{community}', [UserReportController::class, 'createCommunity'])->name('reports.community.create');
     Route::post('/reports/community/{community}', [UserReportController::class, 'storeCommunity'])->middleware('throttle:6,1')->name('reports.community.store');
@@ -224,6 +209,7 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     Route::get('/jadwal/{schedule}/checkin/participants', [PenyediaJadwalController::class, 'checkinParticipantsJson'])->name('jadwal.checkin.participants');
     Route::post('/jadwal/{schedule}/checkin/scan', [PenyediaJadwalController::class, 'checkinScan'])->middleware('throttle:60,1')->name('jadwal.checkin.scan');
     Route::post('/jadwal/{schedule}/checkin/manual/{participant}', [PenyediaJadwalController::class, 'checkinManual'])->middleware('throttle:60,1')->name('jadwal.checkin.manual');
+    Route::post('/jadwal/{schedule}/checkin/no-show/{participant}', [PenyediaJadwalController::class, 'markNoShow'])->middleware('throttle:60,1')->name('jadwal.checkin.no-show');
     Route::get('/jadwal/{schedule}/edit', [PenyediaJadwalController::class, 'edit'])->name('jadwal.edit');
     Route::put('/jadwal/{schedule}', [PenyediaJadwalController::class, 'update'])->name('jadwal.update');
     Route::delete('/jadwal/{schedule}', [PenyediaJadwalController::class, 'destroy'])->name('jadwal.destroy');
@@ -249,13 +235,19 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
     // === ATTENDANCE EVENT (RF-10a) ===
     Route::post('/events/{event}/checkin/manual/{participant}', [PenyediaEventController::class, 'checkinManual'])->middleware('throttle:60,1')->name('events.checkin.manual');
     Route::post('/events/{event}/mark-no-show/{participant}', [PenyediaEventController::class, 'markNoShow'])->middleware('throttle:60,1')->name('events.mark-no-show');
-    Route::view('/statistik', 'penyedia-komunitas.statistik.index')->name('statistik.index');
+    Route::post('/events/{event}/participants/{participant}/block', [PenyediaEventController::class, 'blockParticipant'])->middleware('throttle:30,1')->name('events.participants.block');
+    Route::get('/statistik', [PenyediaDashboardController::class, 'statistik'])->name('statistik.index');
 
-    // Laporan Anggota Komunitas
+   // Laporan Anggota Komunitas & Pelaporan Peserta oleh Penyedia
     Route::get('/laporan', [PenyediaReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/{id}', [PenyediaReportController::class, 'show'])->name('laporan.show');
-    Route::post('/laporan/{id}/dismiss', [PenyediaReportController::class, 'dismiss'])->name('laporan.dismiss');
-    Route::post('/laporan/{id}/forward', [PenyediaReportController::class, 'forwardToAdmin'])->name('laporan.forward');
+    Route::post('/laporan/peserta/{user}', [PenyediaReportController::class, 'storeParticipant'])
+        ->middleware('throttle:6,1')
+        ->name('laporan.peserta.store');
+
+    // Profil Peserta Read-Only untuk Penyedia
+    Route::get('/peserta/{user}/profil', [\App\Http\Controllers\PenyediaKomunitas\ParticipantProfileController::class, 'show'])
+        ->name('peserta.profil.show');
 
     Route::get('/akun', [PenyediaAkunController::class, 'index'])->name('akun.index');
     Route::put('/akun/profil', [PenyediaAkunController::class, 'updateProfile'])->name('akun.update-profile');
@@ -272,9 +264,37 @@ Route::prefix('penyedia-komunitas')->name('penyedia-komunitas.')->middleware(['a
 // MEDIA STREAMING ROUTE (Cloudflare R2 with Fast Local Disk Cache)
 // ============================================================
 Route::get('/media/{path}', function (string $path) {
-    if (str_starts_with(ltrim($path, '/'), 'payments/')) {
-        abort(404);
+    $normalizedPath = str_replace('\\', '/', ltrim($path, '/'));
+
+    // Tolak segmen berbahaya: kosong, '.', dan '..'
+    foreach (explode('/', $normalizedPath) as $segment) {
+        if ($segment === '' || $segment === '.' || $segment === '..') {
+            abort(404);
+        }
     }
+
+    // Hanya direktori aset publik yang boleh dilayani lewat /media
+    $allowedPrefixes = [
+        'communities/covers/',
+        'communities/logos/',
+        'communities/payment-qris/',
+        'contents/covers/',
+        'events/covers/',
+        'events/qris/',
+        'users/avatars/',
+    ];
+
+    $allowed = false;
+    foreach ($allowedPrefixes as $prefix) {
+        if (str_starts_with($normalizedPath, $prefix)) {
+            $allowed = true;
+            break;
+        }
+    }
+    abort_unless($allowed, 404);
+
+    // Pakai path yang sudah divalidasi untuk semua kode di bawahnya
+    $path = $normalizedPath;
 
     $cachedFile = public_path('media/' . $path);
 

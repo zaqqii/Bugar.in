@@ -4,7 +4,6 @@
             <tr class="border-b border-slate-200 bg-slate-50 text-slate-500 uppercase tracking-wider font-bold text-[10px]">
                 <th class="py-3 px-4">ID</th>
                 <th class="py-3 px-4">Alasan &amp; kronologi</th>
-                <th class="py-3 px-4">Pelapor</th>
                 <th class="py-3 px-4">Anggota terlapor</th>
                 <th class="py-3 px-4">Status</th>
                 <th class="py-3 px-4">Waktu</th>
@@ -42,10 +41,6 @@
                         </div>
                     </td>
                     <td class="py-3.5 px-4">
-                        <div class="font-semibold text-slate-800">{{ $r->reporter->name ?? 'User dihapus' }}</div>
-                        <div class="text-[10px] text-slate-400 font-mono">{{ $r->reporter->email ?? '-' }}</div>
-                    </td>
-                    <td class="py-3.5 px-4">
                         <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-slate-100 text-slate-600 mb-0.5 inline-block">
                             Anggota
                         </span>
@@ -71,7 +66,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="py-10 text-center text-slate-400">
+                    <td colspan="6" class="py-10 text-center text-slate-400">
                         Tidak ada laporan anggota yang ditemukan untuk kriteria ini.
                     </td>
                 </tr>

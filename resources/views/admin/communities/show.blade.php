@@ -3,8 +3,11 @@
 @section('title', 'Detail Komunitas: ' . $community->name . ' — Console Ops')
 
 @section('content')
-<div x-data="{ openRevokeModal: {{ $errors->has('reason') ? 'true' : 'false' }} }"
-     class="min-h-screen bg-[#0B1120] text-slate-100 p-6 lg:p-8 space-y-6 font-sans">
+<div x-data="{
+        openRevokeModal: {{ $errors->has('reason') && old('form_context') === 'revoke' ? 'true' : 'false' }},
+        openSuspendModal: {{ $errors->has('reason') && old('form_context') === 'suspend' ? 'true' : 'false' }}
+     }"
+     class="min-h-screen bg-[#0B1120] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6 font-sans">
 
     {{-- Breadcrumb & Tombol Kembali --}}
     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -20,18 +23,15 @@
         </a>
     </div>
 
-    {{-- Flash Alerts --}}
-    @if(session('success'))
-        <div class="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-sm">
-            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">✓</span>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-rose-950/60 border border-rose-500/30 text-rose-300 text-sm">
-            <span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">!</span>
-            <span>{{ session('error') }}</span>
+    {{-- Validasi Alert --}}
+    @if($errors->any())
+        <div role="alert" class="p-4 rounded-xl bg-rose-950/60 border border-rose-500/30 text-rose-200 text-xs space-y-1">
+            <div class="font-bold text-rose-300">Validasi gagal:</div>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $error)
+                    <li class="break-words">{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -69,8 +69,9 @@
                                 Status: Aktif
                             </span>
                         @else
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-                                Status: Nonaktif
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                Status: Ditangguhkan
                             </span>
                         @endif
 
@@ -105,23 +106,25 @@
 
             {{-- Panel Tombol Aksi Admin --}}
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                {{-- Aksi 1: Aktifkan / Nonaktifkan --}}
-                <form method="POST" action="{{ route('admin.communities.toggle-active', $community) }}"
-                      onsubmit="return confirm('{{ $community->is_active ? 'Nonaktifkan komunitas ini? Komunitas tidak akan tampil aktif di publik.' : 'Aktifkan kembali komunitas ini?' }}')">
-                    @csrf
-                    @method('PATCH')
-                    @if($community->is_active)
-                        <button type="submit"
+                {{-- Aksi 1: Tangguhkan / Aktifkan Komunitas (Kontrak AKN-01) --}}
+                @if($community->is_active)
+                    <button type="button"
+                            @click="openSuspendModal = true"
                             class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">
-                            Nonaktifkan Komunitas
-                        </button>
-                    @else
+                        Tangguhkan Komunitas
+                    </button>
+                @else
+                    <form method="POST"
+                          action="{{ route('admin.communities.activate', $community) }}"
+                          onsubmit="return confirm('Aktifkan kembali komunitas {{ addslashes($community->name) }}?');">
+                        @csrf
+                        @method('PATCH')
                         <button type="submit"
-                            class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition cursor-pointer">
+                                class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition cursor-pointer">
                             Aktifkan Komunitas
                         </button>
-                    @endif
-                </form>
+                    </form>
+                @endif
 
                 {{-- Aksi 2: Cabut Verifikasi (Hanya muncul jika saat ini 'verified') --}}
                 @if($community->verification_status === 'verified')
@@ -132,6 +135,29 @@
                 @endif
             </div>
         </div>
+
+        {{-- Banner Status Ditangguhkan (Operasional) --}}
+        @if(! $community->is_active)
+            <div class="mt-5 p-4 rounded-xl bg-rose-950/50 border border-rose-500/30 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+                        Komunitas Ditangguhkan
+                    </span>
+                    @if($community->suspended_at)
+                        <span class="text-[11px] font-mono text-rose-200/80">
+                            Ditangguhkan pada {{ $community->suspended_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') }} WIB
+                        </span>
+                    @endif
+                </div>
+                <p class="text-sm text-rose-100 leading-relaxed break-words">
+                    <span class="font-semibold text-rose-300">Alasan penangguhan:</span>
+                    {{ $community->suspended_reason ?: 'Tidak ada alasan penangguhan yang tercatat.' }}
+                </p>
+                <p class="text-xs text-rose-200/75">
+                    Komunitas ini sementara dinonaktifkan dari operasional publik hingga diaktifkan kembali oleh administrator.
+                </p>
+            </div>
+        @endif
 
         {{-- Banner Alasan Jika Suspended / Rejected --}}
         @if(in_array($community->verification_status, ['suspended', 'rejected']) && $community->rejection_reason)
@@ -219,9 +245,12 @@
                     <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 text-cyan-400 font-bold flex items-center justify-center">
                         {{ strtoupper(substr($community->owner->name, 0, 2)) }}
                     </div>
-                    <div>
-                        <div class="font-bold text-white">{{ $community->owner->name }}</div>
-                        <div class="text-xs text-slate-400">{{ $community->owner->email }}</div>
+                    <div class="min-w-0">
+                        <a href="{{ route('admin.users.show', $community->owner) }}"
+                           class="font-bold text-white hover:text-cyan-400 transition-colors break-words">
+                            {{ $community->owner->name }}
+                        </a>
+                        <div class="text-xs text-slate-400 break-all">{{ $community->owner->email }}</div>
                     </div>
                 </div>
 
@@ -240,7 +269,7 @@
                             @if($community->owner->is_active)
                                 <span class="text-emerald-400 font-semibold">Aktif</span>
                             @else
-                                <span class="text-rose-400 font-semibold">Nonaktif</span>
+                                <span class="text-rose-400 font-semibold">Ditangguhkan</span>
                             @endif
                         </dd>
                     </div>
@@ -336,6 +365,7 @@
             <form method="POST" action="{{ route('admin.communities.revoke-verification', $community) }}" class="space-y-4">
                 @csrf
                 @method('PATCH')
+                <input type="hidden" name="form_context" value="revoke">
 
                 <div>
                     <label for="reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
@@ -362,6 +392,74 @@
             </form>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Tangguhkan Komunitas (Alasan Wajib >= 10 Karakter) --}}
+    @if($community->is_active)
+        <div x-show="openSuspendModal" x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="suspend-community-detail-title">
+            <div @click.away="openSuspendModal = false"
+                 class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-700 p-5 sm:p-6 shadow-2xl space-y-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 mb-2">
+                            Konfirmasi Penangguhan
+                        </span>
+                        <h3 id="suspend-community-detail-title" class="text-lg font-bold text-white break-words">
+                            Tangguhkan Komunitas {{ $community->name }}
+                        </h3>
+                    </div>
+                    <button type="button" @click="openSuspendModal = false" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                    Komunitas ini akan dinonaktifkan dari operasional publik hingga diaktifkan kembali oleh administrator. Alasan penangguhan akan tercatat di sistem.
+                </div>
+
+                <form method="POST"
+                      action="{{ route('admin.communities.suspend', $community) }}"
+                      onsubmit="return confirm('Yakin ingin menangguhkan komunitas {{ addslashes($community->name) }}?');"
+                      class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="form_context" value="suspend">
+
+                    <div>
+                        <label for="suspend_community_reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                            Alasan Penangguhan <span class="text-rose-400">* (minimal 10 karakter)</span>
+                        </label>
+                        <textarea id="suspend_community_reason"
+                                  name="reason"
+                                  rows="4"
+                                  required
+                                  minlength="10"
+                                  maxlength="1000"
+                                  placeholder="Jelaskan alasan penangguhan komunitas minimal 10 karakter..."
+                                  class="w-full rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 p-3.5 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">{{ old('form_context') === 'suspend' ? old('reason') : '' }}</textarea>
+                        @if(old('form_context') === 'suspend')
+                            @error('reason')
+                                <p class="text-xs text-rose-400 mt-1.5">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-2">
+                        <button type="button"
+                                @click="openSuspendModal = false"
+                                class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 transition cursor-pointer">
+                            Konfirmasi &amp; Tangguhkan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
 </div>
 @endsection

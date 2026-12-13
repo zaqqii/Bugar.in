@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\PenyediaKomunitas;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\User\ReportController as UserReportController;
 use App\Models\Community;
+use App\Models\Event;
+use App\Models\Participant;
 use App\Models\Report;
+use App\Models\Schedule;
 use App\Models\User;
-use App\Models\UserAnnouncement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
 {
@@ -21,14 +25,40 @@ class ReportController extends Controller
     }
 
     /**
-     * Daftar laporan anggota di komunitas milik penyedia
+     * Pastikan user target memiliki data peserta pada jadwal atau event milik komunitas
+     */
+    protected function isParticipantInCommunity(int $userId, int $communityId): bool
+    {
+        return Participant::where('user_id', $userId)
+            ->where(function ($query) use ($communityId) {
+                $query->where(function ($q) use ($communityId) {
+                    $q->where('participatable_type', Schedule::class)
+                        ->whereIn('participatable_id', function ($sub) use ($communityId) {
+                            $sub->select('id')
+                                ->from('schedules')
+                                ->where('community_id', $communityId);
+                        });
+                })->orWhere(function ($q) use ($communityId) {
+                    $q->where('participatable_type', Event::class)
+                        ->whereIn('participatable_id', function ($sub) use ($communityId) {
+                            $sub->select('id')
+                                ->from('events')
+                                ->where('community_id', $communityId);
+                        });
+                });
+            })
+            ->exists();
+    }
+
+    /**
+     * Daftar laporan anggota di komunitas milik penyedia (tanpa identitas pelapor dan bukti)
      */
     public function index(Request $request)
     {
         $community = $this->getOwnedCommunity();
         $status = $request->query('status');
 
-        $query = Report::with(['reporter', 'reportable'])
+        $query = Report::with(['reportable'])
             ->where('community_id', $community->id)
             ->where('reportable_type', User::class)
             ->latest();
@@ -55,150 +85,106 @@ class ReportController extends Controller
     }
 
     /**
-     * Detail laporan anggota
+     * Detail laporan anggota (read-only: tanpa identitas pelapor, bukti, dan ubah status)
      */
-    public function show(Request $request, $id)
+    public function show($id)
     {
         $community = $this->getOwnedCommunity();
 
-        $report = Report::with(['reporter', 'reportable'])
+        $report = Report::with(['reportable'])
             ->where('community_id', $community->id)
             ->where('reportable_type', User::class)
             ->findOrFail($id);
-
-        // Jika status masih pending, ubah ke under_review (idempotent, tanpa prefetch)
-        $isPrefetch = $request->header('Purpose') === 'prefetch'
-            || $request->header('Sec-Purpose') === 'prefetch'
-            || $request->header('X-Purpose') === 'preview';
-
-        if (!$isPrefetch && $report->status === 'pending') {
-            $report->status = 'under_review';
-            $report->save();
-        }
 
         return view('penyedia-komunitas.laporan.show', compact('report', 'community'));
     }
 
     /**
-     * Tolak laporan jika tidak terbukti
+     * Buat laporan terhadap peserta di komunitas milik penyedia
      */
-    public function dismiss(Request $request, $id)
+    public function storeParticipant(Request $request, $userId)
     {
         $community = $this->getOwnedCommunity();
+        $reportedUser = User::findOrFail($userId);
 
-        $report = Report::where('community_id', $community->id)
+        // Tidak boleh melaporkan diri sendiri
+        if ((int) $reportedUser->id === (int) Auth::id()) {
+            abort(403, 'Anda tidak dapat melaporkan akun Anda sendiri.');
+        }
+
+        // Hanya boleh melaporkan peserta yang terdaftar pada jadwal atau event komunitas milik penyedia
+        if (! $this->isParticipantInCommunity((int) $reportedUser->id, (int) $community->id)) {
+            abort(403, 'Pengguna bukan peserta pada jadwal atau event komunitas Anda.');
+        }
+
+        // Maksimal 1 laporan terbuka (pending / under_review) per pasangan pelapor & terlapor di komunitas yang sama
+        $hasOpenReport = Report::where('reporter_id', Auth::id())
             ->where('reportable_type', User::class)
-            ->findOrFail($id);
-
-        if (in_array($report->status, ['resolved', 'dismissed'])) {
-            return back()->with('error', 'Laporan ini sudah berada dalam status final dan tidak dapat diubah lagi.');
-        }
-
-        $request->validate([
-            'reason' => 'required|string|min:10|max:1000',
-        ], [
-            'reason.required' => 'Alasan penolakan laporan wajib diisi.',
-            'reason.min' => 'Alasan penolakan minimal 10 karakter.',
-            'reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
-        ]);
-
-        $reason = $request->input('reason');
-        $report->status = 'dismissed';
-        $report->rejection_reason = $reason;
-        $report->action_note = ($report->action_note ? $report->action_note . "\n\n" : '') .
-            '[' . now()->format('Y-m-d H:i') . ' Ditolak Pengelola Komunitas]: ' . $reason;
-        $report->handled_at = now();
-        $report->save();
-
-        // Kirim notifikasi ke pelapor bahwa laporan tidak terbukti
-        if ($report->reporter_id) {
-            UserAnnouncement::create([
-                'user_id' => $report->reporter_id,
-                'type' => 'announcement',
-                'title' => 'Pembaruan laporan: ' . $community->name,
-                'body' => "Laporan Anda terhadap pengguna '" . ($report->reportable->name ?? 'anggota') . "' telah ditinjau oleh pengelola komunitas dan ditolak dengan alasan: {$reason}",
-                'data' => [
-                    'report_id' => $report->id,
-                    'community_id' => $community->id,
-                ],
-                'notifiable_type' => Community::class,
-                'notifiable_id' => $community->id,
-            ]);
-        }
-
-        return redirect()->route('penyedia-komunitas.laporan.index')
-            ->with('success', "Laporan #{$report->id} berhasil ditolak karena tidak terbukti.");
-    }
-
-    /**
-     * Setujui laporan dan ajukan permintaan penonaktifan akun ke Admin
-     */
-    public function forwardToAdmin(Request $request, $id)
-    {
-        $community = $this->getOwnedCommunity();
-
-        $report = Report::with(['reporter', 'reportable'])
+            ->where('reportable_id', $reportedUser->id)
             ->where('community_id', $community->id)
-            ->where('reportable_type', User::class)
-            ->findOrFail($id);
+            ->whereIn('status', ['pending', 'under_review'])
+            ->exists();
 
-        if (in_array($report->status, ['resolved', 'dismissed'])) {
-            return back()->with('error', 'Laporan ini sudah berada dalam status final.');
+        if ($hasOpenReport) {
+            return back()
+                ->withInput()
+                ->withErrors(['report' => 'Sudah ada laporan terbuka untuk peserta ini pada komunitas Anda.']);
         }
 
-        $request->validate([
-            'request_note' => 'required|string|min:10|max:1000',
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255', Rule::in(UserReportController::USER_REASONS)],
+            'description' => ['required', 'string', 'min:15', 'max:1500'],
+            'evidence_url' => ['nullable', 'url', 'max:500'],
+            'evidence_images' => ['nullable', 'array', 'max:5'],
+            'evidence_images.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
-            'request_note.required' => 'Alasan permintaan penonaktifan akun wajib diisi.',
-            'request_note.min' => 'Alasan permohonan minimal 10 karakter.',
-            'request_note.max' => 'Alasan permohonan maksimal 1000 karakter.',
+            'reason.required' => 'Pilih kategori alasan pelaporan.',
+            'reason.in' => 'Alasan pelaporan tidak termasuk dalam daftar yang valid.',
+            'description.required' => 'Deskripsi kronologi laporan wajib diisi.',
+            'description.min' => 'Deskripsi minimal 15 karakter.',
+            'description.max' => 'Deskripsi maksimal 1500 karakter.',
+            'evidence_images.max' => 'Maksimal 5 file bukti yang diizinkan.',
+            'evidence_images.*.mimes' => 'Format bukti harus jpeg, png, jpg, atau webp.',
+            'evidence_images.*.max' => 'Ukuran setiap file bukti maksimal 2 MB.',
         ]);
 
-        $reqNote = $request->input('request_note');
+        $uploadedImages = [];
+        if ($request->hasFile('evidence_images')) {
+            $disk = config('filesystems.disks.r2_private') ? 'r2_private' : 'local';
+            foreach ($request->file('evidence_images') as $file) {
+                $path = $file->store('reports/evidence', $disk);
+                if ($path) {
+                    $uploadedImages[] = $path;
+                }
+            }
+        }
 
-        // Status disetujui di level komunitas (resolved), dan diteruskan ke admin dengan catatan eskalasi
-        $report->status = 'resolved';
-        $report->admin_notes = "Permintaan penonaktifan dari pengelola {$community->name}: " . $reqNote;
-        $report->action_note = ($report->action_note ? $report->action_note . "\n\n" : '') .
-            '[' . now()->format('Y-m-d H:i') . ' Permohonan Sanksi ke Admin]: ' . $reqNote;
-        $report->handled_at = now();
+        $report = new Report();
+        $report->reporter_id = Auth::id();
+        $report->reportable_type = User::class;
+        $report->reportable_id = $reportedUser->id;
+        // community_id wajib diisi oleh aplikasi, bukan dari input request
+        $report->community_id = $community->id;
+        $report->reason = $validated['reason'];
+        $report->description = $validated['description'];
+        $report->evidence = $validated['evidence_url'] ?? null;
+        if (! empty($uploadedImages)) {
+            $report->evidence_images = $uploadedImages;
+        }
+        $report->status = 'pending';
         $report->save();
 
-        // Kirim notifikasi ke seluruh Admin platform untuk tindakan eksekusi sanksi
-        $admins = User::where('role', 'admin')->get();
-        foreach ($admins as $admin) {
-            UserAnnouncement::create([
-                'user_id' => $admin->id,
-                'type' => 'announcement',
-                'title' => 'Permintaan sanksi akun pengguna: ' . ($report->reportable->name ?? 'Anggota'),
-                'body' => "Pengelola komunitas '{$community->name}' telah memverifikasi laporan #{$report->id} dan mengajukan permintaan penonaktifan akun untuk pengguna '{$report->reportable->name}'. Alasan: {$reqNote}",
-                'data' => [
-                    'report_id' => $report->id,
-                    'community_id' => $community->id,
-                    'target_user_id' => $report->reportable_id,
-                ],
-                'notifiable_type' => Community::class,
-                'notifiable_id' => $community->id,
-            ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Laporan peserta berhasil dikirim.',
+                'report_id' => $report->id,
+                'community_id' => $report->community_id,
+                'status' => $report->status,
+            ], 201);
         }
 
-        // Notifikasi ke pelapor bahwa laporan terbukti dan telah diajukan sanksi ke admin
-        if ($report->reporter_id) {
-            UserAnnouncement::create([
-                'user_id' => $report->reporter_id,
-                'type' => 'announcement',
-                'title' => 'Laporan Anda disetujui: ' . $community->name,
-                'body' => "Laporan Anda terhadap pengguna '" . ($report->reportable->name ?? 'anggota') . "' telah diverifikasi oleh pengelola komunitas. Pengelola telah mengajukan tindakan penonaktifan akun ke tim admin platform.",
-                'data' => [
-                    'report_id' => $report->id,
-                    'community_id' => $community->id,
-                ],
-                'notifiable_type' => Community::class,
-                'notifiable_id' => $community->id,
-            ]);
-        }
-
-        return redirect()->route('penyedia-komunitas.laporan.index')
-            ->with('success', "Laporan disetujui. Permintaan penonaktifan akun untuk '{$report->reportable->name}' berhasil diajukan ke admin.");
+        return redirect()
+            ->route('penyedia-komunitas.laporan.index')
+            ->with('success', 'Laporan terhadap peserta berhasil dikirim.');
     }
 }

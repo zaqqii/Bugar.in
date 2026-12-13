@@ -224,19 +224,14 @@
 
             @if(! empty($evidenceItems))
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                    @foreach($evidenceItems as $evidenceItem)
-                        <a href="{{ $evidenceItem['url'] }}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="block rounded-xl overflow-hidden border border-slate-800 bg-slate-950 group relative"
-                           title="Lihat ukuran penuh: {{ $evidenceItem['name'] }}">
-                            <img src="{{ $evidenceItem['url'] }}"
-                                 alt="Bukti laporan {{ $evidenceItem['name'] }}"
-                                 class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-200"
-                                 onerror="this.classList.add('hidden'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
-                            <div class="hidden h-24 w-full items-center justify-center p-2 text-center text-[10px] text-slate-400">
-                                Pratinjau tidak tersedia &mdash; buka berkas
-                            </div>
+                    @foreach($evidenceImages as $imgPath)
+                        @php
+                            $fullUrl = \Illuminate\Support\Str::startsWith($imgPath, ['http://', 'https://'])
+                                ? $imgPath
+                                : route('reports.evidence', ['report' => $report->id, 'index' => $loop->index]);
+                        @endphp
+                        <a href="{{ $fullUrl }}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-800 bg-slate-950 group relative">
+                            <img src="{{ $fullUrl }}" alt="Bukti laporan" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-200">
                             <div class="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-semibold">
                                 Perbesar &nearr;
                             </div>
