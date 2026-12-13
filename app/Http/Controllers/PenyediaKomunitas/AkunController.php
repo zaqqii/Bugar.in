@@ -361,7 +361,10 @@ class AkunController extends Controller
             } catch (AuthorizationException $exception) {
                 abort(403, 'Anda tidak berhak membuat pembayaran verifikasi untuk komunitas ini.');
             } catch (ValidationException $exception) {
-                return back()->withErrors($exception->errors())->withInput();
+                return back()
+                    ->withErrors($exception->errors())
+                    ->withInput()
+                    ->with('activeTab', 'verifikasi');
             }
 
             return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
@@ -418,7 +421,10 @@ class AkunController extends Controller
         } catch (AuthorizationException $exception) {
             abort(403, 'Anda tidak berhak mengunggah bukti pembayaran komunitas ini.');
         } catch (ValidationException $exception) {
-            return back()->withErrors($exception->errors())->withInput();
+            return back()
+                ->withErrors($exception->errors())
+                ->withInput()
+                ->with('activeTab', 'verifikasi');
         }
 
         return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
