@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
 use App\Services\AuditLogger;
+use App\Services\PaymentService;
 use App\Services\UserLevelService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
@@ -921,6 +922,19 @@ class EventController extends Controller
         $levelService ??= app(UserLevelService::class);
         $this->authorizeEventOwnership($event);
 
+        if ((float) $event->registration_fee > 0) {
+            DB::transaction(function () use ($event): void {
+                $lockedEvent = Event::query()
+                    ->whereKey($event->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                app(PaymentService::class)->expireOverdueForEvent($lockedEvent);
+            });
+
+            $event->refresh();
+        }
+
         // Ringkasan jumlah per status dalam SATU query agregat (tanpa N+1)
         $rawCounts = Participant::where('participatable_type', Event::class)
             ->where('participatable_id', $event->id)
@@ -978,13 +992,89 @@ class EventController extends Controller
 
         $participants = $participantsQuery->paginate(20)->withQueryString();
 
+        $now = Carbon::now(config('app.timezone', 'Asia/Jakarta'));
+        $eventSeatsTaken = $event->seatsTaken();
+        $approvalCapacityAvailable = $event->capacity === null || $eventSeatsTaken <= $event->capacity;
+        $paymentDisplay = $participants->getCollection()->mapWithKeys(function ($participant) use ($isPaidEvent, $now, $approvalCapacityAvailable): array {
+            $payment = $isPaidEvent ? $participant->payments->first() : null;
+            $deadline = $payment?->expires_at;
+            $deadlineIsRelevant = $payment
+                && $deadline
+                && (
+                    ($participant->status === 'waiting_payment'
+                        && in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true))
+                    || $payment->status === Payment::STATUS_EXPIRED
+                );
+            $deadlineText = $deadlineIsRelevant
+                ? $deadline->copy()->timezone(config('app.timezone', 'Asia/Jakarta'))->locale('id')->translatedFormat('d M Y, H:i') . ' WIB'
+                : null;
+            $remainingLabel = null;
+
+            if (
+                $payment
+                && in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true)
+                && $participant->status === 'waiting_payment'
+                && $deadline
+            ) {
+                $remainingMinutes = max(0, (int) ceil(($deadline->getTimestamp() - $now->getTimestamp()) / 60));
+                if ($remainingMinutes < 1) {
+                    $remainingLabel = 'Kurang dari 1 menit';
+                } else {
+                    $hours = intdiv($remainingMinutes, 60);
+                    $minutes = $remainingMinutes % 60;
+                    $remainingLabel = 'Sisa ' . ($hours > 0 ? $hours . ' jam' : '')
+                        . ($hours > 0 && $minutes > 0 ? ' ' : '')
+                        . ($minutes > 0 ? $minutes . ' menit' : '');
+                }
+            }
+
+            $paymentExpired = $payment?->status === Payment::STATUS_EXPIRED;
+            $reviewExpiredAndReleased = $payment?->status === Payment::STATUS_PROOF_UPLOADED
+                && $participant->status === 'cancelled'
+                && $payment->isReviewSlaExpired();
+
+            return [$participant->id => [
+                'payment' => $payment,
+                'deadline' => $deadlineText,
+                'remaining' => $remainingLabel,
+                'slot_released_message' => $paymentExpired
+                    ? 'Waktu pembayaran habis, slot sudah dilepas.'
+                    : ($reviewExpiredAndReleased ? 'Waktu pemeriksaan habis, slot sudah dilepas.' : null),
+                'can_approve' => $payment?->status === Payment::STATUS_PROOF_UPLOADED
+                    && $participant->status === 'waiting_payment'
+                    && $approvalCapacityAvailable,
+            ]];
+        });
+
+        $participantUserIds = $participants->getCollection()->pluck('user_id')->filter()->unique()->values();
+        $activeBlocks = $participantUserIds->isEmpty()
+            ? collect()
+            : CommunityBlock::query()
+                ->where('community_id', $event->community_id)
+                ->whereIn('user_id', $participantUserIds)
+                ->active()
+                ->get(['user_id', 'blocked_until'])
+                ->keyBy('user_id');
+        $participantBlockDisplay = $participants->getCollection()->mapWithKeys(function ($participant) use ($activeBlocks): array {
+            $block = $activeBlocks->get($participant->user_id);
+
+            return [$participant->id => [
+                'is_blocked' => $block !== null,
+                'label' => $block
+                    ? ($block->isPermanent()
+                        ? 'Diblokir tanpa batas waktu (blokir lama).'
+                        : 'Diblokir sampai ' . $block->blockedUntilFormatted() . ' WIB')
+                    : null,
+            ]];
+        });
+
         $participantLevels = $participants->getCollection()->mapWithKeys(function ($p) use ($levelService) {
             return [$p->id => $levelService->levelFromPoints((int) ($p->user->total_points ?? 0))];
         });
 
         // Nilai kapasitas dari helper model Event (bukan perhitungan di Blade)
         $capacity = [
-            'filled'     => $event->seatsTaken(),
+            'filled'     => $eventSeatsTaken,
             'remaining'  => $event->remainingSeats(),
             'is_full'    => $event->isFull(),
             'percentage' => $event->fillPercentage(),
@@ -1032,6 +1122,8 @@ class EventController extends Controller
             'event',
             'participants',
             'participantLevels',
+            'paymentDisplay',
+            'participantBlockDisplay',
             'statusCounts',
             'filterStatus',
             'capacity',

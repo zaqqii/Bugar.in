@@ -142,7 +142,8 @@ class ReportSecurityTest extends TestCase
         $this->get('/media/payments/1/proof.jpg')->assertNotFound();
 
         $publicAvatar = 'users/avatars/7xPpIrPK3GmdCZevvfcpr15ZaOuYywOIBxbnu1a4.webp';
-        if (file_exists(public_path('media/' . $publicAvatar))) {
+        $publicAvatarPath = public_path('media/' . $publicAvatar);
+        if (is_readable($publicAvatarPath)) {
             $this->get('/media/' . $publicAvatar)->assertOk();
         }
     }

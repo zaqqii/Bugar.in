@@ -411,6 +411,9 @@
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @foreach($participants as $index => $participant)
                             @php
+                                $paymentInfo = $paymentDisplay[$participant->id] ?? [];
+                                $participantPayment = $paymentInfo['payment'] ?? null;
+                                $blockInfo = $participantBlockDisplay[$participant->id] ?? ['is_blocked' => false, 'label' => null];
                                 $badgeConfig = match($participant->status) {
                                     'registered'      => ['label' => 'Terdaftar', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
                                     'attended'        => ['label' => 'Hadir', 'class' => 'bg-blue-50 text-blue-700 border-blue-200'],
@@ -477,7 +480,6 @@
                                 </td>
                                 @if($isPaidEvent)
                                     @php
-                                        $participantPayment = $participant->payments->first();
                                         $paymentBadge = match($participantPayment?->status) {
                                             'awaiting_proof' => ['Menunggu bukti', 'bg-amber-50 text-amber-700 border-amber-200'],
                                             'proof_uploaded' => ['Bukti diunggah', 'bg-blue-50 text-blue-700 border-blue-200'],
@@ -489,6 +491,17 @@
                                     @endphp
                                     <td class="py-3.5 px-5 whitespace-nowrap">
                                         <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
+                                        @if($paymentInfo['deadline'] ?? false)
+                                            <p class="mt-2 text-xs text-slate-600 whitespace-normal">Batas pembayaran: <strong>{{ $paymentInfo['deadline'] }}</strong></p>
+                                        @endif
+                                        @if($paymentInfo['remaining'] ?? false)
+                                            <p class="mt-1 text-xs font-bold text-rose-700">{{ $paymentInfo['remaining'] }}</p>
+                                        @endif
+                                        @if($paymentInfo['slot_released_message'] ?? false)
+                                            <p class="mt-2 max-w-xs whitespace-normal rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{{ $paymentInfo['slot_released_message'] }}</p>
+                                        @elseif($participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                            <p class="mt-2 text-xs text-slate-500">Menunggu pemeriksaan penerima.</p>
+                                        @endif
                                         @if($participantPayment && $participant->status === 'waiting_payment' && $participantPayment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                             <div class="mt-3 min-w-64 max-w-sm whitespace-normal rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs text-slate-600">
                                                 <p>Nama pengirim: <strong class="text-slate-800">{{ $participantPayment->sender_name ?: 'Belum diisi' }}</strong></p>
@@ -535,8 +548,11 @@
                                         <span class="text-slate-300 font-medium">—</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="py-3.5 px-5 text-right min-w-[220px]">
+                                    @if($blockInfo['is_blocked'])
+                                        <p class="mb-2 break-words text-xs font-semibold text-rose-700">{{ $blockInfo['label'] }}</p>
+                                    @endif
+                                    <div class="flex flex-wrap items-center justify-end gap-2">
                                         <x-penyedia-komunitas.participant-actions :participant="$participant" />
 
                                         @if($participant->status === 'registered')
@@ -612,11 +628,15 @@
                                         @elseif($participant->status === 'waiting_payment')
                                             @if($isPaidEvent && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                                 <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
-                                                        @csrf
-                                                        <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
-                                                        <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
-                                                    </form>
+                                                    @if($paymentInfo['can_approve'] ?? false)
+                                                        <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                                                            @csrf
+                                                            <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
+                                                            <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
+                                                        </form>
+                                                    @else
+                                                        <p class="max-w-[12rem] whitespace-normal text-xs font-semibold text-rose-700">Kuota penuh.</p>
+                                                    @endif
                                                     <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;" class="flex min-w-56 flex-col gap-2">
                                                         @csrf
                                                         <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
@@ -634,6 +654,15 @@
 
                                         @elseif($participant->status === 'cancelled')
                                             <span class="text-xs text-slate-400 font-medium py-2">Pendaftaran dibatalkan</span>
+                                        @endif
+
+                                        @if(!$blockInfo['is_blocked'])
+                                            <form method="POST"
+                                                  action="{{ route('penyedia-komunitas.events.participants.block', [$event, $participant]) }}"
+                                                  onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Peserta tidak bisa mendaftar ke jadwal dan event komunitas ini selama 1 hari.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                                                @csrf
+                                                <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60">Blokir 1 hari</button>
+                                            </form>
                                         @endif
                                     </div>
                                 </td>
