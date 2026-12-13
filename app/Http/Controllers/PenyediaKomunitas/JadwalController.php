@@ -1321,6 +1321,75 @@ class JadwalController extends Controller
     }
 
     /**
+     * Menandai satu peserta jadwal sebagai Tidak Hadir (no_show) dari halaman scanner.
+     */
+    public function markNoShow(
+        Request $request,
+        Schedule $schedule,
+        Participant $participant,
+        AttendanceService $attendanceService
+    ) {
+        $this->authorizeScheduleOwnership($schedule);
+
+        if ($participant->participatable_type !== Schedule::class || (int) $participant->participatable_id !== (int) $schedule->id) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'wrong_session',
+                    'message' => 'Peserta tidak terdaftar pada sesi jadwal ini.',
+                ], 404);
+            }
+            abort(404);
+        }
+
+        try {
+            $result = $attendanceService->markScheduleNoShow($participant, Auth::user());
+            $user = $result['user'] ?? $participant->user;
+            $message = $result['message'] ?? "Peserta {$user->name} berhasil ditandai Tidak Hadir.";
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'participant' => [
+                        'id' => $participant->id,
+                        'status' => 'no_show',
+                    ],
+                ]);
+            }
+
+            return back()->with('success', $message);
+        } catch (CheckinException $e) {
+            $httpStatus = match ($e->getErrorCode()) {
+                'forbidden' => 403,
+                'wrong_session' => 404,
+                'cannot_mark_no_show', 'not_registered', 'session_cancelled' => 409,
+                default => 422,
+            };
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => $e->getErrorCode(),
+                    'message' => $e->getMessage(),
+                ], $httpStatus);
+            }
+
+            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error_code' => 'system_error',
+                    'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Pastikan user adalah pemilik komunitas dari jadwal ini.
      */
     protected function authorizeScheduleOwnership(Schedule $schedule): void
