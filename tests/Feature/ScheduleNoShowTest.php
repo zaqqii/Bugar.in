@@ -321,4 +321,90 @@ class ScheduleNoShowTest extends TestCase
             ]);
         $this->assertSame('attended', $pAttended->fresh()->status);
     }
+
+    /**
+     * Catatan: urutan lock (User -> Schedule -> Participant) di AttendanceService::markSingleOverdueScheduleParticipant
+     * tidak dapat dibuktikan secara paralel pada SQLite :memory: dan diverifikasi lewat pembacaan kode.
+     */
+    public function test_kandidat_lebih_tua_dari_lookback_tidak_ditandai_dan_mengikuti_config(): void
+    {
+        config([
+            'schedules.no_show_enforcement' => true,
+            'schedules.no_show_tolerance_minutes' => 30,
+            'schedules.no_show_lookback_days' => 7,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-14 12:00:00', 'Asia/Jakarta'));
+
+        [, $community, $recentSchedule] = $this->makeScheduleSetup([], [
+            'date' => '2026-12-13',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+        ]);
+
+        $oldSchedule = Schedule::create([
+            'community_id' => $community->id,
+            'title' => 'Jadwal Lama Di Luar Lookback',
+            'day_of_week' => 'sunday',
+            'date' => '2026-12-06',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'location' => 'GBK',
+            'capacity' => 20,
+            'is_active' => true,
+            'streak_enabled' => true,
+            'status' => 'open',
+        ]);
+
+        $userRecent = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $userOld = User::factory()->create(['role' => 'user', 'is_active' => true]);
+
+        $pRecent = Participant::create([
+            'user_id' => $userRecent->id,
+            'participatable_type' => Schedule::class,
+            'participatable_id' => $recentSchedule->id,
+            'status' => 'registered',
+            'registered_at' => now()->subDays(2),
+        ]);
+
+        $pOld = Participant::create([
+            'user_id' => $userOld->id,
+            'participatable_type' => Schedule::class,
+            'participatable_id' => $oldSchedule->id,
+            'status' => 'registered',
+            'registered_at' => now()->subDays(10),
+        ]);
+
+        $this->artisan('schedules:mark-no-shows')->assertSuccessful();
+
+        $this->assertSame('no_show', $pRecent->fresh()->status);
+        $this->assertSame('registered', $pOld->fresh()->status);
+
+        // Uji lookback custom via config (2 hari)
+        config(['schedules.no_show_lookback_days' => 2]);
+        $threeDaysAgoSchedule = Schedule::create([
+            'community_id' => $community->id,
+            'title' => 'Jadwal 3 Hari Lalu',
+            'day_of_week' => 'friday',
+            'date' => '2026-12-11',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'location' => 'GBK',
+            'capacity' => 20,
+            'is_active' => true,
+            'streak_enabled' => true,
+            'status' => 'open',
+        ]);
+        $userThreeDaysAgo = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $pThreeDaysAgo = Participant::create([
+            'user_id' => $userThreeDaysAgo->id,
+            'participatable_type' => Schedule::class,
+            'participatable_id' => $threeDaysAgoSchedule->id,
+            'status' => 'registered',
+            'registered_at' => now()->subDays(4),
+        ]);
+
+        $this->artisan('schedules:mark-no-shows')->assertSuccessful();
+        $this->assertSame('registered', $pThreeDaysAgo->fresh()->status);
+    }
 }
