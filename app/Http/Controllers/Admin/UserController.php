@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\User;
+use App\Services\SuspensionService;
+use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 
 class UserController extends Controller
 {
@@ -21,6 +25,7 @@ class UserController extends Controller
             'community_owners' => User::where('role', 'community_owner')->count(),
             'new_this_month' => User::where('created_at', '>=', now()->startOfMonth())->count(),
             'active_users' => User::where('is_active', true)->count(),
+            'suspended_users' => User::where('is_active', false)->count(),
             'users_in_communities' => User::where('role', 'user')->whereHas('joinedCommunities')->count(),
             'total_points_distributed' => User::sum('total_points'),
         ];
@@ -157,9 +162,58 @@ class UserController extends Controller
     }
 
     /**
+     * Tampilkan halaman detail terpisah untuk satu akun pengguna.
+     */
+    public function show(User $user)
+    {
+        $user->load([
+            'joinedCommunities' => function ($q) {
+                $q->select(
+                    'communities.id',
+                    'communities.name',
+                    'communities.slug',
+                    'communities.sport_category',
+                    'communities.city',
+                    'communities.is_active'
+                );
+            },
+            'ownedCommunities' => function ($q) {
+                $q->select(
+                    'communities.id',
+                    'communities.owner_id',
+                    'communities.name',
+                    'communities.slug',
+                    'communities.sport_category',
+                    'communities.city',
+                    'communities.verification_status',
+                    'communities.is_active',
+                    'communities.members_count',
+                    'communities.followers_count',
+                    'communities.suspended_reason',
+                    'communities.suspended_at'
+                );
+            },
+            'participants' => function ($q) {
+                $q->with('participatable')
+                    ->latest('registered_at')
+                    ->limit(5);
+            },
+        ])->loadCount([
+            'joinedCommunities',
+            'ownedCommunities',
+            'participants',
+            'pointsHistories',
+        ]);
+
+        $canManageSuspension = ! $user->isAdmin() && $user->id !== Auth::id();
+
+        return view('admin.users.show', compact('user', 'canManageSuspension'));
+    }
+
+    /**
      * Toggle status aktif/nonaktif akun pengguna.
      */
-    public function toggleStatus($id)
+    public function toggleStatus(Request $request, $id, SuspensionService $suspensionService)
     {
         $user = User::findOrFail($id);
 
@@ -167,11 +221,63 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan saat ini.');
         }
 
-        $user->is_active = !$user->is_active;
-        $user->save();
+        if ($user->isAdmin()) {
+            return back()->with('error', 'Akun administrator tidak dapat ditangguhkan.');
+        }
 
-        $statusText = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan sementara';
-        return back()->with('success', "Status akun '{$user->name}' berhasil {$statusText}.");
+        if (! $user->is_active) {
+            $suspensionService->activateUser($user, Auth::user());
+
+            return back()->with('success', "Status akun '{$user->name}' berhasil diaktifkan kembali.");
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendUser($user, $validated['reason'], Auth::user());
+        } catch (DomainException | InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Status akun '{$user->name}' berhasil dinonaktifkan sementara.");
+    }
+
+    /**
+     * Tangguhkan akun pengguna dengan alasan wajib.
+     */
+    public function suspend(Request $request, User $user, SuspensionService $suspensionService)
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'reason.required' => 'Alasan penangguhan wajib diisi.',
+            'reason.min' => 'Alasan penangguhan minimal 10 karakter.',
+            'reason.max' => 'Alasan penangguhan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $suspensionService->suspendUser($user, $validated['reason'], Auth::user());
+        } catch (DomainException | InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Akun '{$user->name}' berhasil ditangguhkan.");
+    }
+
+    /**
+     * Aktifkan kembali akun pengguna.
+     */
+    public function activate(User $user, SuspensionService $suspensionService)
+    {
+        $suspensionService->activateUser($user, Auth::user());
+
+        return back()->with('success', "Akun '{$user->name}' berhasil diaktifkan kembali.");
     }
 }
 

@@ -53,6 +53,7 @@
          scheduleId: {{ $schedule->id }},
          scanEndpoint: "{{ route('penyedia-komunitas.jadwal.checkin.scan', $schedule) }}",
          participantsEndpoint: "{{ route('penyedia-komunitas.jadwal.checkin.participants', $schedule) }}",
+         noShowEndpointTemplate: "{{ route('penyedia-komunitas.jadwal.checkin.no-show', [$schedule, '__participant__']) }}",
          manualCheckinBase: "{{ url('/penyedia-komunitas/jadwal/' . $schedule->id . '/checkin/manual') }}",
          csrfToken: "{{ csrf_token() }}",
          initialParticipants: @json($initialParticipantsData),
@@ -82,15 +83,34 @@
                     {{ $schedule->levelLabel() }}
                 </span>
                 @if($schedule->streak_enabled)
-                    <span class="text-xs px-2.5 py-1 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                        ⚡ Streak Aktif
+                    <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.75a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.913-.143z" clip-rule="evenodd" />
+                        </svg>
+                        Streak Aktif
                     </span>
                 @endif
             </h1>
             <p class="mt-1 text-sm text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span>📅 {{ $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : $schedule->dayLabel() }}</span>
-                <span>⏰ {{ substr($schedule->start_time, 0, 5) }} - {{ substr($schedule->end_time, 0, 5) }} {{ $scheduleTimezone }}</span>
-                <span>📍 {{ $schedule->location }}</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                    </svg>
+                    {{ $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : $schedule->dayLabel() }}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {{ substr($schedule->start_time, 0, 5) }} - {{ substr($schedule->end_time, 0, 5) }} {{ $scheduleTimezone }}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                    </svg>
+                    {{ $schedule->location }}
+                </span>
             </p>
         </div>
 
@@ -105,7 +125,9 @@
     {{-- Status Banner Sesi --}}
     @if(!$isToday)
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex items-start gap-3">
-            <span class="text-xl">⚠️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
             <div>
                 <strong class="font-bold block">Sesi Tidak Dijadwalkan Hari Ini</strong>
                 <span>Sesi ini dijadwalkan pada <strong>{{ $schedule->date ? $schedule->date->locale('id')->isoFormat('dddd, D MMMM Y') : '-' }}</strong>. Check-in hanya dapat diproses pada hari sesi berlangsung.</span>
@@ -113,7 +135,9 @@
         </div>
     @elseif(!$isWindowOpen)
         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 flex items-start gap-3">
-            <span class="text-xl">ℹ️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
             <div>
                 <strong class="font-bold block">Jendela Check-in Belum Aktif atau Telah Berakhir</strong>
                 <span>Check-in dapat dilakukan mulai <strong>{{ $windowStart->format('H:i') }} {{ $scheduleTimezone }}</strong> (30 menit sebelum sesi) hingga <strong>{{ $windowEnd->format('H:i') }} {{ $scheduleTimezone }}</strong>.</span>
@@ -135,13 +159,19 @@
 
     {{-- Flash message server jika ada --}}
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
-            ✓ {{ session('success') }}
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ session('success') }}</span>
         </div>
     @endif
     @if(session('error'))
-        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-900">
-            ✕ {{ session('error') }}
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-900 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span>{{ session('error') }}</span>
         </div>
     @endif
 
@@ -162,8 +192,8 @@
                                 @click="toggleCamera()"
                                 :disabled="scannerLoading"
                                 :class="scannerRunning ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : (scannerLoading ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100')"
-                                class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1">
-                            <span x-text="scannerRunning ? '⏹ Matikan Kamera' : (scannerLoading ? '⏳ Memuat...' : '▶ Nyalakan Kamera')"></span>
+                                class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5">
+                            <span x-text="scannerRunning ? 'Matikan Kamera' : (scannerLoading ? 'Memuat...' : 'Nyalakan Kamera')"></span>
                         </button>
                     </div>
                 </div>
@@ -186,8 +216,11 @@
 
                     {{-- Placeholder Saat Kamera Belum Menyala --}}
                     <div x-show="!scannerRunning && !scannerLoading && !cameraError" class="text-center py-10 px-4 space-y-3">
-                        <div class="w-14 h-14 mx-auto rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-2xl">
-                            📷
+                        <div class="w-14 h-14 mx-auto rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+                            </svg>
                         </div>
                         <p class="text-xs text-slate-300 max-w-xs mx-auto">
                             Klik tombol di bawah untuk menyalakan kamera dan memindai QR Code peserta secara otomatis.
@@ -201,8 +234,10 @@
 
                     {{-- Pesan Error Izin Kamera / Tidak Ada Kamera --}}
                     <div x-show="cameraError" x-cloak class="text-center py-8 px-4 space-y-3">
-                        <div class="w-12 h-12 mx-auto rounded-full bg-rose-900/60 text-rose-300 flex items-center justify-center text-xl">
-                            ⚠️
+                        <div class="w-12 h-12 mx-auto rounded-full bg-rose-900/60 text-rose-300 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                            </svg>
                         </div>
                         <strong class="text-xs font-bold text-rose-300 block">Kamera Tidak Dapat Diakses</strong>
                         <p class="text-[11px] text-slate-300 max-w-xs mx-auto" x-text="cameraErrorMessage"></p>
@@ -240,10 +275,11 @@
                     </span>
                 </div>
 
-                {{-- Status Idle --}}
                 <template x-if="scanResult.status === 'idle'">
                     <div class="py-6 text-center text-slate-400 space-y-1">
-                        <span class="text-2xl block">🔍</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 mx-auto mb-1 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                        </svg>
                         <p class="text-xs font-semibold">Siap memindai QR Code peserta.</p>
                         <p class="text-[11px]">Hasil verifikasi akan langsung muncul di sini.</p>
                     </div>
@@ -271,7 +307,10 @@
                             </template>
                             <div class="min-w-0 flex-1">
                                 <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full mb-1">
-                                    ✓ Check-in Berhasil
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    Check-in Berhasil
                                 </span>
                                 <h3 class="text-lg font-black text-slate-900 truncate" x-text="scanResult.user.name"></h3>
                                 <p class="text-xs text-slate-500 font-semibold">
@@ -292,8 +331,11 @@
                                 </span>
                             </template>
                             <template x-if="scanResult.current_streak > 0">
-                                <span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">
-                                    ⚡ Streak: <span x-text="scanResult.current_streak"></span> Pekan
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-600" viewBox="0 0 24 24" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.75a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.913-.143z" clip-rule="evenodd" />
+                                    </svg>
+                                    Streak: <span x-text="scanResult.current_streak"></span> Pekan
                                 </span>
                             </template>
                         </div>
@@ -304,7 +346,9 @@
                 <template x-if="scanResult.status === 'error'">
                     <div class="space-y-3">
                         <div class="flex items-start gap-3">
-                            <span class="text-2xl shrink-0">🚫</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                            </svg>
                             <div>
                                 <strong class="text-sm font-bold text-rose-800 block">Check-in Ditolak</strong>
                                 <p class="mt-1 text-xs text-rose-700 leading-relaxed" x-text="scanResult.message"></p>
@@ -318,6 +362,15 @@
 
         {{-- Kolom Kanan: Ringkasan Kehadiran & Tabel Peserta (lg:col-span-7) --}}
         <div class="lg:col-span-7 space-y-5">
+            <div x-show="noShowFeedback.message"
+                 x-cloak
+                 role="status"
+                 aria-live="polite"
+                 :class="noShowFeedback.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'"
+                 class="rounded-xl border p-3 text-sm font-semibold break-words">
+                <span x-text="noShowFeedback.message"></span>
+            </div>
+
             {{-- Metric Ringkasan Kehadiran --}}
             <div class="grid grid-cols-3 gap-3">
                 <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
@@ -365,7 +418,9 @@
                                     @click="fetchParticipants()"
                                     :disabled="refreshing"
                                     class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition flex items-center gap-1">
-                                <span :class="{'animate-spin': refreshing}">🔄</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" :class="{'animate-spin': refreshing}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                </svg>
                                 <span x-text="refreshing ? 'Memperbarui...' : 'Segarkan'"></span>
                             </button>
                         </div>
@@ -374,7 +429,11 @@
                     {{-- Search & Tab Filter --}}
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
                         <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">🔍</span>
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                                </svg>
+                            </span>
                             <input type="text"
                                    x-model="searchQuery"
                                    placeholder="Cari nama peserta..."
@@ -438,22 +497,26 @@
                                     <td class="py-3 px-3 whitespace-nowrap">
                                         <template x-if="p.status === 'attended'">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <span>✓</span> Hadir
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                                Hadir
                                             </span>
                                         </template>
                                         <template x-if="p.status === 'no_show'">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                <span>✗</span> Tidak Hadir
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                                Tidak Hadir
                                             </span>
                                         </template>
                                         <template x-if="p.status === 'registered'">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                                <span>⏱</span> Belum Hadir
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                Belum Hadir
                                             </span>
                                         </template>
                                         <template x-if="p.status === 'cancelled'">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                <span>✕</span> Dibatalkan
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                                Dibatalkan
                                             </span>
                                         </template>
                                     </td>
@@ -476,23 +539,31 @@
                                                         :disabled="p.isProcessing"
                                                         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-[11px] shadow-xs transition"
                                                         title="Tandai peserta Hadir">
-                                                    <span x-show="p.isProcessing" class="animate-spin text-[10px]">🔄</span>
+                                                    <span x-show="p.isProcessing" class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                                     <span x-text="p.isProcessing ? 'Memproses...' : 'Hadir'"></span>
                                                 </button>
-                                                <button type="button"
-                                                        @click="doMarkNoShow(p)"
-                                                        :disabled="p.isProcessing"
-                                                        class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-600 font-bold text-[11px] transition"
-                                                        title="Tandai peserta Tidak Hadir (Menunggu dukungan service Rifat)">
-                                                    <span>Tidak Hadir</span>
-                                                </button>
+                                                @if($schedule->streak_enabled)
+                                                    <button type="button"
+                                                            @click="doMarkNoShow(p)"
+                                                            :disabled="p.isProcessing"
+                                                            class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 font-bold text-[11px] transition"
+                                                            title="Tandai peserta Tidak Hadir">
+                                                        <span x-text="p.isProcessing ? 'Memproses...' : 'Tidak Hadir'"></span>
+                                                    </button>
+                                                @endif
                                             </div>
                                         </template>
                                         <template x-if="p.status === 'attended'">
-                                            <span class="text-xs font-semibold text-emerald-600">✓ Hadir</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                                Hadir
+                                            </span>
                                         </template>
                                         <template x-if="p.status === 'no_show'">
-                                            <span class="text-xs font-semibold text-amber-600">✗ Tidak Hadir</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                                Tidak Hadir
+                                            </span>
                                         </template>
                                         <template x-if="p.status === 'cancelled'">
                                             <span class="text-xs font-semibold text-rose-500">— Dibatalkan</span>
@@ -503,7 +574,9 @@
                             <template x-if="filteredParticipants().length === 0">
                                 <tr>
                                     <td colspan="4" class="py-8 text-center text-slate-400">
-                                        <span class="text-xl block mb-1">👥</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mx-auto mb-1.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                                        </svg>
                                         <p class="text-xs">Tidak ada data peserta yang cocok.</p>
                                     </td>
                                 </tr>
@@ -524,6 +597,7 @@ function checkinScanner(config) {
         scheduleId: config.scheduleId,
         scanEndpoint: config.scanEndpoint,
         participantsEndpoint: config.participantsEndpoint,
+        noShowEndpointTemplate: config.noShowEndpointTemplate,
         manualCheckinBase: config.manualCheckinBase,
         csrfToken: config.csrfToken,
         participants: config.initialParticipants || [],
@@ -554,6 +628,7 @@ function checkinScanner(config) {
             current_streak: 0,
             total_points: 0
         },
+        noShowFeedback: { type: '', message: '' },
 
         initScanner() {
             // Polling berkala setiap 15 detik
@@ -662,7 +737,7 @@ function checkinScanner(config) {
             const msg  = (err?.message || err || '').toString().toLowerCase();
 
             if (name === 'notallowederror' || msg.includes('permission') || msg.includes('denied') || msg.includes('notallowed')) {
-                this.cameraErrorMessage = 'Izin kamera ditolak. Klik ikon 🔒 di address bar browser → "Izinkan" kamera, lalu klik tombol "Coba Akses Lagi" di bawah.';
+                this.cameraErrorMessage = 'Izin kamera ditolak. Klik ikon gembok di address bar browser -> "Izinkan" kamera, lalu klik tombol "Coba Akses Lagi" di bawah.';
             } else if (name === 'notfounderror' || msg.includes('notfound') || msg.includes('devicesnotfound') || msg.includes('no camera')) {
                 this.cameraErrorMessage = 'Tidak ada kamera yang terdeteksi. Pastikan kamera sudah terhubung dan tidak diblokir sistem.';
             } else if (name === 'notreadableerror' || msg.includes('in use') || msg.includes('busy') || msg.includes('notreadable') || msg.includes('could not start')) {
@@ -809,9 +884,46 @@ function checkinScanner(config) {
 
         doMarkNoShow(participant) {
             if (participant.isProcessing) return;
-            if (!confirm(`Tandai ${participant.user_name} sebagai TIDAK HADIR?`)) return;
+            if (!confirm('Tandai peserta ini tidak hadir?')) return;
 
-            alert('Fitur "Tidak Hadir" belum didukung oleh AttendanceService di backend (Rifat). Status peserta belum diubah.');
+            participant.isProcessing = true;
+            this.noShowFeedback = { type: '', message: '' };
+
+            const endpoint = this.noShowEndpointTemplate.replace('__participant__', encodeURIComponent(participant.id));
+
+            fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                return { ok: response.ok, data };
+            })
+            .then(({ ok, data }) => {
+                const message = data.message || 'Permintaan Tidak Hadir tidak dapat diproses.';
+
+                if (!ok || !data.success) {
+                    this.noShowFeedback = { type: 'error', message };
+                    return;
+                }
+
+                participant.status = data.participant?.status || 'no_show';
+                this.noShowFeedback = { type: 'success', message };
+                this.fetchParticipants(true);
+            })
+            .catch(() => {
+                this.noShowFeedback = {
+                    type: 'error',
+                    message: 'Terjadi kesalahan jaringan saat menandai peserta Tidak Hadir.'
+                };
+            })
+            .finally(() => {
+                participant.isProcessing = false;
+            });
         },
 
         fetchParticipants(isSilent = false) {

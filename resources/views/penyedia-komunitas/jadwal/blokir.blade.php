@@ -7,20 +7,20 @@
 
     {{-- Breadcrumb & Back --}}
     <div class="flex items-center justify-between">
-        <a href="{{ route('penyedia-komunitas.jadwal.index') }}"
-           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors">
+        <a href="{{ route('penyedia-komunitas.dashboard') }}"
+           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            Kembali ke Daftar Jadwal
+            Kembali ke Dashboard
         </a>
     </div>
 
     {{-- Header --}}
     <div class="flex items-start justify-between gap-4">
         <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold tracking-wide uppercase mb-2">
-                <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold tracking-wide uppercase mb-2">
+                <span class="w-2 h-2 rounded-full bg-primary-600"></span>
                 KEAMANAN KOMUNITAS &bull; {{ strtoupper($community->name) }}
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -55,8 +55,10 @@
 
         @if($blocks->isEmpty())
             <div class="p-12 text-center">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">
-                    ✓
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
                 </div>
                 <h4 class="text-sm font-bold text-slate-800">Tidak Ada Anggota yang Diblokir</h4>
                 <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1">
@@ -85,7 +87,7 @@
                                                  alt="{{ $block->user->name ?? 'Pengguna' }}"
                                                  class="w-8 h-8 rounded-full object-cover shrink-0">
                                         @else
-                                            <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center shrink-0">
+                                            <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-700 font-bold flex items-center justify-center shrink-0">
                                                 {{ strtoupper(substr($block->user->name ?? 'U', 0, 1)) }}
                                             </div>
                                         @endif

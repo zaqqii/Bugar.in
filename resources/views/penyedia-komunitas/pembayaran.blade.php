@@ -4,8 +4,8 @@
 
 @section('content')
     <div class="mx-auto max-w-6xl space-y-6 pb-12">
-        <header class="rounded-2xl border border-rose-100 bg-white p-5 shadow-sm sm:p-7">
-            <p class="text-xs font-bold uppercase tracking-wide text-rose-600">Transfer manual event</p>
+        <header class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <p class="text-xs font-bold uppercase tracking-wide text-primary-600">Transfer manual event</p>
             <h1 class="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">Pemeriksaan bukti pembayaran</h1>
             <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Periksa bukti transfer peserta sebelum menyetujui atau menolak pembayaran. Status yang diunggah peserta tetap menunggu pemeriksaan penerima.</p>
         </header>
@@ -36,7 +36,7 @@
             ] as $filter => $label)
                 <a href="{{ route('penyedia-komunitas.pembayaran.index', ['status' => $filter]) }}"
                    @if($selectedStatus === $filter) aria-current="page" @endif
-                   class="rounded-full border px-4 py-2 text-xs font-bold transition {{ $selectedStatus === $filter ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700' }}">
+                   class="rounded-full border px-4 py-2 text-xs font-bold transition {{ $selectedStatus === $filter ? 'border-primary-600 bg-primary-600 text-white shadow-sm shadow-primary-500/20' : 'border-slate-200 bg-white text-slate-600 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700' }}">
                     {{ $label }}
                 </a>
             @endforeach
@@ -44,7 +44,7 @@
 
         @if($payments->isEmpty())
             <section class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
-                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600" aria-hidden="true">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600" aria-hidden="true">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                     </svg>
@@ -73,7 +73,7 @@
                             : null;
                     @endphp
 
-                    <article class="overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm">
+                    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -83,8 +83,8 @@
                                 <p class="mt-1 text-xs text-slate-500">{{ $payment->community?->name ?? 'Komunitas' }}</p>
                                 <p class="mt-2 text-sm font-semibold text-slate-800">{{ $participant?->user?->name ?? 'Peserta' }}</p>
                             </div>
-                            <div class="shrink-0 rounded-xl bg-rose-50 px-4 py-3 sm:text-right">
-                                <p class="text-[11px] font-semibold text-rose-700">Nominal yang diharapkan</p>
+                            <div class="shrink-0 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 sm:text-right">
+                                <p class="text-[11px] font-semibold text-primary-700">Nominal yang diharapkan</p>
                                 <p class="mt-1 text-lg font-extrabold text-slate-900">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</p>
                             </div>
                         </div>
@@ -138,8 +138,8 @@
                                     @csrf
                                     <label for="reason-{{ $payment->id }}" class="block text-xs font-bold text-slate-700">Alasan penolakan (minimal 10 karakter)</label>
                                     <div class="flex flex-col gap-2 sm:flex-row">
-                                        <input id="reason-{{ $payment->id }}" name="reason" type="text" minlength="10" maxlength="1000" required value="{{ old('reason') }}" placeholder="Contoh: Nominal pada bukti belum sesuai" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100">
-                                        <button type="submit" class="min-h-11 shrink-0 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50">Tolak bukti</button>
+                                        <input id="reason-{{ $payment->id }}" name="reason" type="text" minlength="10" maxlength="1000" required value="{{ old('reason') }}" placeholder="Contoh: Nominal pada bukti belum sesuai" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100">
+                                        <button type="submit" class="min-h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100">Tolak bukti</button>
                                     </div>
                                 </form>
                             </div>

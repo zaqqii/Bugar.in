@@ -154,6 +154,19 @@ class PenyediaKomunitasAuthController extends Controller
                 ])->withInput($request->only('email', 'form_type'));
             }
 
+            if (! Auth::user()->is_active) {
+                $reason = Auth::user()->suspended_reason;
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                $message = 'Akun Anda sedang ditangguhkan.' . ($reason ? ' Alasan: ' . $reason : '');
+
+                return back()->withErrors([
+                    'email' => $message,
+                ])->withInput($request->only('email', 'form_type'));
+            }
+
             return redirect()->intended(route('penyedia-komunitas.dashboard'))
                 ->with('success', 'Selamat datang kembali, ' . Auth::user()->name . '!');
         }

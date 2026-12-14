@@ -1,18 +1,20 @@
 @extends('layouts.penyedia-komunitas')
 
-@section('title', 'Peserta Event: ' . $event->title . ' - Penyedia Komunitas')
+@section('title', 'Kelola Event: ' . $event->title . ' - Penyedia Komunitas')
 
 @section('content')
 <div class="max-w-6xl mx-auto pb-16 space-y-6" x-data="{
     confirmModalOpen: false,
     confirmActionUrl: '',
+    confirmMethod: 'POST',
     confirmTitle: '',
     confirmMessage: '',
     confirmBtnText: '',
     confirmBtnClass: '',
     isSubmitting: false,
-    openConfirm(url, title, message, btnText, btnClass) {
+    openConfirm(url, title, message, btnText, btnClass, method = 'POST') {
         this.confirmActionUrl = url;
+        this.confirmMethod = method;
         this.confirmTitle = title;
         this.confirmMessage = message;
         this.confirmBtnText = btnText;
@@ -97,7 +99,7 @@
         <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
             <div class="space-y-3 flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold uppercase tracking-wider">
+                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider">
                         {{ $event->community->sport_category ?? 'Olahraga' }}
                     </span>
                     @php
@@ -115,7 +117,7 @@
                         {{ $statusBadge['label'] }}
                     </span>
                     @if($capacity['is_full'])
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
                             Kuota Penuh
                         </span>
                     @endif
@@ -136,7 +138,7 @@
             <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 min-w-[220px] shrink-0">
                 <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kapasitas Terisi</span>
                 <div class="flex items-baseline gap-1.5 mt-1">
-                    <span class="text-3xl font-extrabold {{ $capacity['is_full'] ? 'text-rose-600' : 'text-slate-900' }}">
+                    <span class="text-3xl font-extrabold {{ $capacity['is_full'] ? 'text-amber-700' : 'text-slate-900' }}">
                         {{ $capacity['filled'] }}
                     </span>
                     <span class="text-xs text-slate-500 font-semibold">
@@ -145,7 +147,7 @@
                 </div>
                 @if($capacity['limit'] !== null)
                     <div class="w-full h-2 bg-slate-200 rounded-full mt-3 overflow-hidden">
-                        <div class="h-full rounded-full {{ $capacity['is_full'] ? 'bg-rose-500' : ($capacity['percentage'] >= 80 ? 'bg-amber-500' : 'bg-blue-600') }}"
+                        <div class="h-full rounded-full {{ $capacity['is_full'] ? 'bg-amber-500' : ($capacity['percentage'] >= 80 ? 'bg-amber-500' : 'bg-blue-600') }}"
                              style="width: {{ $capacity['percentage'] }}%"></div>
                     </div>
                     <span class="block text-[11px] mt-1.5 {{ $capacity['is_full'] ? 'font-bold text-rose-600' : 'text-slate-500' }}">
@@ -162,22 +164,34 @@
         {{-- Petunjuk Visual Jendela Waktu & Status Event --}}
         @if(!$windowInfo['is_actionable'])
             <div class="p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold flex items-center gap-3">
-                <span class="text-lg">⚠️</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
                 <span>Event berstatus <strong>{{ $event->status }}</strong>. Halaman ini dalam mode hanya-baca. Tombol presensi dinonaktifkan.</span>
             </div>
         @elseif($windowInfo['message'])
             <div class="p-4 rounded-xl border {{ $windowInfo['is_checkin_open'] ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-blue-200 bg-blue-50 text-blue-900' }} text-xs font-semibold flex items-center gap-3">
-                <span class="text-lg">{{ $windowInfo['is_checkin_open'] ? '⏰' : 'ℹ️' }}</span>
+                @if($windowInfo['is_checkin_open'])
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                @else
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                    </svg>
+                @endif
                 <span>{{ $windowInfo['message'] }}</span>
             </div>
         @endif
 
         {{-- Meta Info Grid --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-6 border-t border-slate-100 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-slate-100 text-xs">
             {{-- Tanggal & Jam --}}
             <div class="flex items-start gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 text-sm font-bold">
-                    📅
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                    </svg>
                 </div>
                 <div>
                     <span class="block font-bold text-slate-400 uppercase tracking-wider text-[10px]">Waktu Pelaksanaan</span>
@@ -224,8 +238,71 @@
                     <span class="text-slate-500 block">{{ $event->community->city ?? 'Indonesia' }}</span>
                 </div>
             </div>
+
+            {{-- Biaya pendaftaran --}}
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 text-sm font-bold">Rp</div>
+                <div>
+                    <span class="block font-bold text-slate-400 uppercase tracking-wider text-[10px]">Biaya Pendaftaran</span>
+                    <span class="font-extrabold text-slate-800 text-sm block">
+                        {{ $isPaidEvent ? 'Rp ' . number_format((float) $event->registration_fee, 0, ',', '.') : 'Gratis' }}
+                    </span>
+                    @if($isPaidEvent)
+                        <span class="text-slate-500 block mt-0.5">Pembayaran transfer manual</span>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
+
+    {{-- Aksi pengelolaan event: semua perubahan tetap memakai route/controller yang sudah ada. --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6" aria-labelledby="event-management-heading">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary-600">Pengelolaan Event</p>
+                <h2 id="event-management-heading" class="mt-1 text-base font-extrabold text-slate-900">Tindakan untuk event ini</h2>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">Kelola publikasi dan pendaftaran. Perubahan tetap mengikuti status serta validasi event.</p>
+            </div>
+            <div class="flex flex-col items-start lg:items-end gap-2 shrink-0">
+                <div class="flex flex-wrap lg:justify-end gap-2">
+                    @if($event->canBePublished())
+                        <button type="button"
+                                @click="openConfirm('{{ route('penyedia-komunitas.events.publish', $event) }}', 'Publikasikan Event?', 'Event ini akan ditampilkan kepada anggota komunitas dan siap menerima pendaftaran.', 'Ya, Publikasikan', 'bg-primary-600 hover:bg-primary-700', 'POST')"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700">
+                            Publikasikan
+                        </button>
+                    @endif
+
+                    @if($event->canCloseRegistration())
+                        <button type="button"
+                                @click="openConfirm('{{ route('penyedia-komunitas.events.close-registration', $event) }}', 'Tutup Pendaftaran Event?', 'Peserta baru tidak dapat mendaftar setelah pendaftaran ditutup.', 'Ya, Tutup Pendaftaran', 'bg-amber-600 hover:bg-amber-700', 'POST')"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
+                            Tutup Pendaftaran
+                        </button>
+                    @endif
+
+                    @if($event->canBeCancelled() && $event->status !== 'draft')
+                        <button type="button"
+                                @click="openConfirm('{{ route('penyedia-komunitas.events.cancel', $event) }}', 'Batalkan Event?', 'Event ini akan dibatalkan dan peserta aktif akan diberi notifikasi.', 'Ya, Batalkan Event', 'bg-amber-600 hover:bg-amber-700', 'POST')"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
+                            Batalkan Event
+                        </button>
+                    @endif
+
+                    @if($canDeleteEvent)
+                        <button type="button"
+                                @click="openConfirm('{{ route('penyedia-komunitas.events.destroy', $event) }}', 'Hapus Event?', 'Event ini akan dihapus permanen dari daftar event komunitas.', 'Ya, Hapus Event', 'bg-red-600 hover:bg-red-700', 'DELETE')"
+                                class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700">
+                            Hapus Event
+                        </button>
+                    @endif
+                </div>
+                @if(!$canDeleteEvent)
+                    <p class="text-xs text-slate-500 lg:text-right">Event yang memiliki riwayat peserta tidak dapat dihapus. Gunakan Batalkan Event bila perlu.</p>
+                @endif
+            </div>
+        </div>
+    </section>
 
     {{-- Kartu Ringkasan Status (Filter Interaktif) --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -281,7 +358,7 @@
 
     {{-- Daftar Peserta Table Card --}}
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <h2 class="text-base font-extrabold text-slate-900">
                     @if($filterStatus)
@@ -306,9 +383,38 @@
                     @endif
                 </p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold self-start sm:self-auto">
-                {{ $participants->total() }} Peserta
-            </span>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <form method="GET" action="{{ route('penyedia-komunitas.events.show', $event) }}" class="flex items-center gap-2">
+                    @if($filterStatus)
+                        <input type="hidden" name="status" value="{{ $filterStatus }}">
+                    @endif
+                    <div class="relative flex-1 sm:w-56">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            </svg>
+                        </span>
+                        <input type="search"
+                               name="search"
+                               value="{{ $participantSearch ?? '' }}"
+                               placeholder="Cari nama peserta..."
+                               aria-label="Cari nama peserta"
+                               class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-medium text-slate-700 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100">
+                    </div>
+                    <button type="submit" class="inline-flex h-9 items-center justify-center rounded-xl bg-primary-600 px-3 text-xs font-bold text-white transition hover:bg-primary-700">
+                        Cari
+                    </button>
+                    @if(!empty($participantSearch))
+                        <a href="{{ route('penyedia-komunitas.events.show', array_filter(['event' => $event, 'status' => $filterStatus])) }}"
+                           class="inline-flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
+                            Reset
+                        </a>
+                    @endif
+                </form>
+                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold self-start sm:self-auto whitespace-nowrap">
+                    {{ $participants->total() }} Peserta
+                </span>
+            </div>
         </div>
 
         @if($participants->isEmpty())
@@ -318,11 +424,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                     </svg>
                 </div>
-                @if($filterStatus)
-                    <h4 class="text-sm font-bold text-slate-800">Tidak Ada Peserta</h4>
+                @if(!empty($participantSearch) || $filterStatus)
+                    <h4 class="text-sm font-bold text-slate-800">Tidak Ada Peserta yang Cocok</h4>
                     <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1">
-                        Tidak ditemukan peserta dengan status filter ini.
-                        <a href="{{ route('penyedia-komunitas.events.show', $event) }}" class="text-blue-600 font-semibold hover:underline block mt-1">Kembali ke semua status</a>
+                        Tidak ditemukan peserta dengan nama atau status filter tersebut.
+                        <a href="{{ route('penyedia-komunitas.events.show', $event) }}" class="text-blue-600 font-semibold hover:underline block mt-1">Tampilkan semua peserta</a>
                     </p>
                 @else
                     <h4 class="text-sm font-bold text-slate-800">Belum Ada Peserta</h4>
@@ -336,20 +442,23 @@
                 <table class="w-full text-left text-xs min-w-[700px]">
                     <thead>
                         <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100">
-                            <th class="py-3 px-5 w-12">No</th>
-                            <th class="py-3 px-5">Peserta</th>
+                            <th class="py-3 px-4 w-12">No</th>
+                            <th class="py-3 px-4 min-w-[230px]">Peserta</th>
                             <th class="py-3 px-5">Status</th>
-                            @if((float) $event->registration_fee > 0)
+                            @if($isPaidEvent)
                                 <th class="py-3 px-5">Pembayaran</th>
                             @endif
                             <th class="py-3 px-5">Waktu Daftar</th>
                             <th class="py-3 px-5">Presensi</th>
-                            <th class="py-3 px-5 text-right min-w-[200px]">Aksi</th>
+                            <th class="py-3 px-5 text-center min-w-[200px]">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @foreach($participants as $index => $participant)
                             @php
+                                $paymentInfo = $paymentDisplay[$participant->id] ?? [];
+                                $participantPayment = $paymentInfo['payment'] ?? null;
+                                $blockInfo = $participantBlockDisplay[$participant->id] ?? ['is_blocked' => false, 'label' => null];
                                 $badgeConfig = match($participant->status) {
                                     'registered'      => ['label' => 'Terdaftar', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
                                     'attended'        => ['label' => 'Hadir', 'class' => 'bg-blue-50 text-blue-700 border-blue-200'],
@@ -387,7 +496,7 @@
                                                  alt=""
                                                  class="w-9 h-9 rounded-full object-cover shrink-0 bg-slate-100 border border-slate-200">
                                         @else
-                                            <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center shrink-0 text-sm border border-rose-200">
+                                            <div class="w-9 h-9 rounded-full bg-primary-100 text-primary-700 font-bold flex items-center justify-center shrink-0 text-sm border border-primary-200">
                                                 {{ strtoupper(substr($participant->user->name ?? 'P', 0, 1)) }}
                                             </div>
                                         @endif
@@ -397,11 +506,14 @@
                                             </span>
                                             <div class="mt-1 flex items-center gap-1.5 flex-wrap">
                                                 @if($isPriorityLevel5)
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[10px] font-extrabold shadow-xs">
-                                                        ★ Prioritas · Level 5 ({{ $pLevel['name'] }})
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                                            <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clip-rule="evenodd" />
+                                                        </svg>
+                                                        Prioritas · Level 5 ({{ $pLevel['name'] }})
                                                     </span>
                                                 @else
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">
+                                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">
                                                         Level {{ $pLevel['level'] }} · {{ $pLevel['name'] }}
                                                     </span>
                                                 @endif
@@ -414,9 +526,8 @@
                                         {{ $badgeConfig['label'] }}
                                     </span>
                                 </td>
-                                @if((float) $event->registration_fee > 0)
+                                @if($isPaidEvent)
                                     @php
-                                        $participantPayment = $participant->payments->first();
                                         $paymentBadge = match($participantPayment?->status) {
                                             'awaiting_proof' => ['Menunggu bukti', 'bg-amber-50 text-amber-700 border-amber-200'],
                                             'proof_uploaded' => ['Bukti diunggah', 'bg-blue-50 text-blue-700 border-blue-200'],
@@ -428,6 +539,17 @@
                                     @endphp
                                     <td class="py-3.5 px-5 whitespace-nowrap">
                                         <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $paymentBadge[1] }}">{{ $paymentBadge[0] }}</span>
+                                        @if($paymentInfo['deadline'] ?? false)
+                                            <p class="mt-2 text-xs text-slate-600 whitespace-normal">Batas pembayaran: <strong>{{ $paymentInfo['deadline'] }}</strong></p>
+                                        @endif
+                                        @if($paymentInfo['remaining'] ?? false)
+                                            <p class="mt-1 text-xs font-bold text-rose-700">{{ $paymentInfo['remaining'] }}</p>
+                                        @endif
+                                        @if($paymentInfo['slot_released_message'] ?? false)
+                                            <p class="mt-2 max-w-xs whitespace-normal rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{{ $paymentInfo['slot_released_message'] }}</p>
+                                        @elseif($participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                            <p class="mt-2 text-xs text-slate-500">Menunggu pemeriksaan penerima.</p>
+                                        @endif
                                         @if($participantPayment && $participant->status === 'waiting_payment' && $participantPayment->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                             <div class="mt-3 min-w-64 max-w-sm whitespace-normal rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs text-slate-600">
                                                 <p>Nama pengirim: <strong class="text-slate-800">{{ $participantPayment->sender_name ?: 'Belum diisi' }}</strong></p>
@@ -474,16 +596,21 @@
                                         <span class="text-slate-300 font-medium">—</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="py-3.5 px-5 text-center min-w-[200px]">
+                                    @if($blockInfo['is_blocked'])
+                                        <p class="mb-2 break-words text-[11px] font-semibold text-amber-700">{{ $blockInfo['label'] }}</p>
+                                    @endif
+                                    <div class="flex flex-wrap lg:flex-nowrap items-center justify-center gap-1.5">
+                                        <x-penyedia-komunitas.participant-actions :participant="$participant" />
+
                                         @if($participant->status === 'registered')
                                             {{-- Tombol Hadir --}}
                                             @if($windowInfo['is_actionable'] && $windowInfo['is_checkin_open'])
                                                 <button type="button"
                                                         @click="openConfirm('{{ route('penyedia-komunitas.events.checkin.manual', [$event, $participant]) }}', 'Konfirmasi Kehadiran', 'Tandai {{ addslashes($participant->user->name ?? 'peserta ini') }} sebagai HADIR?', 'Ya, Tandai Hadir', 'bg-emerald-600 hover:bg-emerald-700')"
-                                                        class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold transition min-h-[44px] inline-flex items-center gap-1.5"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2.5 text-[11px] font-semibold whitespace-nowrap transition"
                                                         title="Tandai Hadir">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                                     </svg>
                                                     <span>Hadir</span>
@@ -491,8 +618,8 @@
                                             @else
                                                 <button type="button"
                                                         disabled
-                                                        class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold cursor-not-allowed min-h-[44px] inline-flex items-center gap-1.5"
-                                                        title="{{ $windowInfo['message'] ?: 'Check-in tidak dapat dilakukan saat ini' }}">
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 px-2.5 text-[11px] font-semibold whitespace-nowrap cursor-not-allowed"
+                                                        title="{{ $windowInfo['message'] ?: 'Presensi manual belum dapat dilakukan saat ini' }}">
                                                     <span>Hadir</span>
                                                 </button>
                                             @endif
@@ -500,10 +627,10 @@
                                             {{-- Tombol Tidak Hadir --}}
                                             @if($windowInfo['is_actionable'] && $windowInfo['is_noshow_open'])
                                                 <button type="button"
-                                                        @click="openConfirm('{{ route('penyedia-komunitas.events.mark-no-show', [$event, $participant]) }}', 'Konfirmasi Tidak Hadir', 'Tandai {{ addslashes($participant->user->name ?? 'peserta ini') }} sebagai TIDAK HADIR? Kursi peserta akan dilepas.', 'Ya, Tandai Tidak Hadir', 'bg-rose-600 hover:bg-rose-700')"
-                                                        class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition min-h-[44px] inline-flex items-center gap-1.5"
+                                                        @click="openConfirm('{{ route('penyedia-komunitas.events.mark-no-show', [$event, $participant]) }}', 'Konfirmasi Tidak Hadir', 'Tandai {{ addslashes($participant->user->name ?? 'peserta ini') }} sebagai TIDAK HADIR? Kursi peserta akan dilepas.', 'Ya, Tandai Tidak Hadir', 'bg-amber-600 hover:bg-amber-700')"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 px-2.5 text-[11px] font-semibold whitespace-nowrap transition"
                                                         title="Tandai Tidak Hadir">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                                     </svg>
                                                     <span>Tidak Hadir</span>
@@ -511,7 +638,7 @@
                                             @else
                                                 <button type="button"
                                                         disabled
-                                                        class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold cursor-not-allowed min-h-[44px] inline-flex items-center gap-1.5"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 px-2.5 text-[11px] font-semibold whitespace-nowrap cursor-not-allowed"
                                                         title="Penandaan tidak hadir hanya dapat dilakukan setelah acara dimulai">
                                                     <span>Tidak Hadir</span>
                                                 </button>
@@ -522,9 +649,9 @@
                                             @if($windowInfo['is_actionable'] && $windowInfo['is_checkin_open'])
                                                 <button type="button"
                                                         @click="openConfirm('{{ route('penyedia-komunitas.events.checkin.manual', [$event, $participant]) }}', 'Koreksi Kehadiran', 'Koreksi status {{ addslashes($participant->user->name ?? 'peserta ini') }} menjadi HADIR? Poin dan kursi akan disesuaikan.', 'Ya, Koreksi Hadir', 'bg-emerald-600 hover:bg-emerald-700')"
-                                                        class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold transition min-h-[44px] inline-flex items-center gap-1.5"
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2.5 text-[11px] font-semibold whitespace-nowrap transition"
                                                         title="Koreksi Menjadi Hadir">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                                     </svg>
                                                     <span>Koreksi Hadir</span>
@@ -532,45 +659,49 @@
                                             @else
                                                 <button type="button"
                                                         disabled
-                                                        class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-bold cursor-not-allowed min-h-[44px] inline-flex items-center gap-1.5"
-                                                        title="{{ $windowInfo['message'] ?: 'Check-in tidak dapat dilakukan saat ini' }}">
+                                                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 px-2.5 text-[11px] font-semibold whitespace-nowrap cursor-not-allowed"
+                                                        title="{{ $windowInfo['message'] ?: 'Presensi manual belum dapat dilakukan saat ini' }}">
                                                     <span>Koreksi Hadir</span>
                                                 </button>
                                             @endif
 
                                         @elseif($participant->status === 'attended')
-                                            <span class="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs py-2">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                            <span class="inline-flex h-8 items-center gap-1 text-emerald-700 font-bold text-[11px] whitespace-nowrap">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                                 </svg>
                                                 <span>Sudah Hadir</span>
                                             </span>
 
                                         @elseif($participant->status === 'waiting_payment')
-                                            @if((float) $event->registration_fee > 0 && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
+                                            @if($isPaidEvent && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                                 <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="return confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?')">
-                                                        @csrf
-                                                        <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
-                                                        <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
-                                                    </form>
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="return confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.')" class="flex min-w-56 flex-col gap-2">
+                                                    @if($paymentInfo['can_approve'] ?? false)
+                                                        <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
+                                                            @csrf
+                                                            <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
+                                                            <button type="submit" class="inline-flex h-8 w-full items-center justify-center rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white whitespace-nowrap transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
+                                                        </form>
+                                                    @else
+                                                        <p class="max-w-[12rem] whitespace-normal text-xs font-semibold text-amber-700">Kuota penuh.</p>
+                                                    @endif
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;" class="flex min-w-52 flex-col gap-1.5">
                                                         @csrf
                                                         <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
                                                         <label for="payment-reason-{{ $participantPayment->getKey() }}" class="sr-only">Alasan penolakan (minimal 10 karakter)</label>
-                                                        <input id="payment-reason-{{ $participantPayment->getKey() }}" name="reason" type="text" minlength="10" maxlength="1000" required value="{{ old('reason') }}" placeholder="Alasan penolakan (min. 10 karakter)" class="min-h-10 min-w-0 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100">
-                                                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Tolak bukti</button>
+                                                        <input id="payment-reason-{{ $participantPayment->getKey() }}" name="reason" type="text" minlength="10" maxlength="1000" required value="{{ old('reason') }}" placeholder="Alasan penolakan (min. 10 karakter)" class="h-8 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-xs focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100">
+                                                        <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100">Tolak bukti</button>
                                                     </form>
                                                 </div>
                                             @else
-                                                <span class="text-xs text-slate-400 font-medium py-2">Menunggu pembayaran</span>
+                                                <span class="text-[11px] text-slate-400 font-medium">Menunggu pembayaran</span>
                                             @endif
 
                                         @elseif($participant->status === 'waiting_list')
-                                            <span class="text-xs text-slate-400 font-medium py-2">Menunggu antrean</span>
+                                            <span class="text-[11px] text-slate-400 font-medium">Menunggu antrean</span>
 
                                         @elseif($participant->status === 'cancelled')
-                                            <span class="text-xs text-slate-400 font-medium py-2">Pendaftaran dibatalkan</span>
+                                            <span class="text-[11px] text-slate-400 font-medium">Pendaftaran dibatalkan</span>
                                         @endif
                                     </div>
                                 </td>
@@ -589,35 +720,43 @@
         @endif
     </div>
 
-    {{-- Modal Konfirmasi Aksi Presensi (Single Alpine Modal) --}}
+    <x-penyedia-komunitas.participant-report-profile-modals />
+
+    {{-- Modal Konfirmasi Aksi Event & Presensi (Single Alpine Modal) --}}
     <div x-show="confirmModalOpen"
          x-cloak
+         x-transition.opacity
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4"
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"
              @click.away="if (!isSubmitting) confirmModalOpen = false">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center font-bold text-lg shrink-0">
-                    📋
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+                    </svg>
                 </div>
-                <div>
+                <div class="min-w-0 flex-1">
                     <h3 class="text-base font-extrabold text-slate-900" x-text="confirmTitle"></h3>
-                    <p class="text-xs text-slate-500 mt-0.5" x-text="confirmMessage"></p>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed" x-text="confirmMessage"></p>
                 </div>
             </div>
 
             <form :action="confirmActionUrl" method="POST" @submit="isSubmitting = true">
                 @csrf
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <template x-if="confirmMethod !== 'POST'">
+                    <input type="hidden" name="_method" :value="confirmMethod">
+                </template>
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-slate-100">
                     <button type="button"
                             @click="confirmModalOpen = false"
                             :disabled="isSubmitting"
-                            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 min-h-[44px] transition">
+                            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 min-h-[44px] transition">
                         Batal
                     </button>
                     <button type="submit"
                             :disabled="isSubmitting"
                             :class="confirmBtnClass"
-                            class="px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-md min-h-[44px] inline-flex items-center gap-2 transition disabled:opacity-50">
+                            class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-md min-h-[44px] inline-flex items-center justify-center gap-2 transition disabled:opacity-50">
                         <span x-show="isSubmitting" class="animate-spin inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full"></span>
                         <span x-text="confirmBtnText"></span>
                     </button>

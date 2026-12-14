@@ -32,7 +32,16 @@
                     </td>
                     <td class="py-3.5 px-4">
                         <div class="font-semibold text-slate-200">{{ $r->reporter->name ?? 'User dihapus' }}</div>
-                        <div class="text-[10px] text-slate-400 font-mono">{{ $r->reporter->email ?? '-' }}</div>
+                        @if($r->reporter)
+                            <div class="text-[10px] text-slate-400">
+                                {{ match ($r->reporter->role) {
+                                    'admin' => 'Administrator',
+                                    'community_owner' => 'Penyedia komunitas',
+                                    'user' => 'Pengguna',
+                                    default => ucfirst(str_replace('_', ' ', (string) $r->reporter->role)),
+                                } }}
+                            </div>
+                        @endif
                     </td>
                     <td class="py-3.5 px-4">
                         <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-slate-800 text-slate-300 mb-0.5 inline-block">
@@ -70,7 +79,7 @@
 </div>
 
 @if($reports->hasPages())
-    <div class="p-3.5 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
+    <div class="p-3.5 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono">
         <div>
             @if($reports->onFirstPage())
                 <span class="px-3 py-1.5 rounded-xl bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed inline-flex items-center gap-1.5">

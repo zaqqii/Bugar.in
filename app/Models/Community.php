@@ -50,9 +50,15 @@ class Community extends Model
         'is_public' => 'boolean',
         'verified_at' => 'datetime',
         'verification_requested_at' => 'datetime',
+        'suspended_at' => 'datetime',
         'verification_fee' => 'decimal:2',
         'average_rating' => 'float',
     ];
+
+    public function isSuspended(): bool
+    {
+        return ! (bool) $this->is_active;
+    }
 
     public function isVerified(): bool
     {
@@ -130,7 +136,7 @@ class Community extends Model
     public function isUserBlocked(int|User $user): bool
     {
         $userId = $user instanceof User ? $user->id : $user;
-        return $this->blocks()->where('user_id', $userId)->exists();
+        return $this->blocks()->where('user_id', $userId)->active()->exists();
     }
 
     public function isUserBanned(int|User $user): bool

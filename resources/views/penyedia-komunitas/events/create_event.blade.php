@@ -58,11 +58,11 @@
 
     {{-- Breadcrumb & Back --}}
     <div class="mb-6 flex items-center justify-between">
-        <a href="{{ route('penyedia-komunitas.events.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 transition-colors">
+        <a href="{{ $isEdit ? route('penyedia-komunitas.events.show', $event) : route('penyedia-komunitas.events.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            Kembali ke Daftar Event
+            {{ $isEdit ? 'Kembali ke Detail Event' : 'Kembali ke Daftar Event' }}
         </a>
 
         @if(!$isEdit || $event->status === 'draft')
@@ -805,15 +805,17 @@
                                 <div>
                                     <label for="payment_account" class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor VA / Rekening <span class="text-red-500">*</span></label>
                                     <input type="text" id="payment_account" name="payment_account" x-model="form.payment_account" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6 sampai 20 digit angka"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-rose-500"
+                                           @input="form.payment_account = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 20)"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-primary-500"
                                            :class="errors.payment_account ? 'border-red-400 ring-2 ring-red-100' : ''">
                                     <p x-show="errors.payment_account" x-text="errors.payment_account" class="text-xs text-red-600 mt-1"></p>
                                     @error('payment_account')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
                                 <div class="md:col-span-2">
                                     <label for="payment_account_name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pemilik Rekening <span class="text-red-500">*</span></label>
-                                    <input type="text" id="payment_account_name" name="payment_account_name" x-model="form.payment_account_name" maxlength="255" placeholder="Nama sesuai rekening"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-rose-500"
+                                    <input type="text" id="payment_account_name" name="payment_account_name" x-model="form.payment_account_name" maxlength="255" placeholder="Nama sesuai rekening (hanya huruf)"
+                                           @input="form.payment_account_name = ($event.target.value || '').replace(/[0-9]/g, '')"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-primary-500"
                                            :class="errors.payment_account_name ? 'border-red-400 ring-2 ring-red-100' : ''">
                                     <p x-show="errors.payment_account_name" x-text="errors.payment_account_name" class="text-xs text-red-600 mt-1"></p>
                                     @error('payment_account_name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
@@ -1353,6 +1355,8 @@ function eventWizard() {
                     }
                     if (!this.form.payment_account_name || !this.form.payment_account_name.trim()) {
                         this.errors.payment_account_name = 'Nama pemilik rekening wajib diisi.';
+                    } else if (!/^[\p{L}\s.'-]+$/u.test(this.form.payment_account_name.trim())) {
+                        this.errors.payment_account_name = 'Nama pemilik rekening hanya boleh berisi huruf (tanpa angka).';
                     }
                 } else {
                     this.errors.payment_category = 'Pilih transfer bank manual atau QRIS.';

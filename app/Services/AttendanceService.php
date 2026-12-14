@@ -190,6 +190,277 @@ class AttendanceService
     }
 
     /**
+     * Memproses penandaan Tidak Hadir (no_show) untuk satu peserta jadwal oleh penyedia komunitas.
+     * Tanpa poin dan tanpa progres streak.
+     *
+     * @throws CheckinException
+     */
+    public function markScheduleNoShow(Participant $participant, User $actor): array
+    {
+        $pInitial = Participant::where('id', $participant->id)->first();
+        if (!$pInitial) {
+            throw new CheckinException('not_registered', 'Data pendaftaran peserta tidak ditemukan.');
+        }
+
+        if ($pInitial->participatable_type !== Schedule::class) {
+            throw new CheckinException('wrong_session', 'Peserta tidak terdaftar pada sesi jadwal.');
+        }
+
+        $auditOldStatus = null;
+        $scheduleParticipant = null;
+        $tz = config('app.timezone', 'Asia/Jakarta');
+
+        $result = DB::transaction(function () use ($pInitial, $actor, $tz, &$auditOldStatus, &$scheduleParticipant) {
+            // Urutan lock baku: 1. User, 2. Schedule, 3. Participant
+            $user = User::where('id', $pInitial->user_id)->lockForUpdate()->first();
+            if (!$user || !$user->is_active) {
+                throw new CheckinException('forbidden', 'Akun peserta tidak aktif.');
+            }
+
+            $schedule = Schedule::where('id', $pInitial->participatable_id)->lockForUpdate()->first();
+            if (!$schedule) {
+                throw new CheckinException('wrong_session', 'Jadwal sesi tidak ditemukan.');
+            }
+
+            $community = $schedule->community;
+            if (!$community || (int) $community->owner_id !== (int) $actor->id) {
+                throw new CheckinException('forbidden', 'Anda tidak memiliki hak akses untuk menandai kehadiran pada jadwal ini.');
+            }
+
+            if ($schedule->isCancelled() || !$schedule->is_active) {
+                throw new CheckinException('session_cancelled', 'Sesi jadwal ini telah dibatalkan atau dinonaktifkan.');
+            }
+
+            $p = Participant::where('id', $pInitial->id)->lockForUpdate()->first();
+            if (!$p) {
+                throw new CheckinException('not_registered', 'Data pendaftaran peserta tidak ditemukan.');
+            }
+
+            if ($p->participatable_type !== Schedule::class || (int) $p->participatable_id !== (int) $schedule->id) {
+                throw new CheckinException('wrong_session', 'Peserta tidak terdaftar pada sesi jadwal ini.');
+            }
+
+            if ($p->status === 'attended') {
+                throw new CheckinException('cannot_mark_no_show', 'Peserta sudah berstatus hadir dan tidak dapat diubah menjadi tidak hadir.');
+            }
+
+            if ($p->status === 'no_show') {
+                return [
+                    'success' => true,
+                    'participant' => $p,
+                    'user' => $user,
+                    'message' => "Peserta {$user->name} sudah berstatus Tidak Hadir.",
+                ];
+            }
+
+            if ($p->status !== 'registered') {
+                throw new CheckinException(
+                    'not_registered',
+                    "Status peserta adalah '{$p->statusLabel()}'. Hanya peserta terdaftar yang dapat ditandai tidak hadir."
+                );
+            }
+
+            if (Carbon::now($tz)->lt($schedule->startsAt())) {
+                $openTime = $schedule->startsAt()->format('H:i');
+                throw new CheckinException('outside_window', "Penandaan tidak hadir belum dibuka sebelum sesi dimulai pukul {$openTime} WIB.");
+            }
+
+            $auditOldStatus = $p->status;
+            $p->status = 'no_show';
+            $p->save();
+
+            $schedule->syncStatus();
+            $scheduleParticipant = $p;
+
+            return [
+                'success' => true,
+                'participant' => $p,
+                'user' => $user,
+                'message' => "Peserta {$user->name} berhasil ditandai Tidak Hadir.",
+            ];
+        });
+
+        if (class_exists(AuditLogger::class) && $scheduleParticipant && $auditOldStatus !== 'no_show') {
+            try {
+                AuditLogger::record('attendance.schedule_no_show', $scheduleParticipant, ['status' => $auditOldStatus], ['status' => 'no_show']);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mencatat audit log schedule no_show: ' . $e->getMessage());
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Penandaan no_show massal yang idempoten untuk jadwal ber-streak komunitas terverifikasi
+     * yang telah melewati waktu berakhir + masa toleransi (default 30 menit).
+     *
+     * @return array{schedules_processed: int, participants_marked: int}
+     */
+    public function markOverdueScheduleNoShows(?Schedule $onlySchedule = null): array
+    {
+        if (!config('schedules.no_show_enforcement', false)) {
+            return ['schedules_processed' => 0, 'participants_marked' => 0];
+        }
+
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($tz);
+        $toleranceMinutes = (int) config('schedules.no_show_tolerance_minutes', 30);
+        $lookbackDays = (int) config('schedules.no_show_lookback_days', 7);
+        $lookbackCutoff = $now->copy()->subDays($lookbackDays);
+        $todayStr = $now->toDateString();
+        $minDateStr = $lookbackCutoff->copy()->subDay()->toDateString();
+
+        $schedulesProcessed = 0;
+        $participantsMarked = 0;
+
+        $query = Schedule::query()
+            ->where('streak_enabled', true)
+            ->where('is_active', true)
+            ->whereNull('cancelled_at')
+            ->where('status', '!=', 'cancelled')
+            ->whereNotNull('date')
+            ->whereNotNull('end_time')
+            ->whereDate('date', '>=', $minDateStr)
+            ->whereDate('date', '<=', $todayStr)
+            ->whereHas('community', function ($q) {
+                $q->where('is_active', true)
+                  ->where('verification_status', 'verified');
+            })
+            ->whereHas('participants', function ($q) {
+                $q->where('status', 'registered');
+            });
+
+        if ($onlySchedule !== null) {
+            $query->whereKey($onlySchedule->getKey());
+        }
+
+        $query->chunkById(50, function ($schedules) use ($now, $toleranceMinutes, $lookbackCutoff, $tz, &$schedulesProcessed, &$participantsMarked): void {
+            foreach ($schedules as $candidate) {
+                $deadline = $candidate->endsAt()->copy()->addMinutes($toleranceMinutes);
+                if ($now->lt($deadline) || $deadline->lt($lookbackCutoff)) {
+                    continue;
+                }
+
+                $markedInSchedule = 0;
+
+                Participant::where('participatable_type', Schedule::class)
+                    ->where('participatable_id', $candidate->getKey())
+                    ->where('status', 'registered')
+                    ->select(['id', 'user_id', 'participatable_id'])
+                    ->chunkById(50, function ($participants) use ($candidate, $now, $toleranceMinutes, $lookbackCutoff, $tz, &$markedInSchedule): void {
+                        foreach ($participants as $participantCandidate) {
+                            $marked = $this->markSingleOverdueScheduleParticipant(
+                                (int) $participantCandidate->user_id,
+                                (int) $candidate->getKey(),
+                                (int) $participantCandidate->getKey(),
+                                $now,
+                                $toleranceMinutes,
+                                $lookbackCutoff,
+                                $tz
+                            );
+
+                            if ($marked) {
+                                $markedInSchedule++;
+                            }
+                        }
+                    });
+
+                if ($markedInSchedule > 0) {
+                    $schedulesProcessed++;
+                    $participantsMarked += $markedInSchedule;
+                }
+            }
+        });
+
+        return [
+            'schedules_processed' => $schedulesProcessed,
+            'participants_marked' => $participantsMarked,
+        ];
+    }
+
+    /**
+     * Tandai satu peserta overdue dalam transaksi tersendiri dengan urutan lock baku:
+     * 1. User -> 2. Schedule -> 3. Participant.
+     */
+    private function markSingleOverdueScheduleParticipant(
+        int $userId,
+        int $scheduleId,
+        int $participantId,
+        Carbon $now,
+        int $toleranceMinutes,
+        Carbon $lookbackCutoff,
+        string $tz
+    ): bool {
+        return DB::transaction(function () use ($userId, $scheduleId, $participantId, $now, $toleranceMinutes, $lookbackCutoff, $tz): bool {
+            // Urutan lock baku: 1. User, 2. Schedule, 3. Participant
+            $user = User::where('id', $userId)->lockForUpdate()->first();
+            if (!$user) {
+                return false;
+            }
+
+            $schedule = Schedule::whereKey($scheduleId)->lockForUpdate()->first();
+            if (
+                !$schedule
+                || !$schedule->streak_enabled
+                || !$schedule->is_active
+                || $schedule->isCancelled()
+            ) {
+                return false;
+            }
+
+            $community = $schedule->community;
+            if (!$community || !$community->is_active || $community->verification_status !== 'verified') {
+                return false;
+            }
+
+            $deadline = $schedule->endsAt()->copy()->addMinutes($toleranceMinutes);
+            if ($now->lt($deadline) || $deadline->lt($lookbackCutoff)) {
+                return false;
+            }
+
+            $participant = Participant::whereKey($participantId)->lockForUpdate()->first();
+            if (
+                !$participant
+                || $participant->participatable_type !== Schedule::class
+                || (int) $participant->participatable_id !== (int) $schedule->id
+                || (int) $participant->user_id !== (int) $user->id
+                || $participant->status !== 'registered'
+            ) {
+                return false;
+            }
+
+            $participant->status = 'no_show';
+            $participant->save();
+
+            $schedule->syncStatus();
+
+            $windowDays = (int) config('schedules.no_show_window_days', 30);
+            $threshold = (int) config('schedules.no_show_threshold', 3);
+            $durationMonths = (int) config('schedules.block_duration_months', 1);
+            $cutoffDate = Carbon::now($tz)->subDays($windowDays)->toDateString();
+
+            $noShowCount = Participant::where('user_id', $user->id)
+                ->where('participatable_type', Schedule::class)
+                ->where('status', 'no_show')
+                ->whereHasMorph('participatable', [Schedule::class], function ($q) use ($cutoffDate) {
+                    $q->whereDate('date', '>=', $cutoffDate);
+                })
+                ->count();
+
+            if ($noShowCount >= $threshold) {
+                if (!$user->join_blocked_until || $user->join_blocked_until->isPast()) {
+                    $user->update([
+                        'join_blocked_until' => Carbon::now($tz)->addMonths($durationMonths),
+                    ]);
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /**
      * Memproses absensi untuk sesi jadwal.
      * Logika dan pesan galat sama persis dengan perilaku sebelumnya.
      */
@@ -275,6 +546,7 @@ class AttendanceService
             // Periksa user peserta aktif & tidak diblokir di komunitas
             $isBlocked = CommunityBlock::where('community_id', $community->id)
                 ->where('user_id', $user->id)
+                ->active()
                 ->exists();
 
             if ($isBlocked) {
@@ -434,6 +706,7 @@ class AttendanceService
             // Cek blokir komunitas
             $isBlocked = CommunityBlock::where('community_id', $community->id)
                 ->where('user_id', $user->id)
+                ->active()
                 ->exists();
 
             if ($isBlocked) {
