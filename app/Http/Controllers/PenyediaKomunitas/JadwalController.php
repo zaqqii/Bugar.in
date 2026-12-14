@@ -351,6 +351,7 @@ class JadwalController extends Controller
         if (!in_array($filterStatus, $allowedStatuses, true)) {
             $filterStatus = null;
         }
+        $participantSearch = trim((string) $request->query('search', ''));
 
         $participantsQuery = $schedule->participants()
             ->with([
@@ -361,6 +362,12 @@ class JadwalController extends Controller
 
         if ($filterStatus !== null) {
             $participantsQuery->where('status', $filterStatus);
+        }
+
+        if ($participantSearch !== '') {
+            $participantsQuery->whereHas('user', function ($q) use ($participantSearch) {
+                $q->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($participantSearch) . '%']);
+            });
         }
 
         $participants = $participantsQuery->paginate(20)->withQueryString();
@@ -441,6 +448,7 @@ class JadwalController extends Controller
             'statusCounts'           => $statusCounts,
             'participantSummary'     => $participantSummary,
             'filterStatus'           => $filterStatus,
+            'participantSearch'      => $participantSearch,
             'canUseQrCheckin'        => $canUseQrCheckin,
             'qrCheckinAvailable'     => $qrCheckinAvailable,
             'scheduleTimezone'       => $this->timezoneLabel(config('app.timezone', 'Asia/Jakarta')),

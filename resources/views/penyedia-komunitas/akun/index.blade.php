@@ -404,8 +404,10 @@
                                 Nomor ini digunakan oleh calon anggota, peserta event, dan pihak penyelenggara untuk menghubungi penanggung jawab komunitas.
                             </p>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-semibold text-sm">
-                                    📱
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                                    </svg>
                                 </span>
                                 <input type="text" id="contact_phone" name="contact_phone" value="{{ old('contact_phone', $community->contact_phone) }}"
                                        placeholder="Contoh: 081234567890" required
@@ -830,8 +832,11 @@
                             Komunitas Sudah Terverifikasi
                         </button>
                     @elseif($community?->verification_status === 'pending')
-                        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
-                            ⏳ Pengajuan Sedang Ditinjau Admin
+                        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-not-allowed">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Pengajuan Sedang Ditinjau Admin</span>
                         </button>
                    @elseif($canClaimFree)
                         <form action="{{ route('penyedia-komunitas.akun.verify') }}" method="POST">
@@ -890,8 +895,11 @@
                             <span class="text-2xl font-black text-slate-900">Rp 99.000</span>
                             <span class="text-xs text-slate-500 font-medium">/ selamanya</span>
                         </div>
-                        <p class="text-[11px] text-primary-700 font-semibold mt-1">
-                            ✓ Transfer manual • menunggu pemeriksaan penerima
+                        <p class="text-[11px] text-primary-700 font-semibold mt-1 inline-flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Transfer manual &bull; menunggu pemeriksaan penerima</span>
                         </p>
                     </div>
 
@@ -924,8 +932,11 @@
                             Komunitas Sudah Terverifikasi
                         </button>
                    @elseif($community?->verification_status === 'pending' && !empty($community?->verification_requested_at))
-                        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold text-center cursor-not-allowed">
-                            ⏳ Pengajuan Sedang Ditinjau Admin
+                        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-not-allowed">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Pengajuan Sedang Ditinjau Admin</span>
                         </button>
                     @else
                         <button type="button"
@@ -959,28 +970,28 @@
                     <tbody class="divide-y divide-slate-100">
                         <tr>
                             <td class="py-3 px-4 font-medium text-slate-800">Buat Jadwal Rutin Mingguan</td>
-                            <td class="py-3 px-4 text-center text-emerald-600 font-bold">✓ Gratis</td>
-                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20">✓ Gratis</td>
+                            <td class="py-3 px-4 text-center text-emerald-600 font-bold"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Gratis</span></td>
+                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Gratis</span></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-medium text-slate-800">Buat Event Biasa (Gratis)</td>
-                            <td class="py-3 px-4 text-center text-emerald-600 font-bold">✓ Gratis</td>
-                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20">✓ Gratis</td>
+                            <td class="py-3 px-4 text-center text-emerald-600 font-bold"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Gratis</span></td>
+                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Gratis</span></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-medium text-slate-800">Buat Event Berbayar (Jual Tiket)</td>
-                            <td class="py-3 px-4 text-center text-red-500 font-bold">✗ Terkunci</td>
-                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20">✓ Terbuka Penuh</td>
+                            <td class="py-3 px-4 text-center text-red-500 font-bold"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>Terkunci</span></td>
+                            <td class="py-3 px-4 text-center text-emerald-600 font-bold bg-primary-50/20"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Terbuka Penuh</span></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-medium text-slate-800">Lencana Verified Resmi</td>
                             <td class="py-3 px-4 text-center text-slate-400 font-bold">-</td>
-                            <td class="py-3 px-4 text-center text-primary-600 font-bold bg-primary-50/20">✓ Lencana Centang</td>
+                            <td class="py-3 px-4 text-center text-primary-600 font-bold bg-primary-50/20"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Lencana Centang</span></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-4 font-medium text-slate-800">Prioritas Hasil Pencarian</td>
                             <td class="py-3 px-4 text-center text-slate-400 font-bold">Standar</td>
-                            <td class="py-3 px-4 text-center text-primary-600 font-bold bg-primary-50/20">✓ Prioritas Tinggi</td>
+                            <td class="py-3 px-4 text-center text-primary-600 font-bold bg-primary-50/20"><span class="inline-flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>Prioritas Tinggi</span></td>
                         </tr>
                     </tbody>
                 </table>
@@ -1103,8 +1114,10 @@
             </button>
 
             <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center font-bold">
-                    💳
+                <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M3.75 5.25h16.5a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5V6.75a1.5 1.5 0 011.5-1.5zM6 14.25h3.75" />
+                    </svg>
                 </div>
                 <div>
                     <h3 class="text-lg font-bold text-slate-900">Pengajuan Verifikasi Berbayar</h3>
