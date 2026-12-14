@@ -28,6 +28,9 @@ return [
     // Masa toleransi setelah sesi jadwal berakhir sebelum peserta ditandai no_show (menit)
     'no_show_tolerance_minutes' => 30,
 
+    // Batas retroaktif penandaan no_show otomatis (hari) agar data lama tidak ikut ditandai massal saat flag pertama kali diaktifkan
+    'no_show_lookback_days' => 7,
+
     /*
     |--------------------------------------------------------------------------
     | Aturan Check-in QR & Kehadiran Sesi
