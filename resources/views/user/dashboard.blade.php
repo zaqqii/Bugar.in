@@ -2641,14 +2641,92 @@
                 @endif
 
                 <!-- Main Grid: Filter Aside & Community Cards -->
+                @php
+                    $exploreCommunities = $communities ?? collect();
+                    $exploreMeta = $exploreCommunities->map(fn($c) => [
+                        'id' => $c->id,
+                        'name' => strtolower($c->name ?? ''),
+                        'cat' => strtolower(trim($c->sport_category ?? '')),
+                        'city' => strtolower($c->city ?? ''),
+                    ])->values();
+                @endphp
                 <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start"
                     x-data="{
                         exploreSearch: '',
                         exploreCity: '',
                         exploreCategories: [],
+                        explorePage: 1,
+                        explorePerPage: 6,
+                        exploreMeta: @js($exploreMeta),
                         showExploreFilterDropdown: false,
                         exploreScheduleModalOpen: false,
                         exploreModalSchedule: null,
+                        init() {
+                            this.$watch('exploreSearch', () => { this.explorePage = 1; });
+                            this.$watch('exploreCity', () => { this.explorePage = 1; });
+                            this.$watch('exploreCategories', () => { this.explorePage = 1; });
+                        },
+                        get exploreFilteredIds() {
+                            const q = (this.exploreSearch || '').toLowerCase().trim();
+                            const city = this.exploreCity || '';
+                            const cats = this.exploreCategories || [];
+                            return this.exploreMeta
+                                .filter(c => {
+                                    const matchSearch = !q || c.name.includes(q) || c.cat.includes(q) || c.city.includes(q);
+                                    const matchCity = !city || c.city === city;
+                                    const matchCat = cats.length === 0 || cats.includes(c.cat);
+                                    return matchSearch && matchCity && matchCat;
+                                })
+                                .map(c => c.id);
+                        },
+                        get exploreTotalFiltered() {
+                            return this.exploreFilteredIds.length;
+                        },
+                        get exploreTotalPages() {
+                            return Math.max(1, Math.ceil(this.exploreTotalFiltered / this.explorePerPage));
+                        },
+                        get explorePageIds() {
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            const start = (safePage - 1) * this.explorePerPage;
+                            return this.exploreFilteredIds.slice(start, start + this.explorePerPage);
+                        },
+                        get exploreRangeStart() {
+                            if (this.exploreTotalFiltered === 0) return 0;
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            return (safePage - 1) * this.explorePerPage + 1;
+                        },
+                        get exploreRangeEnd() {
+                            if (this.exploreTotalFiltered === 0) return 0;
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            return Math.min(this.exploreTotalFiltered, safePage * this.explorePerPage);
+                        },
+                        get explorePageNumbers() {
+                            const total = this.exploreTotalPages;
+                            const current = Math.min(Math.max(1, this.explorePage), total);
+                            if (total <= 7) {
+                                return Array.from({ length: total }, (_, i) => i + 1);
+                            }
+                            const pages = [1];
+                            if (current > 3) pages.push('...');
+                            const start = Math.max(2, current - 1);
+                            const end = Math.min(total - 1, current + 1);
+                            for (let p = start; p <= end; p++) pages.push(p);
+                            if (current < total - 2) pages.push('...');
+                            pages.push(total);
+                            return pages;
+                        },
+                        isExploreCardVisible(id) {
+                            return this.explorePageIds.includes(id);
+                        },
+                        setExplorePage(page) {
+                            if (typeof page !== 'number') return;
+                            this.explorePage = Math.min(Math.max(1, page), this.exploreTotalPages);
+                            this.$nextTick(() => {
+                                if (this.$refs.exploreGridTop) {
+                                    this.$refs.exploreGridTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                }
+                            });
+                        },
                         openExploreScheduleModal(data) {
                             this.exploreModalSchedule = data;
                             this.exploreScheduleModalOpen = true;
@@ -2670,6 +2748,7 @@
                             this.exploreSearch = '';
                             this.exploreCity = '';
                             this.exploreCategories = [];
+                            this.explorePage = 1;
                         }
                     }">
 
@@ -2775,22 +2854,21 @@
                     </aside>
 
                     <!-- Community Cards Grid -->
-                    <div class="lg:col-span-3 space-y-6">
-                        @php $exploreCommunities = $communities ?? collect(); @endphp
-
+                    <div class="lg:col-span-3 space-y-6" x-ref="exploreGridTop">
                         <!-- Result Count Bar -->
                         <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                 <span class="text-xs font-bold text-slate-700">
-                                    @if(method_exists($exploreCommunities, 'firstItem'))
-                                        Menampilkan {{ $exploreCommunities->firstItem() ?? 0 }} - {{ $exploreCommunities->lastItem() ?? 0 }} dari total {{ $exploreCommunities->total() }} Komunitas Aktif
-                                    @else
-                                        Menampilkan {{ $exploreCommunities->count() }} Komunitas Aktif
-                                    @endif
+                                    Menampilkan <span x-text="exploreRangeStart"></span> - <span x-text="exploreRangeEnd"></span> dari total <span x-text="exploreTotalFiltered"></span> Komunitas Aktif
                                 </span>
                             </div>
-                            <span class="text-[11px] text-slate-400 font-medium">Bugar.in Verified Communities</span>
+                            <div class="flex items-center gap-2">
+                                <span x-show="exploreTotalPages > 1" x-cloak class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-[11px] font-bold text-blue-700">
+                                    Halaman <span class="mx-1" x-text="explorePage"></span> / <span class="ml-1" x-text="exploreTotalPages"></span>
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-medium">Bugar.in Verified Communities</span>
+                            </div>
                         </div>
 
                         @if($exploreCommunities->isEmpty())
@@ -2825,11 +2903,7 @@
                                         $isMember = $comm->members()->where('user_id', auth()->id())->exists();
                                     @endphp
 
-                                    <div x-show="
-                                        (!exploreSearch || '{{ $commName }}'.includes(exploreSearch.toLowerCase()) || '{{ $commCat }}'.includes(exploreSearch.toLowerCase()) || '{{ $commCity }}'.includes(exploreSearch.toLowerCase())) &&
-                                        (!exploreCity || '{{ $commCity }}' === exploreCity) &&
-                                        (exploreCategories.length === 0 || exploreCategories.includes('{{ $commCat }}'))
-                                    " class="community-card flex flex-col justify-between">
+                                    <div x-show="isExploreCardVisible({{ $comm->id }})" class="community-card flex flex-col justify-between">
 
                                         <div>
                                             <!-- Cover Image & Sport Category Badge -->
@@ -2987,11 +3061,68 @@
                                 @endforeach
                             </div>
 
-                            @if(method_exists($exploreCommunities, 'links'))
-                                <div class="pt-6 border-t border-slate-200/80">
-                                    {{ $exploreCommunities->links() }}
+                            {{-- Empty state saat filter tidak menemukan hasil --}}
+                            <div x-show="exploreTotalFiltered === 0" x-cloak class="glass-card rounded-2xl p-10 text-center max-w-md mx-auto space-y-3">
+                                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto border border-blue-100">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                                    </svg>
                                 </div>
-                            @endif
+                                <h4 class="text-sm font-bold text-slate-900">Komunitas Tidak Ditemukan</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">Coba ubah kata kunci pencarian, kota, atau kategori olahraga.</p>
+                                <button type="button" @click="resetExploreFilters()" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+                                    Reset Filter
+                                </button>
+                            </div>
+
+                            {{-- Alpine Pagination Bar (6 komunitas per halaman, tanpa reload) --}}
+                            <div x-show="exploreTotalPages > 1" x-cloak class="glass-card rounded-2xl p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border border-blue-100/80">
+                                <p class="text-xs text-slate-500 font-medium">
+                                    Menampilkan <span class="font-bold text-slate-800" x-text="exploreRangeStart + '–' + exploreRangeEnd"></span> dari <span class="font-bold text-slate-800" x-text="exploreTotalFiltered"></span> komunitas
+                                </p>
+
+                                <nav class="flex items-center gap-1.5 flex-wrap justify-center" aria-label="Paginasi Komunitas">
+                                    <button type="button"
+                                            @click="setExplorePage(explorePage - 1)"
+                                            :disabled="explorePage <= 1"
+                                            :class="explorePage <= 1 ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                                        </svg>
+                                        <span class="hidden sm:inline">Sebelumnya</span>
+                                    </button>
+
+                                    <template x-for="(p, idx) in explorePageNumbers" :key="'ep-' + idx + '-' + p">
+                                        <div>
+                                            <template x-if="p === '...'">
+                                                <span class="px-2 py-1.5 text-xs font-bold text-slate-400 select-none">...</span>
+                                            </template>
+                                            <template x-if="p !== '...'">
+                                                <button type="button"
+                                                        @click="setExplorePage(p)"
+                                                        :aria-current="explorePage === p ? 'page' : false"
+                                                        :class="explorePage === p
+                                                            ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-transparent shadow-sm shadow-blue-500/25'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'"
+                                                        class="min-w-[34px] h-[34px] px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                                        x-text="p"></button>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <button type="button"
+                                            @click="setExplorePage(explorePage + 1)"
+                                            :disabled="explorePage >= exploreTotalPages"
+                                            :class="explorePage >= exploreTotalPages ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                                        <span class="hidden sm:inline">Berikutnya</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                                        </svg>
+                                    </button>
+                                </nav>
+                            </div>
                         @endif
                     </div>
 

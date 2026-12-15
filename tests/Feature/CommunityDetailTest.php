@@ -235,4 +235,78 @@ class CommunityDetailTest extends TestCase
         $inactiveRes->assertSee('Komunitas Nonaktif');
         $inactiveRes->assertDontSee('Gabung Komunitas');
     }
+
+    public function test_follow_and_join_community_states_are_independent_and_persisted(): void
+    {
+        $owner = User::factory()->create(['role' => 'community_owner']);
+        $user = User::factory()->create(['role' => 'user']);
+
+        $community = Community::create([
+            'owner_id' => $owner->id,
+            'name' => 'Bandung Cycling Club',
+            'slug' => 'bandung-cycling-club-' . Str::random(5),
+            'sport_category' => 'cycling',
+            'verification_status' => 'verified',
+            'is_active' => true,
+            'is_public' => true,
+        ]);
+
+        // 1. Belum mengikuti dan belum menjadi anggota
+        $initial = $this->actingAs($user)->get(route('user.communities.show', $community->id));
+        $initial->assertOk();
+        $initial->assertSee('Gabung Komunitas');
+        $initial->assertSee('Ikuti pembaruan komunitas tanpa langsung menjadi anggota');
+        $initial->assertDontSee('Berhenti mengikuti pembaruan komunitas');
+        $this->assertFalse((bool) $initial->viewData('isFollower'));
+        $this->assertFalse((bool) $initial->viewData('isMember'));
+        $this->assertSame(0, (int) $initial->viewData('community')->followers_count);
+        $this->assertSame(0, (int) $initial->viewData('community')->members_count);
+
+        // 2. Mengikuti komunitas -> followers_count bertambah, tetapi tidak menjadi anggota
+        $this->actingAs($user)
+            ->post(route('user.communities.follow', $community->id))
+            ->assertRedirect();
+
+        $afterFollow = $this->actingAs($user)->get(route('user.communities.show', $community->id));
+        $afterFollow->assertOk();
+        $afterFollow->assertSee('Berhenti mengikuti pembaruan komunitas');
+        $afterFollow->assertSee('Mengikuti');
+        $afterFollow->assertSee('Gabung Komunitas');
+        $this->assertTrue((bool) $afterFollow->viewData('isFollower'));
+        $this->assertFalse((bool) $afterFollow->viewData('isMember'));
+        $this->assertSame(1, (int) $afterFollow->viewData('community')->followers_count);
+        $this->assertSame(0, (int) $afterFollow->viewData('community')->members_count);
+
+        // 3. Bergabung komunitas -> menjadi anggota aktif, status follow tetap terjaga
+        $this->actingAs($user)
+            ->post(route('user.communities.join', $community->id))
+            ->assertRedirect();
+
+        $afterJoin = $this->actingAs($user)->get(route('user.communities.show', $community->id));
+        $afterJoin->assertOk();
+        $afterJoin->assertSee('Anggota Aktif');
+        $afterJoin->assertSee('Berhenti mengikuti pembaruan komunitas');
+        $afterJoin->assertDontSee('Gabung Komunitas');
+        $this->assertTrue((bool) $afterJoin->viewData('isMember'));
+        $this->assertTrue((bool) $afterJoin->viewData('isFollower'));
+        $this->assertSame(1, (int) $afterJoin->viewData('community')->members_count);
+        $this->assertSame(1, (int) $afterJoin->viewData('community')->followers_count);
+
+        // 4. Berhenti mengikuti komunitas -> followers_count turun, status anggota tetap aktif
+        $this->actingAs($user)
+            ->delete(route('user.communities.unfollow', $community->id))
+            ->assertRedirect();
+
+        // 5. Buka kembali detail komunitas setelah status berubah
+        $reopened = $this->actingAs($user)->get(route('user.communities.show', $community->id));
+        $reopened->assertOk();
+        $reopened->assertSee('Anggota Aktif');
+        $reopened->assertSee('Ikuti pembaruan komunitas tanpa langsung menjadi anggota');
+        $reopened->assertDontSee('Berhenti mengikuti pembaruan komunitas');
+        $reopened->assertDontSee('Gabung Komunitas');
+        $this->assertTrue((bool) $reopened->viewData('isMember'));
+        $this->assertFalse((bool) $reopened->viewData('isFollower'));
+        $this->assertSame(1, (int) $reopened->viewData('community')->members_count);
+        $this->assertSame(0, (int) $reopened->viewData('community')->followers_count);
+    }
 }
