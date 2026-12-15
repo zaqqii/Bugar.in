@@ -1,111 +1,279 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Masuk Console Admin — Gerak.in</title>
-    <meta name="description" content="Login khusus administrator platform Gerak.in.">
-    @vite(['resources/css/app.css', 'resources/css/auth-admin.css'])
+    <title>Masuk Console Admin — Bugar.in</title>
+    <meta name="description" content="Login khusus administrator platform Bugar.in.">
+
+    @vite(['resources/css/app.css', 'resources/css/auth-admin.css', 'resources/js/app.js'])
+    <style>[x-cloak] { display: none !important; }</style>
 </head>
-<body class="admin-login-page">
-    <main class="admin-login-shell">
-        <section class="admin-login-form-panel" aria-labelledby="login-title">
-            <a class="admin-brand" href="{{ route('landing') }}" aria-label="Gerak.in, kembali ke portal publik">
-                <span class="admin-brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 32 32" fill="none"><path d="M6 21.5 12.2 18l3-8 3.3 4.4 7.5-3.2M9 25l4-4m7-1 4 3m-9-11 4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="7.5" r="2.3" fill="currentColor"/></svg>
-                </span>
-                <span class="admin-brand-copy"><strong>Gerak.in <small>CONSOLE OPS</small></strong><span>Pusat Tata Kelola &amp; Integritas Platform</span></span>
+<body class="auth-admin-body">
+
+<div class="auth-admin-page" x-data="authAdminPage()">
+
+    {{-- ============================================================
+         LEFT PANEL — 65% Form Area (Matches User & Penyedia Komunitas)
+         ============================================================ --}}
+    <div class="auth-admin-left">
+
+        {{-- Header --}}
+        <header class="auth-admin-header">
+            <a href="{{ route('landing') }}" class="auth-admin-brand" aria-label="Bugar.in, kembali ke portal publik">
+                <div class="auth-admin-brand-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="auth-admin-brand-name">Bugar.in</span>
+                    <span class="auth-admin-brand-sub">Pusat Tata Kelola &amp; Integritas Platform</span>
+                </div>
             </a>
 
-            <div class="admin-login-content">
-                <div class="admin-access-note"><span aria-hidden="true">▣</span> Akses khusus staf &amp; tim operasional terverifikasi</div>
-                <h1 id="login-title">Masuk Console Admin</h1>
-                <p class="admin-login-intro">Autentikasi tingkat lanjut untuk tim moderator, penegakan regulasi, dan manajemen sistem Gerak.in.</p>
+            <a href="{{ route('landing') }}" class="auth-admin-back-pill">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                <span>Portal Publik</span>
+            </a>
+        </header>
 
+        {{-- Form Scroll Area --}}
+        <div class="auth-admin-scroll-wrap">
+            <div class="auth-admin-form-scroll">
+
+                {{-- Badge --}}
+                <div class="auth-admin-badge">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    CONSOLE ADMINISTRATOR
+                </div>
+
+                <h1 class="auth-admin-title">
+                    Selamat Datang,<br>
+                    <span class="auth-admin-title--accent">Masuk Console Admin!</span>
+                </h1>
+                <p class="auth-admin-desc">
+                    Autentikasi tingkat lanjut untuk tim moderator, penegakan regulasi, dan manajemen sistem Bugar.in.
+                </p>
+
+                {{-- Success alert --}}
                 @if (session('success'))
-                    <div class="admin-alert admin-alert--success" role="status">{{ session('success') }}</div>
+                    <div class="auth-admin-alert auth-admin-alert--success" role="status">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>{{ session('success') }}</span>
+                    </div>
                 @endif
+
+                {{-- Error alert --}}
                 @if ($errors->any())
-                    <div class="admin-alert admin-alert--error" role="alert">{{ $errors->first() }}</div>
+                    <div class="auth-admin-alert auth-admin-alert--error" role="alert">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <span>{{ $errors->first() }}</span>
+                    </div>
                 @endif
 
-                <form class="admin-login-form" method="POST" action="{{ route('admin.login.post') }}">
+                <form class="auth-admin-form" method="POST" action="{{ route('admin.login.post') }}" @submit="isSubmitting = true">
                     @csrf
-                    <label for="email">Alamat email administrator platform</label>
-                    <div class="admin-input-wrap">
-                        <span class="admin-input-icon" aria-hidden="true">@</span>
-                        <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" placeholder="admin@gerak.in" required autofocus>
+
+                    {{-- Email --}}
+                    <div class="auth-admin-field">
+                        <label class="auth-admin-label" for="email">Alamat email administrator platform</label>
+                        <div class="auth-admin-input-wrap">
+                            <svg class="auth-admin-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                class="auth-admin-input auth-admin-input--pad-left {{ $errors->has('email') ? 'is-error' : '' }}"
+                                value="{{ old('email') }}"
+                                autocomplete="username"
+                                placeholder="Masukkan email administrator"
+                                required
+                                autofocus>
+                        </div>
                     </div>
 
-                    <div class="admin-password-label">
-                        <label for="password">Kata sandi / security token</label>
-                        <button class="admin-text-button" type="button" data-support-toggle aria-expanded="false" aria-controls="admin-support">Lupa kredensial admin?</button>
+                    {{-- Password --}}
+                    <div class="auth-admin-field">
+                        <div class="auth-admin-label-row">
+                            <label class="auth-admin-label" for="password">Kata sandi / security token</label>
+                            <button
+                                class="auth-admin-link-btn"
+                                type="button"
+                                @click="showSupport = !showSupport"
+                                :aria-expanded="String(showSupport)"
+                                aria-controls="admin-support">
+                                Lupa kredensial admin?
+                            </button>
+                        </div>
+                        <div class="auth-admin-input-wrap">
+                            <svg class="auth-admin-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                            <input
+                                id="password"
+                                name="password"
+                                :type="showPassword ? 'text' : 'password'"
+                                class="auth-admin-input auth-admin-input--pad-left auth-admin-input--pad-right {{ $errors->has('password') ? 'is-error' : '' }}"
+                                autocomplete="current-password"
+                                placeholder="Masukkan kata sandi"
+                                required>
+                            <button
+                                class="auth-admin-eye-btn"
+                                type="button"
+                                @click="showPassword = !showPassword"
+                                :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                :aria-pressed="String(showPassword)">
+                                <svg x-show="!showPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <svg x-show="showPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <p class="auth-admin-support-msg" id="admin-support" x-show="showSupport" x-cloak>
+                            Hubungi pengelola sistem Bugar.in untuk verifikasi identitas dan pemulihan akses administrator.
+                        </p>
                     </div>
-                    <div class="admin-input-wrap">
-                        <span class="admin-input-icon" aria-hidden="true">♙</span>
-                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
-                        <button class="admin-password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false">
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
-                        </button>
-                    </div>
-                    <p class="admin-support-message" id="admin-support" hidden>Hubungi pengelola sistem Gerak.in untuk verifikasi identitas dan pemulihan akses administrator.</p>
 
-                    <div class="admin-login-options">
-                        <label class="admin-remember"><input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}><span>Ingat sesi perangkat kerja aman</span></label>
+                    {{-- Remember --}}
+                    <div class="auth-admin-remember-wrap">
+                        <label class="auth-admin-remember-label" for="remember">
+                            <div class="auth-admin-check-wrap">
+                                <input type="checkbox" id="remember" name="remember" value="1" class="auth-admin-check-input" {{ old('remember') ? 'checked' : '' }}>
+                                <div class="auth-admin-check-box" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <span>Ingat sesi perangkat kerja aman</span>
+                        </label>
                     </div>
 
-                    <button class="admin-submit" type="submit">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5c0 4.7 3 8 7 10 4-2 7-5.3 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        Masuk e Portal House <span aria-hidden="true">→</span>
+                    {{-- Submit --}}
+                    <button
+                        class="auth-admin-submit"
+                        type="submit"
+                        :disabled="isSubmitting"
+                        :class="{ 'is-disabled': isSubmitting }">
+                        <span x-text="isSubmitting ? 'Memverifikasi Akses...' : 'Masuk Console Admin'">Masuk Console Admin</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
                     </button>
+
+                    {{-- Switch / Security Note --}}
+                    <p class="auth-admin-footer-note">
+                        Akses terbatas untuk staf &amp; tim operasional Bugar.in.
+                        <a href="{{ route('auth.selection') }}">Pilih peran lain</a>
+                    </p>
                 </form>
 
-                <div class="admin-protocol-title"><span></span> ATAU MASUK DENGAN <span></span></div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================================
+         RIGHT PANEL — 35% Blue Gradient Promo Panel
+         Matches User & Penyedia Komunitas Auth
+         ============================================================ --}}
+    <aside class="auth-admin-right" aria-label="Informasi platform">
+        <div class="auth-admin-right__overlay"></div>
+        <div class="auth-admin-right__content">
+
+            <div class="auth-promo-badge">
+                <span class="auth-promo-badge-dot"></span>
+                Sentinel Cluster Online • Health 99.98%
+            </div>
+            <div class="auth-promo-location">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                Lead Platform Integrity &amp; Safety System
+            </div>
+
+            <p class="auth-promo-hashtag">#TATAKELOLABUGARIN</p>
+            <h2 class="auth-promo-heading">
+                Menjaga ekosistem<br>
+                olahraga nasional<br>
+                aman &amp; inklusif.
+            </h2>
+
+            <div class="auth-stats-grid">
+                <div class="auth-stat">
+                    <div class="auth-stat-icon auth-stat-icon--blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="auth-stat-num">99.98%</div>
+                        <div class="auth-stat-label">PLATFORM UPTIME SLA</div>
                     </div>
                 </div>
-                <p class="admin-protocol-caption">Metode autentikasi tambahan dikelola oleh administrator sistem.</p>
-            </div>
-
-            <footer class="admin-login-footer">
-                <span>• IP whitelist aktif</span><span>• TLS 1.3</span><span>• Audit forensik</span>
-                <a href="{{ route('landing') }}">← Kembali ke Portal Publik</a>
-            </footer>
-        </section>
-
-        <aside class="admin-login-aside" aria-label="Informasi platform">
-            <div class="admin-aside-top"><span><i></i> Sentinel Cluster Online • Health 99.98%</span><span>🛡 Lead Platform Integrity &amp; Safety System</span></div>
-            <div class="admin-aside-message">
-                <span class="admin-trust-tag">★ &nbsp; Platform Governance &amp; Trust</span>
-                <h2>“Menjaga ekosistem olahraga nasional yang aman, inklusif, dan bebas diskriminasi.”</h2>
-                <p>Monitoring komunitas aktif, audit forensik laporan pelanggaran SARA/etika, serta otomasi moderasi konten berbasis NLP Sentinel v2.4.</p>
-                <div class="admin-metrics">
-                    <div><strong>99.98%</strong><span>Platform Uptime SLA</span></div>
-                    <div><strong>&lt; 15 mnt</strong><span>Respons Laporan</span></div>
-                    <div><strong>100%</strong><span>Terenkripsi &amp; Diaudit</span></div>
+                <div class="auth-stat">
+                    <div class="auth-stat-icon auth-stat-icon--teal">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="auth-stat-num">&lt; 15 mnt</div>
+                        <div class="auth-stat-label">RESPONS LAPORAN</div>
+                    </div>
                 </div>
             </div>
-            <div class="admin-quote-card">
-                <div class="admin-quote-head"><span class="admin-avatar">AP</span><div><strong>Arya Pratama <small>#ADM-004</small></strong><span>Lead Platform Integrity Officer • Divisi Etika Digital</span></div><b>🛡 Tier 3 Clearance</b></div>
-                <blockquote>“Setiap tindakan penegakan hukum dan moderasi komunitas terekam permanen dalam log audit terenkripsi demi transparansi tata kelola yang bertanggung jawab.”</blockquote>
-                <div class="admin-quote-status"><span>● &nbsp; Otoritas Super Admin Terverifikasi • Multi-Factor Enforced</span><span>Rotasi kunci: 12 jam lalu</span></div>
-            </div>
-        </aside>
-    </main>
 
-    <script>
-        document.querySelector('[data-password-toggle]').addEventListener('click', function () {
-            const field = document.getElementById('password');
-            const showing = field.type === 'password';
-            field.type = showing ? 'text' : 'password';
-            this.setAttribute('aria-pressed', String(showing));
-            this.setAttribute('aria-label', showing ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-        });
-        document.querySelector('[data-support-toggle]').addEventListener('click', function () {
-            const message = document.getElementById('admin-support');
-            message.hidden = !message.hidden;
-            this.setAttribute('aria-expanded', String(!message.hidden));
-        });
-    </script>
+            <div class="auth-testimonial">
+                <div class="auth-testimonial-header">
+                    <div class="auth-testimonial-avatar">AP</div>
+                    <div>
+                        <div class="auth-testimonial-name">Arya Pratama</div>
+                        <div class="auth-testimonial-role">Lead Platform Integrity Officer • Bugar.in</div>
+                    </div>
+                </div>
+                <blockquote class="auth-testimonial-quote">
+                    "Setiap tindakan penegakan regulasi dan moderasi komunitas terekam permanen dalam log audit terenkripsi demi transparansi tata kelola yang bertanggung jawab."
+                </blockquote>
+                <div class="auth-testimonial-footer">
+                    <div class="auth-testimonial-badge">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                        Otoritas Super Admin Terverifikasi
+                    </div>
+                    <span class="auth-testimonial-meta">Audit Forensik Aktif</span>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+</div>
+
+<script>
+    function authAdminPage() {
+        return {
+            showPassword: false,
+            showSupport: false,
+            isSubmitting: false,
+        };
+    }
+</script>
+
 </body>
 </html>
