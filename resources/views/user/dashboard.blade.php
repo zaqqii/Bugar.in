@@ -615,7 +615,7 @@
                     if (data.checked_in) {
                         this.qrCheckedIn = true;
                         this.qrCheckedAt = data.checked_in_at || '';
-                        this.qrPointsAwarded = data.points_awarded || 0;
+                        this.qrPointsAwarded = data.points_awarded ? (data.points_amount || 0) : 0;
                         this.qrCurrentStreak = data.current_streak || 0;
                         this._qrStopAll();
                     }

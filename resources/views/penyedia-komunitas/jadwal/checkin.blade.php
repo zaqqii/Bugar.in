@@ -587,6 +587,40 @@
             </div>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Check-in / Tidak Hadir (Alpine) --}}
+    <div x-show="confirmModalOpen"
+         x-cloak
+         x-transition.opacity
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"
+             @click.away="confirmModalOpen = false">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 class="text-base font-extrabold text-slate-900" x-text="confirmTitle"></h3>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed" x-text="confirmMessage"></p>
+                </div>
+            </div>
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button"
+                        @click="confirmModalOpen = false"
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 min-h-[44px] transition">
+                    Batal
+                </button>
+                <button type="button"
+                        @click="executeConfirmAction()"
+                        :class="confirmBtnClass"
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-md min-h-[44px] inline-flex items-center justify-center transition">
+                    <span x-text="confirmBtnText"></span>
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -629,6 +663,13 @@ function checkinScanner(config) {
             total_points: 0
         },
         noShowFeedback: { type: '', message: '' },
+        confirmModalOpen: false,
+        confirmTitle: '',
+        confirmMessage: '',
+        confirmBtnText: '',
+        confirmBtnClass: '',
+        confirmParticipant: null,
+        confirmActionType: '',
 
         initScanner() {
             // Polling berkala setiap 15 detik
@@ -842,8 +883,39 @@ function checkinScanner(config) {
 
         doManualCheckin(participant) {
             if (participant.isProcessing) return;
-            if (!confirm(`Konfirmasi tandai HADIR secara manual untuk ${participant.user_name}?`)) return;
+            this.confirmParticipant = participant;
+            this.confirmActionType = 'checkin';
+            this.confirmTitle = 'Konfirmasi Hadir Manual?';
+            this.confirmMessage = `Konfirmasi tandai HADIR secara manual untuk ${participant.user_name}?`;
+            this.confirmBtnText = 'Ya, Tandai Hadir';
+            this.confirmBtnClass = 'bg-emerald-600 hover:bg-emerald-700';
+            this.confirmModalOpen = true;
+        },
 
+        doMarkNoShow(participant) {
+            if (participant.isProcessing) return;
+            this.confirmParticipant = participant;
+            this.confirmActionType = 'noshow';
+            this.confirmTitle = 'Tandai Tidak Hadir?';
+            this.confirmMessage = `Tandai ${participant.user_name || 'peserta ini'} sebagai TIDAK HADIR?`;
+            this.confirmBtnText = 'Ya, Tandai Tidak Hadir';
+            this.confirmBtnClass = 'bg-amber-600 hover:bg-amber-700';
+            this.confirmModalOpen = true;
+        },
+
+        executeConfirmAction() {
+            const participant = this.confirmParticipant;
+            const actionType = this.confirmActionType;
+            this.confirmModalOpen = false;
+            if (!participant || participant.isProcessing) return;
+            if (actionType === 'checkin') {
+                this.submitManualCheckin(participant);
+            } else if (actionType === 'noshow') {
+                this.submitMarkNoShow(participant);
+            }
+        },
+
+        submitManualCheckin(participant) {
             participant.isProcessing = true;
             const endpoint = `${this.manualCheckinBase}/${participant.id}`;
 
@@ -882,10 +954,7 @@ function checkinScanner(config) {
             });
         },
 
-        doMarkNoShow(participant) {
-            if (participant.isProcessing) return;
-            if (!confirm('Tandai peserta ini tidak hadir?')) return;
-
+        submitMarkNoShow(participant) {
             participant.isProcessing = true;
             this.noShowFeedback = { type: '', message: '' };
 

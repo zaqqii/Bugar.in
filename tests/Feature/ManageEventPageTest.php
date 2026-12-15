@@ -149,7 +149,7 @@ class ManageEventPageTest extends TestCase
             ->assertSee(route('penyedia-komunitas.pembayaran.approve', $payment), false)
             ->assertSee(route('penyedia-komunitas.pembayaran.reject', $payment), false)
             ->assertSee('minlength="10"', false)
-            ->assertSee('dataset.submitting', false);
+            ->assertSee('isSubmitting = true', false);
     }
 
     public function test_free_event_does_not_render_payment_review_section(): void
