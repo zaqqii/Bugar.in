@@ -55,7 +55,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
             <div>
-                <strong class="font-bold">Tanggal & Waktu Terkunci:</strong>
+                <strong class="font-bold">Tanggal &amp; Waktu Terkunci:</strong>
                 Sesi jadwal ini sudah memiliki <strong>{{ $activeParticipants }} peserta aktif</strong> terdaftar. Tanggal dan jam tidak dapat diubah demi kenyamanan peserta. Jika ingin mengganti jadwal pelaksanaan, silakan batalkan sesi ini dan buat jadwal baru.
             </div>
         </div>
@@ -453,3 +453,42 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function scheduleForm() {
+        const el = document.getElementById('schedule-form-data');
+        let parsed = {};
+        if (el) {
+            try {
+                parsed = JSON.parse(el.textContent || '{}');
+            } catch (e) {
+                parsed = {};
+            }
+        }
+
+        const initialCapacityType = parsed.capacity_type ?? 'unlimited';
+
+        return {
+            form: {
+                title: parsed.title ?? '',
+                level: parsed.level ?? 'all_levels',
+                description: parsed.description ?? '',
+                location: parsed.location ?? '',
+                maps_url: parsed.maps_url ?? '',
+                date: parsed.date ?? '',
+                start_time: parsed.start_time ?? '07:00',
+                end_time: parsed.end_time ?? '09:00',
+                capacity_type: initialCapacityType,
+                capacity: parsed.capacity ?? '',
+                repeat_weekly_monthly: Boolean(parsed.repeat_weekly_monthly),
+                is_active: parsed.is_active !== undefined ? Boolean(parsed.is_active) : true,
+                streak_enabled: Boolean(parsed.streak_enabled),
+            },
+            capacityType: initialCapacityType,
+            isVerified: @json($isVerified),
+            isTimeLocked: @json($isTimeLocked),
+        };
+    }
+</script>
+@endpush

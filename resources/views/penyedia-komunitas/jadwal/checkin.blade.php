@@ -48,7 +48,7 @@
 @endphp
 
 @section('content')
-<div class="space-y-6"
+<div class="w-full max-w-full space-y-5 sm:space-y-6 min-w-0"
      x-data='checkinScanner({
          scheduleId: {{ $schedule->id }},
          scanEndpoint: "{{ route('penyedia-komunitas.jadwal.checkin.scan', $schedule) }}",
@@ -68,18 +68,18 @@
      x-init="initScanner()">
 
     {{-- Breadcrumb & Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
-                <a href="{{ route('penyedia-komunitas.jadwal.index') }}" class="hover:text-blue-600 transition">Jadwal</a>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200 min-w-0 w-full max-w-full">
+        <div class="min-w-0 flex-1">
+            <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold text-slate-500 mb-1">
+                <a href="{{ route('penyedia-komunitas.jadwal.index') }}" class="hover:text-blue-600 transition shrink-0">Jadwal</a>
                 <span>›</span>
-                <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="hover:text-blue-600 transition truncate max-w-[200px]">{{ $schedule->title }}</a>
+                <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="hover:text-blue-600 transition truncate max-w-[150px] sm:max-w-[200px]">{{ $schedule->title }}</a>
                 <span>›</span>
-                <span class="text-blue-700 font-bold">Check-in QR</span>
+                <span class="text-blue-700 font-bold shrink-0">Check-in QR</span>
             </div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                <span>Check-in Sesi: {{ $schedule->title }}</span>
-                <span class="text-xs px-2.5 py-1 rounded-full font-bold border {{ $schedule->levelBadgeClass() }}">
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2 sm:gap-3">
+                <span class="break-words">Check-in Sesi: {{ $schedule->title }}</span>
+                <span class="text-xs px-2.5 py-1 rounded-full font-bold border shrink-0 {{ $schedule->levelBadgeClass() }}">
                     {{ $schedule->levelLabel() }}
                 </span>
                 @if($schedule->streak_enabled)
@@ -114,10 +114,13 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
             <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}"
                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-xs">
-                <span>← Kembali ke Detail</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                <span>Kembali ke Detail</span>
             </a>
         </div>
     </div>
@@ -144,16 +147,18 @@
             </div>
         </div>
     @else
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="relative flex h-3 w-3">
+        <div class="w-full max-w-full min-w-0 rounded-xl sm:rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 sm:p-4 text-xs sm:text-sm text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                <span class="relative flex h-3 w-3 shrink-0 mt-1 sm:mt-0">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
                 </span>
-                <strong class="font-bold">Jendela Check-in Sedang Aktif</strong>
-                <span class="text-xs text-emerald-700">(Batas waktu check-in: pukul {{ $windowEnd->format('H:i') }} {{ $scheduleTimezone }})</span>
+                <div class="min-w-0 flex-1">
+                    <strong class="font-bold block sm:inline">Jendela Check-in Sedang Aktif</strong>
+                    <span class="text-xs text-emerald-700 block sm:inline">(Batas waktu check-in: pukul {{ $windowEnd->format('H:i') }} {{ $scheduleTimezone }})</span>
+                </div>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Siap Scan</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 self-start sm:self-auto shrink-0">Siap Scan</span>
         </div>
     @endif
 
@@ -176,18 +181,18 @@
     @endif
 
     {{-- Layout Utama: 2 Kolom (Kamera Scanner & Daftar Kehadiran) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start min-w-0 w-full max-w-full">
 
         {{-- Kolom Kiri: Pemindai Kamera & Kartu Hasil Scan (lg:col-span-5) --}}
-        <div class="lg:col-span-5 space-y-5">
+        <div class="lg:col-span-5 space-y-4 sm:space-y-5 min-w-0 w-full max-w-full">
             {{-- Card Scanner Kamera --}}
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-                    <div>
+            <div class="w-full max-w-full rounded-xl sm:rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden min-w-0">
+                <div class="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div class="min-w-0">
                         <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">Pemindai QR Code</h2>
                         <p class="text-xs text-slate-500">Kamera belakang ponsel atau webcam</p>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 self-start sm:self-auto shrink-0">
                         <button type="button"
                                 @click="toggleCamera()"
                                 :disabled="scannerLoading"
@@ -199,11 +204,11 @@
                 </div>
 
                 {{-- Area Kamera Viewport --}}
-                <div class="p-4 bg-slate-950 flex flex-col items-center justify-center min-h-[320px] relative">
+                <div class="p-3 sm:p-4 bg-slate-950 flex flex-col items-center justify-center min-h-[280px] sm:min-h-[320px] relative">
                     {{-- Container Reader untuk html5-qrcode --}}
                     <div id="reader"
                          x-show="scannerRunning"
-                         class="w-full max-w-[360px] mx-auto rounded-xl overflow-hidden min-h-[260px]"></div>
+                         class="w-full max-w-full mx-auto rounded-xl overflow-hidden min-h-[240px]"></div>
 
                     {{-- Loading spinner saat kamera sedang diinisialisasi --}}
                     <div x-show="scannerLoading" x-cloak class="py-12 flex flex-col items-center justify-center gap-3">
@@ -227,7 +232,7 @@
                         </p>
                         <button type="button"
                                 @click="startScanner()"
-                                class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition">
+                                class="px-4 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition">
                             Aktifkan Kamera Sekarang
                         </button>
                     </div>
@@ -261,16 +266,16 @@
             </div>
 
             {{-- Card Hasil Pemindaian Terkini --}}
-            <div class="rounded-2xl border p-5 shadow-sm transition-all"
+            <div class="w-full max-w-full rounded-xl sm:rounded-2xl border p-4 sm:p-5 shadow-sm transition-all min-w-0"
                  :class="{
                      'border-slate-200 bg-white': scanResult.status === 'idle',
                      'border-blue-300 bg-blue-50/70': scanResult.status === 'processing',
                      'border-emerald-300 bg-emerald-50/80': scanResult.status === 'success',
                      'border-rose-300 bg-rose-50/80': scanResult.status === 'error'
                  }">
-                <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="text-xs font-black uppercase tracking-wider text-slate-500">Hasil Pemindaian Terkini</span>
-                    <span x-show="scanCooldown" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                    <span x-show="scanCooldown" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">
                         Jeda Scan (2.5s)
                     </span>
                 </div>
@@ -296,12 +301,12 @@
                 {{-- Status Success --}}
                 <template x-if="scanResult.status === 'success'">
                     <div class="space-y-4">
-                        <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-3 sm:gap-4">
                             <template x-if="scanResult.user.avatar">
-                                <img :src="scanResult.user.avatar" class="w-16 h-16 rounded-full object-cover border-2 border-emerald-400 shadow-sm shrink-0" alt="Avatar">
+                                <img :src="scanResult.user.avatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-emerald-400 shadow-sm shrink-0" alt="Avatar">
                             </template>
                             <template x-if="!scanResult.user.avatar">
-                                <div class="w-16 h-16 rounded-full bg-emerald-200 text-emerald-800 font-black text-2xl flex items-center justify-center shrink-0 border-2 border-emerald-400 shadow-sm">
+                                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-200 text-emerald-800 font-black text-xl sm:text-2xl flex items-center justify-center shrink-0 border-2 border-emerald-400 shadow-sm">
                                     <span x-text="scanResult.user.name ? scanResult.user.name.charAt(0).toUpperCase() : 'U'"></span>
                                 </div>
                             </template>
@@ -312,7 +317,7 @@
                                     </svg>
                                     Check-in Berhasil
                                 </span>
-                                <h3 class="text-lg font-black text-slate-900 truncate" x-text="scanResult.user.name"></h3>
+                                <h3 class="text-base sm:text-lg font-black text-slate-900 truncate" x-text="scanResult.user.name"></h3>
                                 <p class="text-xs text-slate-500 font-semibold">
                                     Jam Hadir: <span class="text-slate-800 font-bold" x-text="scanResult.check_in_at"></span> {{ $scheduleTimezone }}
                                 </p>
@@ -351,7 +356,7 @@
                             </svg>
                             <div>
                                 <strong class="text-sm font-bold text-rose-800 block">Check-in Ditolak</strong>
-                                <p class="mt-1 text-xs text-rose-700 leading-relaxed" x-text="scanResult.message"></p>
+                                <p class="mt-1 text-xs text-rose-700 leading-relaxed break-words" x-text="scanResult.message"></p>
                                 <span class="mt-2 inline-block text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-rose-200/70 text-rose-800 font-bold" x-text="scanResult.error_code"></span>
                             </div>
                         </div>
@@ -361,7 +366,7 @@
         </div>
 
         {{-- Kolom Kanan: Ringkasan Kehadiran & Tabel Peserta (lg:col-span-7) --}}
-        <div class="lg:col-span-7 space-y-5">
+        <div class="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0 w-full max-w-full">
             <div x-show="noShowFeedback.message"
                  x-cloak
                  role="status"
@@ -372,29 +377,29 @@
             </div>
 
             {{-- Metric Ringkasan Kehadiran --}}
-            <div class="grid grid-cols-3 gap-3">
-                <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-full">
+                <div class="min-w-0 rounded-xl sm:rounded-2xl border border-blue-100 bg-white p-3.5 sm:p-4 shadow-sm">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Hadir</span>
                     <strong class="text-2xl font-black text-emerald-600 block mt-1" x-text="counts.attended"></strong>
                     <span class="text-[11px] text-slate-500 font-medium">Peserta terverifikasi</span>
                 </div>
-                <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
+                <div class="min-w-0 rounded-xl sm:rounded-2xl border border-blue-100 bg-white p-3.5 sm:p-4 shadow-sm">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Belum Hadir</span>
                     <strong class="text-2xl font-black text-blue-600 block mt-1" x-text="counts.registered"></strong>
                     <span class="text-[11px] text-slate-500 font-medium">Menunggu check-in</span>
                 </div>
-                <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
+                <div class="min-w-0 rounded-xl sm:rounded-2xl border border-blue-100 bg-white p-3.5 sm:p-4 shadow-sm">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Terdaftar</span>
                     <strong class="text-2xl font-black text-slate-800 block mt-1" x-text="counts.total"></strong>
                     <span class="text-[11px] text-slate-500 font-medium">
-                        / {{ $schedule->capacity ? $schedule->capacity . ' Kuota' : '∞ Kuota' }}
+                        {{ $schedule->capacity ? '/ ' . $schedule->capacity . ' Kuota' : 'Kuota tidak terbatas' }}
                     </span>
                 </div>
             </div>
 
             {{-- Progress Bar Kehadiran --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+            <div class="w-full max-w-full rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-sm min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold text-slate-700 mb-2">
                     <span>Persentase Kehadiran Sesi</span>
                     <span x-text="attendancePercentage() + '% (' + counts.attended + ' dari ' + counts.total + ' hadir)'"></span>
                 </div>
@@ -405,15 +410,15 @@
             </div>
 
             {{-- Card Tabel Peserta --}}
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="rounded-xl sm:rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden w-full max-w-full min-w-0">
                 {{-- Header Tabel & Filter --}}
-                <div class="p-4 border-b border-slate-100 space-y-3">
+                <div class="p-3.5 sm:p-4 border-b border-slate-100 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
+                        <div class="min-w-0">
                             <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">Daftar Peserta Sesi</h2>
                             <p class="text-xs text-slate-500">Auto-update berkala setiap 15 detik</p>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button"
                                     @click="fetchParticipants()"
                                     :disabled="refreshing"
@@ -439,23 +444,23 @@
                                    placeholder="Cari nama peserta..."
                                    class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         </div>
-                        <div class="flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 self-start">
+                        <div class="flex items-center flex-wrap gap-1 p-0.5 rounded-xl bg-slate-100 self-start max-w-full">
                             <button type="button"
                                     @click="statusFilter = 'all'"
                                     :class="statusFilter === 'all' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap">
                                 Semua (<span x-text="counts.total"></span>)
                             </button>
                             <button type="button"
                                     @click="statusFilter = 'registered'"
                                     :class="statusFilter === 'registered' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap">
                                 Belum (<span x-text="counts.registered"></span>)
                             </button>
                             <button type="button"
                                     @click="statusFilter = 'attended'"
                                     :class="statusFilter === 'attended' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap">
                                 Hadir (<span x-text="counts.attended"></span>)
                             </button>
                         </div>
@@ -463,38 +468,38 @@
                 </div>
 
                 {{-- Konten List / Tabel Peserta --}}
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs text-slate-700">
-                        <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100">
+                <div class="w-full max-w-full overflow-x-auto">
+                    <table class="min-w-full w-full text-left text-xs text-slate-700">
+                        <thead class="bg-slate-50 text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100">
                             <tr>
-                                <th class="py-3 px-4">Peserta</th>
-                                <th class="py-3 px-3">Status</th>
-                                <th class="py-3 px-3">Jam Hadir</th>
-                                <th class="py-3 px-4 text-right">Aksi</th>
+                                <th class="py-3 pl-3 pr-2 sm:px-4 whitespace-nowrap sm:w-[32%]">Peserta</th>
+                                <th class="py-3 px-2 sm:px-4 whitespace-nowrap sm:w-[22%]">Status</th>
+                                <th class="py-3 px-2 sm:px-4 whitespace-nowrap sm:w-[14%]">Jam</th>
+                                <th class="py-3 pl-2 pr-3 sm:px-4 text-left whitespace-nowrap sm:w-[32%]">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <template x-for="p in filteredParticipants()" :key="p.id">
                                 <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="py-3 px-4">
-                                        <div class="flex items-center gap-2.5">
+                                    <td class="py-3 pl-3 pr-2 sm:px-4 align-middle">
+                                        <div class="flex items-center gap-2 min-w-0">
                                             <template x-if="p.user_avatar">
-                                                <img :src="p.user_avatar" class="w-8 h-8 rounded-full object-cover shrink-0" alt="Avatar">
+                                                <img :src="p.user_avatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0" alt="Avatar">
                                             </template>
                                             <template x-if="!p.user_avatar">
-                                                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-xs">
+                                                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-[11px] sm:text-xs">
                                                     <span x-text="p.user_name ? p.user_name.charAt(0).toUpperCase() : 'U'"></span>
                                                 </div>
                                             </template>
-                                            <div class="min-w-0 max-w-[180px] sm:max-w-[220px]">
-                                                <strong class="block text-slate-900 truncate font-bold" x-text="p.user_name"></strong>
+                                            <div class="min-w-0 flex-1 max-w-[84px] sm:max-w-[220px]">
+                                                <strong class="block text-slate-900 truncate font-bold text-xs" x-text="p.user_name"></strong>
                                                 <template x-if="p.user_username">
-                                                    <span class="block text-[11px] text-slate-400 truncate" x-text="'@' + p.user_username"></span>
+                                                    <span class="block text-[10px] sm:text-[11px] text-slate-400 truncate" x-text="'@' + p.user_username"></span>
                                                 </template>
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-3 px-3 whitespace-nowrap">
+                                    <td class="py-3 px-2 sm:px-4 whitespace-nowrap align-middle">
                                         <template x-if="p.status === 'attended'">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
@@ -520,10 +525,10 @@
                                             </span>
                                         </template>
                                     </td>
-                                    <td class="py-3 px-3 whitespace-nowrap text-slate-500 font-medium">
+                                    <td class="py-3 px-2 sm:px-4 whitespace-nowrap text-slate-500 font-medium align-middle">
                                         <template x-if="p.check_in_time">
                                             <span>
-                                                <strong class="text-slate-800" x-text="p.check_in_time"></strong> {{ $scheduleTimezone }}
+                                                <strong class="text-slate-800" x-text="p.check_in_time"></strong>
                                                 <span class="text-[10px] text-slate-400 block" x-text="p.method === 'qr_scan' ? 'via QR' : 'Manual'"></span>
                                             </span>
                                         </template>
@@ -531,13 +536,13 @@
                                             <span class="text-slate-400">—</span>
                                         </template>
                                     </td>
-                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <td class="py-3 pl-2 pr-3 sm:px-4 text-left whitespace-nowrap align-middle">
                                         <template x-if="p.status === 'registered'">
-                                            <div class="inline-flex items-center justify-end gap-1.5">
+                                            <div class="inline-flex items-center gap-1.5">
                                                 <button type="button"
                                                         @click="doManualCheckin(p)"
                                                         :disabled="p.isProcessing"
-                                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-[11px] shadow-xs transition"
+                                                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-[10px] sm:text-[11px] shadow-xs transition"
                                                         title="Tandai peserta Hadir">
                                                     <span x-show="p.isProcessing" class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                                     <span x-text="p.isProcessing ? 'Memproses...' : 'Hadir'"></span>
@@ -548,7 +553,7 @@
                                                             :disabled="p.isProcessing"
                                                             class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 font-bold text-[11px] transition"
                                                             title="Tandai peserta Tidak Hadir">
-                                                        <span x-text="p.isProcessing ? 'Memproses...' : 'Tidak Hadir'"></span>
+                                                        <span x-text="p.isProcessing ? 'Proses...' : 'Absen'"></span>
                                                     </button>
                                                 @endif
                                             </div>
@@ -566,7 +571,7 @@
                                             </span>
                                         </template>
                                         <template x-if="p.status === 'cancelled'">
-                                            <span class="text-xs font-semibold text-rose-500">— Dibatalkan</span>
+                                            <span class="text-[11px] sm:text-xs font-semibold text-rose-500">— Batal</span>
                                         </template>
                                     </td>
                                 </tr>
@@ -1043,4 +1048,3 @@ function checkinScanner(config) {
 }
 </script>
 @endpush
-
