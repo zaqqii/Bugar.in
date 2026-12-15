@@ -66,7 +66,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
             </span>
-            <span class="flex-1 leading-snug">Eksplore Komunitas</span>
+            <span class="flex-1 leading-snug">Eksplorasi Komunitas</span>
         </button>
 
         {{-- 3. Eksplorasi Event --}}
