@@ -151,63 +151,59 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-300">
+                <table class="w-full text-left text-xs text-slate-300 table-auto">
                     <thead>
-                        <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/40">
-                            <th class="py-3 px-4 rounded-l-xl">Nama Komunitas</th>
-                            <th class="py-3 px-4">Cabor &bull; Kota</th>
-                            <th class="py-3 px-4">Pengelola (Owner)</th>
-                            <th class="py-3 px-4">Skema Verifikasi</th>
-                            <th class="py-3 px-4">Diajukan</th>
-                            <th class="py-3 px-4 text-right rounded-r-xl">Aksi Persetujuan</th>
+                        <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-950/40 whitespace-nowrap">
+                            <th class="py-2.5 px-3 rounded-l-xl">Nama Komunitas</th>
+                            <th class="py-2.5 px-2.5">Cabor &bull; Kota</th>
+                            <th class="py-2.5 px-2.5">Pengelola</th>
+                            <th class="py-2.5 px-2.5">Skema</th>
+                            <th class="py-2.5 px-2.5">Diajukan</th>
+                            <th class="py-2.5 px-3 text-right rounded-r-xl">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800/60">
                         @foreach($pendingCommunities as $comm)
                             <tr class="hover:bg-slate-800/40 transition-colors">
-                                <td class="py-3.5 px-4 font-bold text-white">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                <td class="py-3 px-3 font-bold text-white">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <div class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold text-[11px] flex-shrink-0">
                                             {{ strtoupper(substr($comm->name, 0, 1)) }}
                                         </div>
-                                        <div>
-                                            <span class="block truncate max-w-xs">{{ $comm->name }}</span>
-                                            <span class="text-[10px] text-slate-400 font-normal">{{ $comm->slug }}</span>
-                                        </div>
+                                        <span class="block truncate max-w-[140px]" title="{{ $comm->name }} ({{ $comm->slug }})">{{ $comm->name }}</span>
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-blue-300 border border-slate-700">
+                                <td class="py-3 px-2.5">
+                                    <span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-blue-300 border border-slate-700">
                                         {{ ucfirst($comm->sport_category ?? 'Umum') }}
                                     </span>
-                                    <span class="text-slate-400 block text-[11px] mt-0.5">{{ $comm->city ?? 'Indonesia' }}</span>
+                                    <span class="text-slate-400 block truncate max-w-[125px] text-[10px] mt-0.5" title="{{ $comm->city ?? 'Indonesia' }}">{{ $comm->city ?? 'Indonesia' }}</span>
                                 </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="font-medium text-slate-200 block">{{ $comm->owner?->name ?? 'User' }}</span>
-                                    <span class="text-slate-400 text-[11px] font-mono">{{ $comm->owner?->email ?? '-' }}</span>
+                                <td class="py-3 px-2.5">
+                                    <span class="font-medium text-slate-200 block truncate max-w-[125px]" title="{{ $comm->owner?->name ?? 'User' }}">{{ $comm->owner?->name ?? 'User' }}</span>
+                                    <span class="text-slate-400 block truncate max-w-[130px] text-[10px] font-mono" title="{{ $comm->owner?->email ?? '-' }}">{{ $comm->owner?->email ?? '-' }}</span>
                                 </td>
-                                <td class="py-3.5 px-4">
+                                <td class="py-3 px-2.5 whitespace-nowrap">
                                     @if($comm->verification_type === 'paid')
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                        <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                             Berbayar &bull; Rp {{ number_format($comm->verification_fee ?? 99000, 0, ',', '.') }}
                                         </span>
                                     @else
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                                            Kriteria Followers ({{ $comm->followers_count }} Followers)
+                                        <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                            {{ $comm->followers_count }} Followers
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
-                                    {{ $comm->verification_requested_at ? $comm->verification_requested_at->format('d M Y, H:i') : $comm->created_at->format('d M Y') }}
+                                <td class="py-3 px-2.5 text-slate-400 font-mono text-[10px] whitespace-nowrap">
+                                    {{ $comm->verification_requested_at ? $comm->verification_requested_at->format('d M Y') : $comm->created_at->format('d M Y') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right">
-                                    <div class="inline-flex items-center gap-2">
+                                <td class="py-3 px-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
                                         @if($comm->verification_type === 'free_followers')
-                                            {{-- Aksi langsung hanya untuk pengajuan gratis yang memenuhi kriteria pengikut. --}}
                                             <form method="POST" action="{{ route('admin.communities.verify', $comm->id) }}" onsubmit="return confirm('Setujui verifikasi untuk komunitas {{ $comm->name }}?');">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors shadow-2xs inline-flex items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <button type="submit" class="whitespace-nowrap px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition-colors shadow-2xs inline-flex items-center gap-1">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                                     </svg>
                                                     <span>Setujui</span>
@@ -216,17 +212,17 @@
 
                                             <form method="POST" action="{{ route('admin.communities.reject', $comm->id) }}" onsubmit="return confirm('Tolak permohonan verifikasi ini?');">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 font-bold text-xs transition-colors">
+                                                <button type="submit" class="whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 font-bold text-[11px] transition-colors">
                                                     Tolak
                                                 </button>
                                             </form>
                                         @elseif($comm->verification_type === 'paid')
-                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition-colors">
-                                                Periksa bukti di antrean
+                                            <a href="{{ route('admin.verifications.index') }}" class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-[11px] transition-colors">
+                                                Cek bukti
                                             </a>
                                         @else
-                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition-colors">
-                                                Tinjau jenis pengajuan
+                                            <a href="{{ route('admin.verifications.index') }}" class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-[11px] transition-colors">
+                                                Tinjau
                                             </a>
                                         @endif
                                     </div>
