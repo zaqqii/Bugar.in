@@ -381,7 +381,7 @@
                             <div class="auth-field auth-field--full">
                                 <div class="auth-field-label-row">
                                     <label class="auth-field-label" for="login-password">Kata Sandi</label>
-                                    <a href="#" class="auth-field-link" id="link-lupa-sandi">Lupa kata sandi?</a>
+                                    <a href="{{ route('auth.user.password.request') }}" class="auth-field-link" id="link-lupa-sandi">Lupa kata sandi?</a>
                                 </div>
                                 <div class="auth-field-wrap">
                                     <svg class="auth-field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Auth\UserAuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\PenyediaKomunitasAuthController;
 use App\Http\Controllers\Auth\AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -123,6 +124,20 @@ Route::prefix('auth/user')->name('auth.user.')->group(function () {
     })->name('login');
     Route::post('/register', [UserAuthController::class, 'register'])->middleware('throttle:register')->name('register.post');
     Route::post('/login', [UserAuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
+    Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])
+        ->defaults('audience', 'user')
+        ->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])
+        ->defaults('audience', 'user')
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->defaults('audience', 'user')
+        ->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->defaults('audience', 'user')
+        ->middleware('throttle:password-reset')
+        ->name('password.update');
     Route::get('/google-complete', [GoogleAuthController::class, 'showUserCompleteForm'])->name('google-complete');
     Route::post('/google-complete', [GoogleAuthController::class, 'storeUserComplete'])->name('google-complete.post');
 });
@@ -185,6 +200,20 @@ Route::prefix('auth/penyedia-komunitas')->name('auth.penyedia-komunitas.')->grou
     })->name('login');
     Route::post('/register', [PenyediaKomunitasAuthController::class, 'register'])->middleware('throttle:register')->name('register.post');
     Route::post('/login', [PenyediaKomunitasAuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
+    Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])
+        ->defaults('audience', 'penyedia-komunitas')
+        ->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])
+        ->defaults('audience', 'penyedia-komunitas')
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->defaults('audience', 'penyedia-komunitas')
+        ->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->defaults('audience', 'penyedia-komunitas')
+        ->middleware('throttle:password-reset')
+        ->name('password.update');
     Route::get('/google-complete', [GoogleAuthController::class, 'showPenyediaCompleteForm'])->name('google-complete');
     Route::post('/google-complete', [GoogleAuthController::class, 'storePenyediaComplete'])->name('google-complete.post');
 });

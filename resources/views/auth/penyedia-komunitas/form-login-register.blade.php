@@ -531,7 +531,7 @@
                             <div class="auth-host-login-field">
                                 <div class="auth-host-remember-row" style="margin-bottom:0;">
                                     <label class="auth-host-label auth-host-label--clean" for="login-password">Kata Sandi</label>
-                                    <a href="#" class="auth-host-forgot-link">Lupa kata sandi?</a>
+                                    <a href="{{ route('auth.penyedia-komunitas.password.request') }}" class="auth-host-forgot-link" id="link-host-lupa-sandi">Lupa kata sandi?</a>
                                 </div>
                                 <div class="auth-host-input-wrap">
                                     <svg class="auth-host-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
