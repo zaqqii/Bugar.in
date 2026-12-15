@@ -1135,7 +1135,7 @@
     {{-- MODAL DETAIL JADWAL --}}
     <div x-show="scheduleModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
          @keydown.escape.window="scheduleModalOpen = false">
         <template x-if="modalSchedule">
             <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"

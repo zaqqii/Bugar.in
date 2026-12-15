@@ -306,7 +306,10 @@ class AttendanceService
         $tz = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($tz);
         $toleranceMinutes = (int) config('schedules.no_show_tolerance_minutes', 30);
+        $lookbackDays = (int) config('schedules.no_show_lookback_days', 7);
+        $lookbackCutoff = $now->copy()->subDays($lookbackDays);
         $todayStr = $now->toDateString();
+        $minDateStr = $lookbackCutoff->copy()->subDay()->toDateString();
 
         $schedulesProcessed = 0;
         $participantsMarked = 0;
@@ -318,6 +321,7 @@ class AttendanceService
             ->where('status', '!=', 'cancelled')
             ->whereNotNull('date')
             ->whereNotNull('end_time')
+            ->whereDate('date', '>=', $minDateStr)
             ->whereDate('date', '<=', $todayStr)
             ->whereHas('community', function ($q) {
                 $q->where('is_active', true)
@@ -331,85 +335,36 @@ class AttendanceService
             $query->whereKey($onlySchedule->getKey());
         }
 
-        $query->chunkById(50, function ($schedules) use ($now, $toleranceMinutes, $tz, &$schedulesProcessed, &$participantsMarked): void {
+        $query->chunkById(50, function ($schedules) use ($now, $toleranceMinutes, $lookbackCutoff, $tz, &$schedulesProcessed, &$participantsMarked): void {
             foreach ($schedules as $candidate) {
-                $cutoff = $candidate->endsAt()->copy()->addMinutes($toleranceMinutes);
-                if ($now->lt($cutoff)) {
+                $deadline = $candidate->endsAt()->copy()->addMinutes($toleranceMinutes);
+                if ($now->lt($deadline) || $deadline->lt($lookbackCutoff)) {
                     continue;
                 }
 
-                $markedInSchedule = DB::transaction(function () use ($candidate, $now, $toleranceMinutes, $tz): int {
-                    $schedule = Schedule::whereKey($candidate->getKey())->lockForUpdate()->first();
-                    if (
-                        !$schedule
-                        || !$schedule->streak_enabled
-                        || !$schedule->is_active
-                        || $schedule->isCancelled()
-                    ) {
-                        return 0;
-                    }
+                $markedInSchedule = 0;
 
-                    $community = $schedule->community;
-                    if (!$community || !$community->is_active || $community->verification_status !== 'verified') {
-                        return 0;
-                    }
+                Participant::where('participatable_type', Schedule::class)
+                    ->where('participatable_id', $candidate->getKey())
+                    ->where('status', 'registered')
+                    ->select(['id', 'user_id', 'participatable_id'])
+                    ->chunkById(50, function ($participants) use ($candidate, $now, $toleranceMinutes, $lookbackCutoff, $tz, &$markedInSchedule): void {
+                        foreach ($participants as $participantCandidate) {
+                            $marked = $this->markSingleOverdueScheduleParticipant(
+                                (int) $participantCandidate->user_id,
+                                (int) $candidate->getKey(),
+                                (int) $participantCandidate->getKey(),
+                                $now,
+                                $toleranceMinutes,
+                                $lookbackCutoff,
+                                $tz
+                            );
 
-                    if ($now->lt($schedule->endsAt()->copy()->addMinutes($toleranceMinutes))) {
-                        return 0;
-                    }
-
-                    $unattended = Participant::where('participatable_type', Schedule::class)
-                        ->where('participatable_id', $schedule->id)
-                        ->where('status', 'registered')
-                        ->lockForUpdate()
-                        ->get();
-
-                    if ($unattended->isEmpty()) {
-                        return 0;
-                    }
-
-                    $userIds = $unattended->pluck('user_id')->unique();
-
-                    $updatedCount = Participant::where('participatable_type', Schedule::class)
-                        ->where('participatable_id', $schedule->id)
-                        ->where('status', 'registered')
-                        ->update([
-                            'status' => 'no_show',
-                            'updated_at' => now(),
-                        ]);
-
-                    $schedule->syncStatus();
-
-                    $windowDays = (int) config('schedules.no_show_window_days', 30);
-                    $threshold = (int) config('schedules.no_show_threshold', 3);
-                    $durationMonths = (int) config('schedules.block_duration_months', 1);
-                    $cutoffDate = Carbon::now($tz)->subDays($windowDays)->toDateString();
-
-                    foreach ($userIds as $userId) {
-                        $user = User::where('id', $userId)->lockForUpdate()->first();
-                        if (!$user) {
-                            continue;
-                        }
-
-                        $noShowCount = Participant::where('user_id', $userId)
-                            ->where('participatable_type', Schedule::class)
-                            ->where('status', 'no_show')
-                            ->whereHasMorph('participatable', [Schedule::class], function ($q) use ($cutoffDate) {
-                                $q->whereDate('date', '>=', $cutoffDate);
-                            })
-                            ->count();
-
-                        if ($noShowCount >= $threshold) {
-                            if (!$user->join_blocked_until || $user->join_blocked_until->isPast()) {
-                                $user->update([
-                                    'join_blocked_until' => Carbon::now($tz)->addMonths($durationMonths),
-                                ]);
+                            if ($marked) {
+                                $markedInSchedule++;
                             }
                         }
-                    }
-
-                    return $updatedCount;
-                });
+                    });
 
                 if ($markedInSchedule > 0) {
                     $schedulesProcessed++;
@@ -422,6 +377,87 @@ class AttendanceService
             'schedules_processed' => $schedulesProcessed,
             'participants_marked' => $participantsMarked,
         ];
+    }
+
+    /**
+     * Tandai satu peserta overdue dalam transaksi tersendiri dengan urutan lock baku:
+     * 1. User -> 2. Schedule -> 3. Participant.
+     */
+    private function markSingleOverdueScheduleParticipant(
+        int $userId,
+        int $scheduleId,
+        int $participantId,
+        Carbon $now,
+        int $toleranceMinutes,
+        Carbon $lookbackCutoff,
+        string $tz
+    ): bool {
+        return DB::transaction(function () use ($userId, $scheduleId, $participantId, $now, $toleranceMinutes, $lookbackCutoff, $tz): bool {
+            // Urutan lock baku: 1. User, 2. Schedule, 3. Participant
+            $user = User::where('id', $userId)->lockForUpdate()->first();
+            if (!$user) {
+                return false;
+            }
+
+            $schedule = Schedule::whereKey($scheduleId)->lockForUpdate()->first();
+            if (
+                !$schedule
+                || !$schedule->streak_enabled
+                || !$schedule->is_active
+                || $schedule->isCancelled()
+            ) {
+                return false;
+            }
+
+            $community = $schedule->community;
+            if (!$community || !$community->is_active || $community->verification_status !== 'verified') {
+                return false;
+            }
+
+            $deadline = $schedule->endsAt()->copy()->addMinutes($toleranceMinutes);
+            if ($now->lt($deadline) || $deadline->lt($lookbackCutoff)) {
+                return false;
+            }
+
+            $participant = Participant::whereKey($participantId)->lockForUpdate()->first();
+            if (
+                !$participant
+                || $participant->participatable_type !== Schedule::class
+                || (int) $participant->participatable_id !== (int) $schedule->id
+                || (int) $participant->user_id !== (int) $user->id
+                || $participant->status !== 'registered'
+            ) {
+                return false;
+            }
+
+            $participant->status = 'no_show';
+            $participant->save();
+
+            $schedule->syncStatus();
+
+            $windowDays = (int) config('schedules.no_show_window_days', 30);
+            $threshold = (int) config('schedules.no_show_threshold', 3);
+            $durationMonths = (int) config('schedules.block_duration_months', 1);
+            $cutoffDate = Carbon::now($tz)->subDays($windowDays)->toDateString();
+
+            $noShowCount = Participant::where('user_id', $user->id)
+                ->where('participatable_type', Schedule::class)
+                ->where('status', 'no_show')
+                ->whereHasMorph('participatable', [Schedule::class], function ($q) use ($cutoffDate) {
+                    $q->whereDate('date', '>=', $cutoffDate);
+                })
+                ->count();
+
+            if ($noShowCount >= $threshold) {
+                if (!$user->join_blocked_until || $user->join_blocked_until->isPast()) {
+                    $user->update([
+                        'join_blocked_until' => Carbon::now($tz)->addMonths($durationMonths),
+                    ]);
+                }
+            }
+
+            return true;
+        });
     }
 
     /**

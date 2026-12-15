@@ -115,15 +115,16 @@ class ProviderReportFormTest extends TestCase
         $schedulePage = $this->actingAs($owner)->get(route('penyedia-komunitas.jadwal.show', $schedule));
         $schedulePage->assertOk()
             ->assertSee('Lihat profil')
-            ->assertSee('Laporkan')
-            ->assertSee(route('penyedia-komunitas.peserta.profil.show', ['user' => $participantUser->id]), false)
-            ->assertSee(route('penyedia-komunitas.laporan.peserta.store', ['user' => $participantUser->id]), false);
+            ->assertSee(route('penyedia-komunitas.peserta.profil.show', ['user' => $participantUser->id]), false);
 
         $eventPage = $this->actingAs($owner)->get(route('penyedia-komunitas.events.show', $event));
         $eventPage->assertOk()
             ->assertSee('Lihat profil')
-            ->assertSee('Laporkan')
-            ->assertSee(route('penyedia-komunitas.peserta.profil.show', ['user' => $participantUser->id]), false)
+            ->assertSee(route('penyedia-komunitas.peserta.profil.show', ['user' => $participantUser->id]), false);
+
+        $profilePage = $this->actingAs($owner)->get(route('penyedia-komunitas.peserta.profil.show', ['user' => $participantUser->id]));
+        $profilePage->assertOk()
+            ->assertSee('Laporkan peserta')
             ->assertSee(route('penyedia-komunitas.laporan.peserta.store', ['user' => $participantUser->id]), false);
     }
 

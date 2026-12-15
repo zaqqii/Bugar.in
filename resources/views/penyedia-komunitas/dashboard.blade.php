@@ -122,51 +122,59 @@
                     {{ strtoupper($community->sport_category) }}
                     &bull;
                     @if($community->isVerified())
-                        <span class="text-emerald-600 font-bold">TERVERIFIKASI ✓</span>
+                        <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                            <span>TERVERIFIKASI</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
                     @elseif($community->verification_status === 'pending')
-                        <span class="text-amber-600 font-bold">MENUNGGU VERIFIKASI ⏳</span>
+                        <span class="inline-flex items-center gap-1 text-amber-600 font-bold">
+                            <span>MENUNGGU VERIFIKASI</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
                     @elseif($community->verification_status === 'rejected')
-                        <span class="text-rose-600 font-bold">VERIFIKASI DITOLAK ✗</span>
+                        <span class="inline-flex items-center gap-1 text-rose-600 font-bold">
+                            <span>VERIFIKASI DITOLAK</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </span>
                     @else
                         <span class="text-slate-500 font-bold">BELUM TERVERIFIKASI</span>
                     @endif
                 </div>
                 <h1 class="admin-page-header__title">
                     Selamat Datang, Admin {{ $community->name }}
-                    <span class="animate-wave inline-block">👋</span>
                 </h1>
                 <p class="admin-page-header__subtitle">
                     Kelola kegiatan, pantau perkembangan anggota, dan buat jadwal olahraga mingguan dari satu kontrol pusat.
-                    @if($community->city)
-                        <span class="inline-flex items-center gap-1 text-sm text-slate-400 ml-2">
+                </p>
+                @if($community->city)
+                    <div class="mt-2.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-xs font-semibold text-slate-600 shadow-xs">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none"
-                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-primary-500 shrink-0">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                       d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
-                            {{ $community->city }}{{ $community->province ? ', ' . $community->province : '' }}
+                            <span>{{ $community->city }}{{ $community->province ? ', ' . $community->province : '' }}</span>
                         </span>
-                    @endif
-                </p>
+                    </div>
+                @endif
             </div>
             <div class="admin-page-header__actions">
-                <button class="btn btn--white btn--sm">
+                <a href="{{ route('penyedia-komunitas.jadwal.blocks') }}" class="btn btn--white btn--sm">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"
-                         stroke="currentColor" stroke-width="2">
+                         stroke="currentColor" stroke-width="2" class="text-slate-500">
                         <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                              d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286z" />
                     </svg>
-                    Export Data Peserta
-                </button>
-                <button class="btn btn--white btn--sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"
-                         stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-                    </svg>
-                    Broadcast Pengumuman
-                </button>
+                    Daftar Peserta Terblokir
+                </a>
                 <a href="{{ route('penyedia-komunitas.events.create') }}" class="btn btn--primary btn--sm">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"
                          stroke="currentColor" stroke-width="2">
@@ -453,7 +461,7 @@
                     </div>
                     <div class="tips-content">
                         <strong>Tips Host</strong>
-                        <p>Aktifkan check-in berbasis QR minimal 15 menit sebelum waktu start untuk menjaga akurasi poin reputasi komunitas Anda.</p>
+                        <p>Gunakan check-in berbasis QR pada jadwal rutin ber-streak, atau catat presensi manual Hadir / Tidak Hadir pada halaman detail event.</p>
                     </div>
                 </div>
             </div>

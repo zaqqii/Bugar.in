@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Models\CommunityBlock;
 use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Schedule;
@@ -62,6 +63,33 @@ class ParticipantProfileController extends Controller
             'registered' => $participations->where('status', 'registered')->count(),
         ];
 
+        $activeBlock = CommunityBlock::where('community_id', $community->id)
+            ->where('user_id', $participantUser->id)
+            ->active()
+            ->first();
+
+        $blockContext = null;
+        if ($request->filled('participant')) {
+            $blockContext = $participations->firstWhere('id', (int) $request->query('participant'));
+        }
+        $blockContext = $blockContext ?? $participations->last();
+
+        $blockActionUrl = null;
+        if ($blockContext) {
+            if ($blockContext->participatable_type === Event::class) {
+                $blockActionUrl = route('penyedia-komunitas.events.participants.block', [$blockContext->participatable_id, $blockContext->id]);
+            } elseif ($blockContext->participatable_type === Schedule::class) {
+                $blockActionUrl = route('penyedia-komunitas.jadwal.participants.block', [$blockContext->participatable_id, $blockContext->id]);
+            }
+        }
+
+        $blockLabel = null;
+        if ($activeBlock) {
+            $blockLabel = $activeBlock->blocked_until === null
+                ? 'Diblokir tanpa batas waktu (blokir lama).'
+                : 'Diblokir sampai ' . $activeBlock->blockedUntilFormatted() . ' WIB';
+        }
+
         $profile = [
             'id' => $participantUser->id,
             'name' => $participantUser->name,
@@ -74,6 +102,6 @@ class ParticipantProfileController extends Controller
             return response()->json($profile);
         }
 
-        return view('penyedia-komunitas.peserta.show', compact('profile'));
+        return view('penyedia-komunitas.peserta.show', compact('profile', 'blockActionUrl', 'activeBlock', 'blockLabel'));
     }
 }

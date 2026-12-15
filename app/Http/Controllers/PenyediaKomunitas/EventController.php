@@ -158,7 +158,7 @@ class EventController extends Controller
             'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
             'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
             'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
-            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^[\p{L}\s.\'-]+$/u'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -197,6 +197,7 @@ class EventController extends Controller
             'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
             'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
             'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
+            'payment_account_name.regex' => 'Nama pemilik rekening hanya boleh berisi huruf (tanpa angka).',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
@@ -431,7 +432,7 @@ class EventController extends Controller
             'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
             'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
             'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
-            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^[\p{L}\s.\'-]+$/u'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -471,6 +472,7 @@ class EventController extends Controller
             'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
             'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
             'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
+            'payment_account_name.regex' => 'Nama pemilik rekening hanya boleh berisi huruf (tanpa angka).',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
@@ -958,6 +960,7 @@ class EventController extends Controller
         if (!in_array($filterStatus, $allowedStatuses, true)) {
             $filterStatus = null;
         }
+        $participantSearch = trim((string) $request->query('search', ''));
 
         $level5MinPoints = (int) config('points.levels.5.min_points', 2000);
         $isPaidEvent = (float) $event->registration_fee > 0;
@@ -988,6 +991,10 @@ class EventController extends Controller
 
         if ($filterStatus !== null) {
             $participantsQuery->where('participants.status', $filterStatus);
+        }
+
+        if ($participantSearch !== '') {
+            $participantsQuery->whereRaw('LOWER(users.name) LIKE ?', ['%' . mb_strtolower($participantSearch) . '%']);
         }
 
         $participants = $participantsQuery->paginate(20)->withQueryString();
@@ -1081,6 +1088,7 @@ class EventController extends Controller
             'limit'      => $event->capacity,
         ];
         $canDeleteEvent = $event->status === 'draft' || $statusCounts['total'] === 0;
+        $parsed = $this->parseEventFields($event);
 
         // Flag jendela waktu dari Event::attendanceWindow() (read-only)
         $window = $event->attendanceWindow();
@@ -1097,9 +1105,9 @@ class EventController extends Controller
             $isNoshowOpen = $now->between($window['noshow_start'], $window['noshow_end']);
 
             if ($now->lt($window['checkin_start'])) {
-                $windowMessage = 'Check-in belum dibuka. Dibuka mulai pukul ' . $window['checkin_start']->format('H:i') . ' ' . $tzLabel . ' (30 menit sebelum acara).';
+                $windowMessage = 'Presensi manual belum dibuka. Dibuka mulai pukul ' . $window['checkin_start']->format('H:i') . ' ' . $tzLabel . ' (30 menit sebelum acara).';
             } elseif ($now->gt($window['checkin_end'])) {
-                $windowMessage = 'Batas waktu check-in event telah berakhir pada ' . $window['checkin_end']->format('H:i') . ' ' . $tzLabel . '.';
+                $windowMessage = 'Batas waktu presensi manual event telah berakhir pada ' . $window['checkin_end']->format('H:i') . ' ' . $tzLabel . '.';
             }
         } else {
             $windowMessage = 'Jadwal pelaksanaan event belum ditentukan secara lengkap.';
@@ -1129,7 +1137,9 @@ class EventController extends Controller
             'capacity',
             'isPaidEvent',
             'canDeleteEvent',
-            'windowInfo'
+            'windowInfo',
+            'participantSearch',
+            'parsed'
         ));
     }
 

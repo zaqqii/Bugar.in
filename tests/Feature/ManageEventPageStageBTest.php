@@ -182,6 +182,16 @@ class ManageEventPageStageBTest extends TestCase
         $this->actingAs($owner)
             ->get(route('penyedia-komunitas.events.show', $event))
             ->assertOk()
+            ->assertSee('Lihat profil')
+            ->assertDontSee('Blokir 1 hari');
+
+        $this->actingAs($owner)
+            ->get(route('penyedia-komunitas.peserta.profil.show', [
+                'user' => $participantUser->id,
+                'event' => $event->id,
+                'participant' => $participant->id,
+            ]))
+            ->assertOk()
             ->assertSee('Blokir 1 hari')
             ->assertSee(route('penyedia-komunitas.events.participants.block', [$event, $participant]), false);
 
@@ -196,6 +206,16 @@ class ManageEventPageStageBTest extends TestCase
 
         $this->actingAs($owner)
             ->get(route('penyedia-komunitas.events.show', $event))
+            ->assertOk()
+            ->assertSee('Diblokir sampai ' . $block->blockedUntilFormatted() . ' WIB')
+            ->assertDontSee('Blokir 1 hari');
+
+        $this->actingAs($owner)
+            ->get(route('penyedia-komunitas.peserta.profil.show', [
+                'user' => $participantUser->id,
+                'event' => $event->id,
+                'participant' => $participant->id,
+            ]))
             ->assertOk()
             ->assertSee('Diblokir sampai ' . $block->blockedUntilFormatted() . ' WIB')
             ->assertDontSee('Blokir 1 hari');

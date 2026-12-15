@@ -6,12 +6,12 @@
 <div class="max-w-4xl mx-auto pb-16">
     {{-- Breadcrumb & Back --}}
     <div class="mb-6 flex items-center justify-between">
-        <a href="{{ route('penyedia-komunitas.jadwal.index') }}"
+        <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}"
            class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            Kembali ke Daftar Jadwal
+            Kembali ke Detail Jadwal
         </a>
     </div>
 
@@ -41,7 +41,7 @@
 
         {{-- Form Actions Bar --}}
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-center justify-between gap-3">
-            <a href="{{ route('penyedia-komunitas.jadwal.index') }}"
+            <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}"
                class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
                 Batal
             </a>

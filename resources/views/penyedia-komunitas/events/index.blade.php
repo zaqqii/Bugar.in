@@ -348,7 +348,7 @@
                 </button>
                 @if($search !== '')
                     <a href="{{ route('penyedia-komunitas.events.index', ['status' => $selectedStatus]) }}"
-                       class="px-2.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition-colors shrink-0"
+                       class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold transition-colors shrink-0"
                        title="Hapus filter pencarian">
                         Reset
                     </a>
@@ -396,7 +396,7 @@
                                 <th class="py-3.5 px-6 min-w-[180px] max-w-[220px]">Lokasi</th>
                                 <th class="py-3.5 px-6 whitespace-nowrap min-w-[170px]">Biaya &amp; Kuota</th>
                                 <th class="py-3.5 px-6 whitespace-nowrap min-w-[140px]">Status</th>
-                                <th class="py-3.5 px-6 whitespace-nowrap text-right min-w-[160px]">Aksi</th>
+                                <th class="py-3.5 px-6 whitespace-nowrap text-center min-w-[150px]">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
@@ -541,7 +541,7 @@
                                     {{-- Kolom 5: Status --}}
                                     <td class="py-4 px-6 whitespace-nowrap min-w-[140px]">
                                         @if($isFull)
-                                            <span class="mb-1 inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-extrabold text-rose-700">Kuota Penuh</span>
+                                            <span class="mb-1 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-700">Kuota Penuh</span>
                                         @endif
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border {{ $status['bg'] }}">
                                             <span class="w-2 h-2 rounded-full {{ $status['dot'] }}"></span>
@@ -550,9 +550,9 @@
                                     </td>
 
                                     {{-- Satu tombol menuju seluruh pengelolaan event --}}
-                                    <td class="py-4 px-6 min-w-[160px] text-right">
+                                    <td class="py-4 px-6 min-w-[150px] text-center whitespace-nowrap">
                                         <a href="{{ route('penyedia-komunitas.events.show', $event) }}"
-                                           class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700">
+                                           class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 whitespace-nowrap">
                                             Kelola Event <span aria-hidden="true">→</span>
                                         </a>
                                     </td>

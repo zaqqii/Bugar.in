@@ -34,14 +34,18 @@
     class="contents">
 
     {{-- Form laporan peserta --}}
-    <div x-show="reportOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/55 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="participant-report-title">
+    <div x-show="reportOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="participant-report-title">
         <div class="mx-auto my-4 w-full max-w-2xl overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-2xl sm:my-10">
             <div class="flex items-start justify-between gap-4 border-b border-rose-100 bg-rose-50/70 px-4 py-4 sm:px-6">
                 <div class="min-w-0">
                     <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-rose-600">Laporan Peserta</p>
                     <h2 id="participant-report-title" class="mt-1 break-words text-lg font-extrabold text-slate-900">Laporkan <span x-text="reportName"></span></h2>
                 </div>
-                <button type="button" @click="if (!reportSending) reportOpen = false" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-100" aria-label="Tutup formulir">✕</button>
+                <button type="button" @click="if (!reportSending) reportOpen = false" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-100" aria-label="Tutup formulir">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             <form x-ref="reportForm" method="POST" action="{{ $reportFormAction }}" enctype="multipart/form-data" @submit="if (reportSending) { $event.preventDefault(); } else { reportSending = true; }" class="space-y-4 p-4 sm:p-6">
