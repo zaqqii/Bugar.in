@@ -230,7 +230,7 @@
                          x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                          class="absolute left-0 mt-2 w-64 bg-white rounded-2xl shadow-xl shadow-slate-900/10 border border-slate-100 p-2 z-30"
                          style="display: none;">
-                        
+
                         <div class="px-3 py-2 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase flex items-center justify-between border-b border-slate-100 mb-1">
                             <span>Status Lainnya</span>
                             <span class="text-[9px] font-bold text-slate-400 lowercase">4 opsi</span>
@@ -356,7 +356,7 @@
             </form>
         </div>
 
-        {{-- EVENTS TABLE CONTAINER --}}
+        {{-- EVENTS LIST / TABLE CONTAINER --}}
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             @if($events->isEmpty())
                 <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
@@ -387,7 +387,134 @@
                     @endif
                 </div>
             @else
-                <div class="overflow-x-auto">
+                @php
+                    $typeLabels = [
+                        'fun_match' => 'Fun Match',
+                        'tournament' => 'Turnamen',
+                        'gathering' => 'Gathering',
+                        'workshop' => 'Workshop',
+                        'other' => 'Lainnya',
+                    ];
+
+                    $statusConfig = [
+                        'published' => ['label' => 'Pendaftaran Dibuka', 'bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'],
+                        'ongoing' => ['label' => 'Sedang Berlangsung', 'bg' => 'bg-blue-50 text-blue-700 border-blue-200', 'dot' => 'bg-blue-500'],
+                        'registration_closed' => ['label' => 'Pendaftaran Ditutup', 'bg' => 'bg-amber-50 text-amber-700 border-amber-200', 'dot' => 'bg-amber-500'],
+                        'completed' => ['label' => 'Selesai', 'bg' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400'],
+                        'draft' => ['label' => 'Draft', 'bg' => 'bg-purple-50 text-purple-700 border-purple-200', 'dot' => 'bg-purple-500'],
+                        'cancelled' => ['label' => 'Dibatalkan', 'bg' => 'bg-rose-50 text-rose-700 border-rose-200', 'dot' => 'bg-rose-500'],
+                    ];
+                @endphp
+
+                {{-- TAMPILAN KARTU MOBILE (< 768px / 390px) --}}
+                <div class="divide-y divide-slate-100 md:hidden">
+                    @foreach($events as $event)
+                        @php
+                            $capacity = $event->capacity;
+                            $isFull = $event->capacity_is_full;
+                            $percentage = $event->capacity_percentage;
+                            $status = $statusConfig[$event->status] ?? ['label' => ucfirst($event->status), 'bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400'];
+
+                            $cleanDesc = explode("\n\n--- RUNDOWN ACARA ---\n", $event->description ?? '')[0];
+                            $cleanDesc = Str::limit(trim(strip_tags($cleanDesc)), 70);
+                        @endphp
+                        <div class="p-4 space-y-3 hover:bg-slate-50/60 transition-colors">
+                            <div class="flex items-start gap-3 min-w-0">
+                                @if($event->cover_image)
+                                    <img src="{{ \Illuminate\Support\Str::startsWith($event->cover_image, ['http://', 'https://']) ? $event->cover_image : \Illuminate\Support\Facades\Storage::url($event->cover_image) }}"
+                                         alt="{{ $event->title }}"
+                                         class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 shadow-sm"
+                                         onerror="this.style.display='none'">
+                                @else
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-50 to-primary-100 border border-primary-200/50 flex items-center justify-center text-primary-500 shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                                        </svg>
+                                    </div>
+                                @endif
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 uppercase tracking-wide">
+                                            {{ $typeLabels[$event->type] ?? ucfirst($event->type) }}
+                                        </span>
+                                        <span class="text-[11px] text-slate-400 font-medium truncate">
+                                            {{ ucfirst($community->sport_category ?? 'Olahraga') }}
+                                        </span>
+                                    </div>
+                                    <strong class="text-sm font-bold text-slate-900 block break-words leading-snug">
+                                        {{ $event->title }}
+                                    </strong>
+                                    <p class="text-xs text-slate-400 line-clamp-1 mt-0.5 break-words">
+                                        {{ $cleanDesc ?: 'Tidak ada deskripsi singkat.' }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if($isFull)
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-700">
+                                        Kuota Penuh
+                                    </span>
+                                @endif
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $status['bg'] }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $status['dot'] }}"></span>
+                                    {{ $status['label'] }}
+                                </span>
+                                @if($event->registration_fee == 0)
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                                        Gratis (Free)
+                                    </span>
+                                @else
+                                    <span class="text-xs font-extrabold text-slate-800">
+                                        Rp {{ number_format($event->registration_fee, 0, ',', '.') }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div class="text-xs text-slate-600 space-y-1">
+                                <div class="font-semibold text-slate-800">
+                                    {{ $event->event_date?->translatedFormat('d M Y') ?? '-' }}
+                                    <span class="font-normal text-slate-500">
+                                        &bull; {{ substr($event->start_time, 0, 5) }}@if($event->end_time) - {{ substr($event->end_time, 0, 5) }}@endif {{ $event->display_timezone ?? 'WIB' }}
+                                    </span>
+                                </div>
+                                <div class="text-slate-500 break-words">
+                                    {{ $event->location }}
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-700">
+                                    {{ $event->capacity_filled }} / {{ $capacity ?? '∞' }} Peserta
+                                    <span class="{{ $isFull ? 'text-red-500' : 'text-primary-600' }}">
+                                        ({{ $isFull ? 'Penuh' : ($capacity !== null ? 'Sisa ' . $event->capacity_remaining . ' slot' : 'Tanpa batas') }})
+                                    </span>
+                                </div>
+                                @if($capacity !== null)
+                                    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-300 {{ $isFull ? 'bg-red-500' : (($percentage ?? 0) >= 80 ? 'bg-amber-500' : 'bg-primary-500') }}"
+                                             style="width: {{ $percentage }}%;"></div>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="pt-1 flex items-center justify-between gap-2">
+                                @if($event->maps_url)
+                                    <a href="{{ $event->maps_url }}" target="_blank" rel="noopener" class="text-xs text-primary-600 hover:text-primary-700 font-semibold">
+                                        Buka Maps
+                                    </a>
+                                @else
+                                    <span></span>
+                                @endif
+                                <a href="{{ route('penyedia-komunitas.events.show', $event) }}"
+                                   class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 whitespace-nowrap">
+                                    Kelola Event <span aria-hidden="true">→</span>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- TAMPILAN TABEL DESKTOP (>= 768px) --}}
+                <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left border-collapse table-auto">
                         <thead>
                             <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -400,33 +527,13 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
-                            @php
-                                $typeLabels = [
-                                    'fun_match' => 'Fun Match',
-                                    'tournament' => 'Turnamen',
-                                    'gathering' => 'Gathering',
-                                    'workshop' => 'Workshop',
-                                    'other' => 'Lainnya',
-                                ];
-
-                                $statusConfig = [
-                                    'published' => ['label' => 'Pendaftaran Dibuka', 'bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'],
-                                    'ongoing' => ['label' => 'Sedang Berlangsung', 'bg' => 'bg-blue-50 text-blue-700 border-blue-200', 'dot' => 'bg-blue-500'],
-                                    'registration_closed' => ['label' => 'Pendaftaran Ditutup', 'bg' => 'bg-amber-50 text-amber-700 border-amber-200', 'dot' => 'bg-amber-500'],
-                                    'completed' => ['label' => 'Selesai', 'bg' => 'bg-slate-100 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400'],
-                                    'draft' => ['label' => 'Draft', 'bg' => 'bg-purple-50 text-purple-700 border-purple-200', 'dot' => 'bg-purple-500'],
-                                    'cancelled' => ['label' => 'Dibatalkan', 'bg' => 'bg-rose-50 text-rose-700 border-rose-200', 'dot' => 'bg-rose-500'],
-                                ];
-                            @endphp
-
                             @foreach($events as $event)
                                 @php
                                     $capacity = $event->capacity;
                                     $isFull = $event->capacity_is_full;
                                     $percentage = $event->capacity_percentage;
                                     $status = $statusConfig[$event->status] ?? ['label' => ucfirst($event->status), 'bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'dot' => 'bg-slate-400'];
-                                    
-                                    // Bersihkan cuplikan deskripsi dari separator rundown
+
                                     $cleanDesc = explode("\n\n--- RUNDOWN ACARA ---\n", $event->description ?? '')[0];
                                     $cleanDesc = Str::limit(trim(strip_tags($cleanDesc)), 60);
                                 @endphp
