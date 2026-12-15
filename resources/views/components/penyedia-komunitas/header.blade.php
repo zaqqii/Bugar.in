@@ -101,7 +101,9 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-100">Baru</span>
                         @endif
                     </div>
-                    <button type="button" @click="unread = false" class="text-[11px] text-primary-600 hover:text-primary-700 font-semibold cursor-pointer">
+                    <button type="button"
+                            @click="openNotif = false"
+                            class="text-[11px] text-primary-600 hover:text-primary-700 font-semibold cursor-pointer">
                         Tutup
                     </button>
                 </div>
@@ -123,15 +125,6 @@
                 </div>
             </div>
         </div>
-
-        {{-- Tombol Buat Event --}}
-        <a href="{{ route('penyedia-komunitas.events.create') }}" class="btn btn--primary btn--sm inline-flex items-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Buat Event</span>
-        </a>
 
         {{-- Avatar Profil (Mengarah ke Halaman Akun) --}}
         <a href="{{ route('penyedia-komunitas.akun.index') }}"
