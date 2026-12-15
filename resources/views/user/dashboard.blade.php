@@ -622,7 +622,7 @@
                 } catch (e) {}
             }, 3500);
         }
-    }" class="space-y-8 w-full max-w-7xl">
+    }" class="space-y-8 w-full">
 
         {{-- Flash messages --}}
         @if(session('error'))
@@ -3288,120 +3288,153 @@
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach($events as $event)
-                        <div class="event-card">
-                            {{-- Cover area dengan orange gradient --}}
-                            <div class="event-card__cover">
+                        @php
+                            $eventPayload = [
+                                'id' => 'event-' . $event->id,
+                                'raw_id' => $event->id,
+                                'kind' => 'event',
+                                'type' => 'event',
+                                'title' => $event->title,
+                                'description' => $event->description,
+                                'location' => $event->location,
+                                'community' => $event->community?->name ?? 'Komunitas',
+                                'date' => optional($event->event_date)->format('Y-m-d') ?? $event->event_date,
+                                'date_formatted' => \Carbon\Carbon::parse($event->event_date)->translatedFormat('l, d F Y'),
+                                'start' => $event->start_time ?? '',
+                                'end' => $event->end_time ?? '',
+                                'capacity' => $event->capacity ?? null,
+                                'filled' => $event->filled_count ?? 0,
+                                'remaining' => $event->remaining_slots ?? null,
+                                'is_full' => (bool) ($event->is_full ?? false),
+                                'is_finished' => (bool) ($event->is_finished ?? false),
+                                'is_registration_closed' => (bool) ($event->is_registration_closed ?? false),
+                                'is_paid' => ($event->registration_fee ?? 0) > 0,
+                                'fee_formatted' => ($event->registration_fee ?? 0) > 0
+                                    ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.')
+                                    : 'Gratis',
+                                'streak_enabled' => false,
+                            ];
+                        @endphp
+
+                        {{-- 1. TAMBAHKAN @click dan cursor-pointer pada .event-card --}}
+                        <div @click="openScheduleDetail(@js($eventPayload))"
+                            class="event-card cursor-pointer">
+                            {{-- 2. TAMBAHKAN @click dan cursor-pointer juga pada area cover/foto agar klik foto pasti membuka modal --}}
+                            <div @click.stop="openScheduleDetail(@js($eventPayload))"
+                                class="event-card__cover cursor-pointer">
                                 @if($event->cover_image ?? false)
                                     <img src="{{ \Illuminate\Support\Str::startsWith($event->cover_image, ['http://', 'https://']) ? $event->cover_image : \Illuminate\Support\Facades\Storage::url($event->cover_image) }}"
-                                         alt="{{ $event->title }}"
-                                         class="w-full h-full object-cover"
-                                         onerror="this.style.display='none'">
+                                        alt="{{ $event->title }}"
+                                        class="w-full h-full object-cover"
+                                        onerror="this.style.display='none'">
                                 @endif
                                 <span class="event-card__type-badge">{{ $event->community?->name ?? 'Event' }}</span>
                             </div>
+
                             <div class="p-5 flex flex-col flex-1 gap-3">
-                            <div>
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="badge badge--orange text-[10px]">{{ $event->community?->sport_category ?? 'Event' }}</span>
-                                    <span class="text-xs font-bold {{ $event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
-                                        {{ $event->registration_fee > 0 ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.') : 'Gratis' }}
-                                    </span>
-                                </div>
-                                <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $event->title }}</h4>
-                                <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ $event->description ?? 'Event olahraga terbuka untuk peserta umum.' }}</p>
-
-                                <div class="mt-3 space-y-1.5 text-xs text-slate-500">
-                                    <div class="flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                        <span>{{ \Carbon\Carbon::parse($event->event_date)->translatedFormat('d F Y') }}</span>
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="badge badge--orange text-[10px]">{{ $event->community?->sport_category ?? 'Event' }}</span>
+                                        <span class="text-xs font-bold {{ $event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                            {{ $event->registration_fee > 0 ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.') : 'Gratis' }}
+                                        </span>
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                        <span class="truncate">{{ $event->location ?? 'Lokasi belum ditentukan' }}</span>
-                                    </div>
-                                </div>
-                            </div>
+                                    <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $event->title }}</h4>
+                                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ $event->description ?? 'Event olahraga terbuka untuk peserta umum.' }}</p>
 
-                            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <span class="text-[11px] text-slate-400">Kuota: {{ $event->capacity ?? 'Bebas' }} peserta</span>
-                                @php
-                                    $morphKey = \App\Models\Event::class . '-' . $event->id;
-                                    $eventParticipant = $userParticipants[$morphKey] ?? null;
-                                @endphp
-                                @if($eventParticipant)
-                                    {{-- Tampilkan status saat ini --}}
-                                    @php
-                                        $statusColor = match($eventParticipant->status) {
-                                            'waiting_payment' => 'bg-amber-50 border-amber-200 text-amber-800',
-                                            'waiting_list'    => 'bg-blue-50 border-blue-200 text-blue-800',
-                                            'registered'      => 'bg-emerald-50 border-emerald-200 text-emerald-800',
-                                            'attended'        => 'bg-cyan-50 border-cyan-200 text-cyan-800',
-                                            default           => 'bg-slate-50 border-slate-200 text-slate-600',
-                                        };
-                                    @endphp
-                                    <div class="flex flex-col gap-1.5 w-full">
-                                        <div class="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold {{ $statusColor }}">
-                                            @if($eventParticipant->status === 'waiting_payment')
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                                                </svg>
-                                            @elseif($eventParticipant->status === 'waiting_list')
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                </svg>
-                                            @elseif(in_array($eventParticipant->status, ['registered', 'attended']))
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                                </svg>
-                                            @else
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
-                                                    <circle cx="4" cy="4" r="4"/>
-                                                </svg>
-                                            @endif
-                                            <span>{{ $eventParticipant->statusLabel() }}</span>
+                                    <div class="mt-3 space-y-1.5 text-xs text-slate-500">
+                                        <div class="flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                            <span>{{ \Carbon\Carbon::parse($event->event_date)->translatedFormat('d F Y') }}</span>
                                         </div>
-                                        @if($eventParticipant->status === 'waiting_payment')
-                                            <p class="text-[10px] text-amber-700 leading-relaxed">
-                                                Selesaikan pembayaran <strong>Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</strong> kepada penyelenggara untuk konfirmasi pendaftaran.
-                                            </p>
-                                            <a href="{{ route('user.payments.show', $eventParticipant) }}" class="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100">Bayar / Lihat pembayaran</a>
-                                        @elseif($eventParticipant->status === 'waiting_list')
-                                            <p class="text-[10px] text-blue-600 leading-relaxed">
-                                                Menunggu konfirmasi dari penyedia komunitas.
-                                            </p>
-                                        @endif
-                                        {{-- Tombol batalkan --}}
-                                        @if(in_array($eventParticipant->status, ['waiting_list', 'waiting_payment', 'registered']))
-                                            <form method="POST" action="{{ route('user.participation.cancel') }}">
-                                                @csrf
-                                                <input type="hidden" name="type" value="event">
-                                                <input type="hidden" name="id" value="{{ $event->id }}">
-                                                <button type="submit" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors underline">
-                                                    Batalkan pendaftaran
-                                                </button>
-                                            </form>
-                                        @endif
+                                        <div class="flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                            <span class="truncate">{{ $event->location ?? 'Lokasi belum ditentukan' }}</span>
+                                        </div>
                                     </div>
-                                @else
-                                    @if($event->isFull())
-                                        <span class="text-[11px] font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Penuh</span>
-                                    @else
-                                        <form method="POST" action="{{ route('user.events.join', $event) }}">
-                                            @csrf
-                                            @if($event->registration_fee > 0)
-                                                <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 flex items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                </div>
+
+                                <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-400">Kuota: {{ $event->capacity ?? 'Bebas' }} peserta</span>
+                                    @php
+                                        $morphKey = \App\Models\Event::class . '-' . $event->id;
+                                        $eventParticipant = $userParticipants[$morphKey] ?? null;
+                                    @endphp
+                                    @if($eventParticipant)
+                                        @php
+                                            $statusColor = match($eventParticipant->status) {
+                                                'waiting_payment' => 'bg-amber-50 border-amber-200 text-amber-800',
+                                                'waiting_list'    => 'bg-blue-50 border-blue-200 text-blue-800',
+                                                'registered'      => 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                                                'attended'        => 'bg-cyan-50 border-cyan-200 text-cyan-800',
+                                                default           => 'bg-slate-50 border-slate-200 text-slate-600',
+                                            };
+                                        @endphp
+                                        <div class="flex flex-col gap-1.5 w-full">
+                                            <div class="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold {{ $statusColor }}">
+                                                @if($eventParticipant->status === 'waiting_payment')
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
                                                     </svg>
-                                                    <span>Daftar &middot; Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</span>
-                                                </button>
-                                            @else
-                                                <button type="submit" class="btn-primary text-[11px] py-1.5 px-3">Daftar Event (Gratis)</button>
+                                                @elseif($eventParticipant->status === 'waiting_list')
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                    </svg>
+                                                @elseif(in_array($eventParticipant->status, ['registered', 'attended']))
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                                    </svg>
+                                                @else
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+                                                        <circle cx="4" cy="4" r="4"/>
+                                                    </svg>
+                                                @endif
+                                                <span>{{ $eventParticipant->statusLabel() }}</span>
+                                            </div>
+                                            @if($eventParticipant->status === 'waiting_payment')
+                                                <p class="text-[10px] text-amber-700 leading-relaxed">
+                                                    Selesaikan pembayaran <strong>Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</strong> kepada penyelenggara untuk konfirmasi pendaftaran.
+                                                </p>
+                                                {{-- 3. TAMBAHKAN @click.stop pada link pembayaran --}}
+                                                <a @click.stop href="{{ route('user.payments.show', $eventParticipant) }}" class="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100">Bayar / Lihat pembayaran</a>
+                                            @elseif($eventParticipant->status === 'waiting_list')
+                                                <p class="text-[10px] text-blue-600 leading-relaxed">
+                                                    Menunggu konfirmasi dari penyedia komunitas.
+                                                </p>
                                             @endif
-                                        </form>
+                                            @if(in_array($eventParticipant->status, ['waiting_list', 'waiting_payment', 'registered']))
+                                                {{-- 4. TAMBAHKAN @click.stop pada form pembatalan --}}
+                                                <form @click.stop method="POST" action="{{ route('user.participation.cancel') }}">
+                                                    @csrf
+                                                    <input type="hidden" name="type" value="event">
+                                                    <input type="hidden" name="id" value="{{ $event->id }}">
+                                                    <button type="submit" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors underline">
+                                                        Batalkan pendaftaran
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    @else
+                                        @if($event->isFull())
+                                            <span class="text-[11px] font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Penuh</span>
+                                        @else
+                                            {{-- 5. TAMBAHKAN @click.stop pada form pendaftaran --}}
+                                            <form @click.stop method="POST" action="{{ route('user.events.join', $event) }}">
+                                                @csrf
+                                                @if($event->registration_fee > 0)
+                                                    <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 flex items-center gap-1">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                                                        </svg>
+                                                        <span>Daftar &middot; Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</span>
+                                                    </button>
+                                                @else
+                                                    <button type="submit" class="btn-primary text-[11px] py-1.5 px-3">Daftar Event (Gratis)</button>
+                                                @endif
+                                            </form>
+                                        @endif
                                     @endif
-                                @endif
-                            </div>
+                                </div>
                             </div>
                         </div>
                     @endforeach
