@@ -260,78 +260,81 @@
                     </div>
                 </div>
 
-                {{-- Right: Action Buttons Group (Gabung, Ikuti, Kontak/Sosmed) --}}
-                <div class="flex flex-wrap items-center gap-2.5">
-                    
-                    {{-- 1. Tombol Gabung Komunitas (Cek Status aktif, blokir, member, is_public) --}}
-                    @if($isInactiveCommunity)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
-                                title="Komunitas sedang nonaktif">
-                            <span>Komunitas Nonaktif</span>
-                        </button>
-                    @elseif($isBlockedUser)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
-                                title="Akses bergabung dibatasi">
-                            <span>Bergabung Dibatasi</span>
-                        </button>
-                    @elseif($isMemberUser)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Anggota Aktif</span>
-                        </button>
-                    @elseif($isPublic)
-                        <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all duration-200 cursor-pointer active:scale-95">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                {{-- Right: Action Buttons Group (Primary: Gabung Komunitas | Secondary: Ikuti | Kontak/Sosmed) --}}
+                <div class="flex flex-col items-start lg:items-end gap-2">
+                    <div class="flex flex-wrap items-center gap-3">
+                        {{-- 1. Primary CTA: Gabung Komunitas (Cek Status aktif, blokir, member, is_public) --}}
+                        @if($isInactiveCommunity)
+                            <button type="button"
+                                    disabled
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-sm font-bold shadow-2xs cursor-not-allowed"
+                                    title="Komunitas sedang nonaktif">
+                                <span>Komunitas Nonaktif</span>
+                            </button>
+                        @elseif($isBlockedUser)
+                            <button type="button"
+                                    disabled
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-sm font-bold shadow-2xs cursor-not-allowed"
+                                    title="Akses bergabung dibatasi">
+                                <span>Bergabung Dibatasi</span>
+                            </button>
+                        @elseif($isMemberUser)
+                            <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-bold shadow-2xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                                 </svg>
-                                <span>Gabung Komunitas</span>
-                            </button>
-                        </form>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold border border-slate-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            <span>Komunitas Privat</span>
-                        </span>
-                    @endif
-
-                    {{-- 2. Tombol Ikuti (Follow / Unfollow) --}}
-                    @if($isFollowerUser)
-                        <form method="POST" action="{{ route('user.communities.unfollow', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs sm:text-sm font-bold shadow-2xs hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer">
-                                <span>✓ Mengikuti</span>
-                            </button>
-                        </form>
-                    @else
-                        <form method="POST" action="{{ route('user.communities.follow', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-95">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 group-hover:text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                <span>Anggota Aktif</span>
+                            </span>
+                        @elseif($isPublic)
+                            <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                <button type="submit"
+                                        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-bold shadow-sm shadow-blue-600/20 transition-all duration-200 cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                    </svg>
+                                    <span>Gabung Komunitas</span>
+                                </button>
+                            </form>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-bold border border-slate-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                 </svg>
-                                <span>Ikuti</span>
-                            </button>
-                        </form>
-                    @endif
+                                <span>Komunitas Privat</span>
+                            </span>
+                        @endif
 
-                    {{-- 3. Deretan Ikon Sosial Media & Kontak --}}
-                    <div class="flex items-center gap-1.5 border-l border-slate-200 pl-2.5">
+                        {{-- 2. Secondary Action: Tombol Ikuti / Mengikuti (lebih kecil, ikon heart, terpisah jelas dari Gabung) --}}
+                        @if($isFollowerUser)
+                            <form method="POST" action="{{ route('user.communities.unfollow', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        title="Berhenti mengikuti pembaruan komunitas"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-slate-100 hover:text-slate-700 hover:border-slate-300 transition-all cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Mengikuti</span>
+                                </button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('user.communities.follow', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                <button type="submit"
+                                        title="Ikuti pembaruan komunitas tanpa langsung menjadi anggota"
+                                        class="group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/40 text-xs font-semibold transition-all cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                    </svg>
+                                    <span>Ikuti</span>
+                                </button>
+                            </form>
+                        @endif
+
+                        {{-- 3. Deretan Ikon Sosial Media & Kontak --}}
+                        <div class="flex items-center gap-1.5 sm:border-l sm:border-slate-200 sm:pl-3">
                         
                         {{-- Instagram --}}
                         @if($community->instagram)
@@ -411,6 +414,13 @@
                             </a>
                         @endif
                     </div>
+
+                    @if(!$isInactiveCommunity && !$isBlockedUser && !$isMemberUser && $isPublic)
+                        <p class="text-[11px] text-slate-500 leading-snug lg:text-right">
+                            <span class="font-semibold text-slate-700">Gabung</span> untuk menjadi anggota resmi, atau <span class="font-semibold text-slate-700">Ikuti</span> untuk memantau pembaruan komunitas.
+                        </p>
+                    @endif
+                </div>
 
                 </div>
 
