@@ -397,35 +397,157 @@
         </div>
 
         @if($participants->isEmpty())
-            <div class="p-12 text-center">
-                <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <div class="p-10 sm:p-12 text-center">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 sm:w-8 sm:h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                     </svg>
                 </div>
                 @if(!empty($participantSearch) || $filterStatus)
                     <h4 class="text-sm font-bold text-slate-800">Tidak Ada Hasil</h4>
                     <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1">
-                        Tidak ditemukan peserta dengan nama atau status filter tersebut. <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-primary-600 font-semibold hover:underline">Tampilkan semua peserta</a>
-                    </p>
-                        <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-rose-600 font-semibold hover:underline">tampilkan semua</a>.
+                        Tidak ditemukan peserta dengan nama atau status filter tersebut.
+                        <a href="{{ route('penyedia-komunitas.jadwal.show', $schedule) }}" class="text-primary-600 font-semibold hover:underline">Tampilkan semua peserta</a>.
                     </p>
                 @else
                     <h4 class="text-sm font-bold text-slate-800">Belum Ada Peserta</h4>
                     <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1">
-                        Peserta yang mendaftar ke sesi ini akan muncul secara otomatis di tabel ini.
+                        Peserta yang mendaftar ke sesi ini akan muncul secara otomatis di sini.
                     </p>
                 @endif
             </div>
         @else
-            <div class="overflow-x-auto">
+            {{-- Tampilan Mobile (< sm / 390px): Kartu Ringkas Tanpa Scroll Samping --}}
+            <div class="sm:hidden divide-y divide-slate-100 text-xs text-slate-700">
+                @foreach($participants as $index => $participant)
+                    @php
+                        $uStats            = $attendanceStats[$participant->user_id] ?? null;
+                        $participantAction = $participantActions->get($participant->id, []);
+                        $attended          = $uStats->attended_count ?? 0;
+                        $totalEval         = $uStats->total_evaluated ?? 0;
+                        $att               = $participant->attendance;
+                        $checkInAt         = $att?->check_in_at
+                            ? $att->check_in_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('H:i')
+                            : null;
+
+                        $avatarUrl = null;
+                        if ($participant->user?->avatar) {
+                            $avatarUrl = \Illuminate\Support\Str::startsWith($participant->user->avatar, ['http://', 'https://'])
+                                ? $participant->user->avatar
+                                : \Illuminate\Support\Facades\Storage::url($participant->user->avatar);
+                        }
+
+                        $colorMap = [
+                            'registered'      => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            'cancelled'       => 'bg-slate-100 text-slate-600 border-slate-200',
+                            'attended'        => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            'no_show'         => 'bg-amber-50 text-amber-700 border-amber-200',
+                            'waiting_list'    => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'waiting_payment' => 'bg-orange-50 text-orange-700 border-orange-200',
+                        ];
+                        $badgeClass = $colorMap[$participant->status] ?? 'bg-slate-100 text-slate-600 border-slate-200';
+                    @endphp
+                    <div class="p-4 space-y-3 bg-white">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-[11px] font-bold text-slate-400 shrink-0">#{{ $participants->firstItem() + $index }}</span>
+                                @if($avatarUrl)
+                                    <img src="{{ $avatarUrl }}" alt="" class="w-8 h-8 rounded-full object-cover shrink-0 bg-primary-100">
+                                @else
+                                    <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-700 font-bold flex items-center justify-center shrink-0 text-xs">
+                                        {{ strtoupper(substr($participant->user->name ?? 'U', 0, 1)) }}
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <span class="block font-bold text-slate-900 truncate">
+                                        {{ $participant->user->name ?? 'Pengguna #' . $participant->user_id }}
+                                    </span>
+                                    @if($participant->user?->username)
+                                        <span class="block text-[10px] text-slate-500 truncate">{{ '@' . $participant->user->username }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 {{ $badgeClass }}">
+                                {{ $participant->statusLabel() }}
+                            </span>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-1.5 text-[11px]">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-slate-400 font-semibold shrink-0">Kehadiran</span>
+                                <span class="text-right font-semibold text-slate-700">
+                                    @if($att)
+                                        <span class="text-emerald-700 font-bold">Hadir</span>
+                                        <span class="text-slate-500 font-normal">
+                                            · {{ $att->method === 'qr_scan' ? 'QR dipindai' : ($att->method === 'manual' ? 'Dicatat manual' : 'Check-in tercatat') }}
+                                            @if($checkInAt) ({{ $checkInAt }} {{ $scheduleTimezone }}) @endif
+                                        </span>
+                                    @else
+                                        <span class="text-slate-500">Belum check-in</span>
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-400 font-semibold shrink-0">Riwayat</span>
+                                @if($totalEval > 0)
+                                    <span class="font-semibold {{ ($attended / $totalEval) < 0.5 ? 'text-amber-700' : 'text-slate-700' }}">
+                                        {{ $attended }}/{{ $totalEval }} hadir
+                                    </span>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-400 font-semibold shrink-0">Mendaftar</span>
+                                <span class="text-slate-600 text-right">
+                                    {{ $participant->registered_at ? $participant->registered_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d M Y, H:i') : '-' }} {{ $scheduleTimezone }}
+                                </span>
+                            </div>
+                        </div>
+
+                        @if($participantAction['is_community_blocked'] ?? false)
+                            <p class="text-[10px] font-semibold text-amber-700 break-words">
+                                @if($participantAction['block_is_permanent'] ?? false)
+                                    Diblokir tanpa batas waktu
+                                @else
+                                    Diblokir sampai {{ $participantAction['blocked_until_formatted'] }} WIB
+                                @endif
+                            </p>
+                        @endif
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            <x-penyedia-komunitas.participant-actions :participant="$participant" />
+
+                            @if($participantAction['can_mark_no_show'] ?? false)
+                                <button type="button"
+                                        @click="openActionConfirm('{{ route('penyedia-komunitas.jadwal.checkin.no-show', [$schedule, $participant]) }}', 'POST', 'Tandai Tidak Hadir?', 'Peserta {{ addslashes($participant->user->name ?? 'ini') }} akan ditandai sebagai tidak hadir.', 'Ya, Tandai Tidak Hadir', 'bg-amber-600 hover:bg-amber-700')"
+                                        class="inline-flex h-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-semibold text-amber-800 whitespace-nowrap transition hover:bg-amber-100">
+                                    Tidak Hadir
+                                </button>
+                            @endif
+
+                            @if($participant->status === 'registered')
+                                <button type="button"
+                                        @click="openActionConfirm('{{ route('penyedia-komunitas.jadwal.participants.remove', [$schedule, $participant]) }}', 'DELETE', 'Keluarkan Peserta?', 'Keluarkan {{ addslashes($participant->user->name ?? 'peserta ini') }} dari sesi jadwal ini?', 'Ya, Keluarkan', 'bg-red-600 hover:bg-red-700')"
+                                        title="Keluarkan dari sesi ini"
+                                        class="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 whitespace-nowrap transition hover:bg-slate-100">
+                                    Keluarkan
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Tampilan Tablet & Desktop (>= sm) --}}
+            <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-100">
                             <th class="py-3 px-5">No</th>
                             <th class="py-3 px-5">Peserta</th>
                             <th class="py-3 px-5">Status Sesi</th>
-                            <th class="py-3 px-5">Kehadiran & Check-in</th>
+                            <th class="py-3 px-5">Kehadiran &amp; Check-in</th>
                             <th class="py-3 px-5">Riwayat Komunitas</th>
                             <th class="py-3 px-5">Mendaftar</th>
                             <th class="py-3 px-5 text-center min-w-[200px]">Aksi</th>
@@ -434,16 +556,15 @@
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @foreach($participants as $index => $participant)
                             @php
-                                $uStats     = $attendanceStats[$participant->user_id] ?? null;
+                                $uStats            = $attendanceStats[$participant->user_id] ?? null;
                                 $participantAction = $participantActions->get($participant->id, []);
-                                $attended   = $uStats->attended_count ?? 0;
-                                $totalEval  = $uStats->total_evaluated ?? 0;
-                                $att        = $participant->attendance;
-                                $checkInAt  = $att?->check_in_at
+                                $attended          = $uStats->attended_count ?? 0;
+                                $totalEval         = $uStats->total_evaluated ?? 0;
+                                $att               = $participant->attendance;
+                                $checkInAt         = $att?->check_in_at
                                     ? $att->check_in_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('H:i')
                                     : null;
 
-                                // Avatar URL (tidak ada data sensitif, hanya untuk tampilan)
                                 $avatarUrl = null;
                                 if ($participant->user?->avatar) {
                                     $avatarUrl = \Illuminate\Support\Str::startsWith($participant->user->avatar, ['http://', 'https://'])
@@ -467,7 +588,6 @@
                                 </td>
                                 <td class="py-3.5 px-5">
                                     <div class="flex items-center gap-3">
-                                        {{-- Avatar atau inisial --}}
                                         @if($avatarUrl)
                                             <img src="{{ $avatarUrl }}"
                                                  alt=""
@@ -484,7 +604,6 @@
                                             @if($participant->user?->username)
                                                 <span class="block text-[10px] text-slate-500 truncate">{{ '@' . $participant->user->username }}</span>
                                             @endif
-                                            {{-- TIDAK menampilkan email, BMI, tinggi, berat, atau data sensitif --}}
                                         </div>
                                     </div>
                                 </td>
@@ -537,7 +656,6 @@
                                             </button>
                                         @endif
 
-                                        {{-- Tombol Keluarkan Peserta --}}
                                         @if($participant->status === 'registered')
                                             <button type="button"
                                                     @click="openActionConfirm('{{ route('penyedia-komunitas.jadwal.participants.remove', [$schedule, $participant]) }}', 'DELETE', 'Keluarkan Peserta?', 'Keluarkan {{ addslashes($participant->user->name ?? 'peserta ini') }} dari sesi jadwal ini?', 'Ya, Keluarkan', 'bg-red-600 hover:bg-red-700')"
@@ -568,7 +686,7 @@
     <div x-show="blockModalOpen"
          x-cloak
          x-transition.opacity
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"
              @click.away="blockModalOpen = false">
             <div class="w-12 h-12 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center">
@@ -610,7 +728,7 @@
     <div x-show="actionModalOpen"
          x-cloak
          x-transition.opacity
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"
              @click.away="if (!actionSubmitting) actionModalOpen = false">
             <div class="flex items-start gap-3">

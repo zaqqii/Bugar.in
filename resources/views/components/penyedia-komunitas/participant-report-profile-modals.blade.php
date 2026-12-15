@@ -34,7 +34,7 @@
     class="contents">
 
     {{-- Form laporan peserta --}}
-    <div x-show="reportOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/55 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="participant-report-title">
+    <div x-show="reportOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="participant-report-title">
         <div class="mx-auto my-4 w-full max-w-2xl overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-2xl sm:my-10">
             <div class="flex items-start justify-between gap-4 border-b border-rose-100 bg-rose-50/70 px-4 py-4 sm:px-6">
                 <div class="min-w-0">

@@ -7,18 +7,23 @@
     confirmModalOpen: false,
     confirmActionUrl: '',
     confirmMethod: 'POST',
+    confirmReturnEventId: null,
+    confirmReason: null,
     confirmTitle: '',
     confirmMessage: '',
     confirmBtnText: '',
     confirmBtnClass: '',
     isSubmitting: false,
-    openConfirm(url, title, message, btnText, btnClass, method = 'POST') {
+    openConfirm(url, title, message, btnText, btnClass, method = 'POST', returnEventId = null, reason = null) {
         this.confirmActionUrl = url;
         this.confirmMethod = method;
+        this.confirmReturnEventId = returnEventId;
+        this.confirmReason = reason;
         this.confirmTitle = title;
         this.confirmMessage = message;
         this.confirmBtnText = btnText;
         this.confirmBtnClass = btnClass;
+        this.isSubmitting = false;
         this.confirmModalOpen = true;
     }
 }">
@@ -297,12 +302,238 @@
                         </button>
                     @endif
                 </div>
-                @if(!$canDeleteEvent)
+        @if(!$canDeleteEvent)
                     <p class="text-xs text-slate-500 lg:text-right">Event yang memiliki riwayat peserta tidak dapat dihapus. Gunakan Batalkan Event bila perlu.</p>
                 @endif
             </div>
         </div>
     </section>
+
+    {{-- Inline Edit Event (mirip Ubah jadwal di halaman detail jadwal) --}}
+    @if($event->canBeEdited())
+        @php
+            $parsed = $parsed ?? [];
+            $editCapacityType = old('capacity_type', $event->capacity === null ? 'unlimited' : 'limited');
+            $editIsPaid = old('is_paid', (float) ($event->registration_fee ?? 0) > 0 ? '1' : '0');
+            $editPaymentCategory = old('payment_category', in_array($event->payment_category ?? null, ['bank', 'qris'], true)
+                ? $event->payment_category
+                : ((!empty($event->qris_image) || (!$event->payment_account && !empty($event->community?->payment_qris_image))) ? 'qris' : 'bank'));
+            $editFormErrors = $errors->hasAny([
+                'title', 'type', 'description', 'rundown', 'cover_image',
+                'event_date', 'registration_close_at', 'timezone', 'start_time', 'end_time',
+                'location', 'maps_url', 'capacity', 'registration_fee',
+                'payment_category', 'payment_method', 'payment_account', 'payment_account_name',
+                'qris_image', 'requirements', 'organizer_contact',
+            ]);
+        @endphp
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" @if($editFormErrors) open @endif>
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-3 p-5 sm:p-6 hover:bg-primary-50/40">
+                <span>
+                    <span class="block text-sm font-extrabold text-slate-900">Ubah event</span>
+                    <span class="block text-xs text-slate-500 mt-1">Edit detail event, waktu pelaksanaan, kuota, dan pengaturan pendaftaran.</span>
+                </span>
+                <span class="shrink-0 text-primary-600 font-bold text-sm">Buka form</span>
+            </summary>
+            <div class="border-t border-slate-100 p-4 sm:p-6"
+                 x-data="{
+                     capacityType: @js($editCapacityType),
+                     isPaid: @js($editIsPaid),
+                     paymentCategory: @js($editPaymentCategory),
+                     paymentAccount: @js(old('payment_account', $event->payment_account ?: ($parsed['payment_account'] ?? $event->community?->payment_account ?? ''))),
+                     paymentAccountName: @js(old('payment_account_name', $event->payment_account_name ?: ($event->community?->payment_account_name ?? '')))
+                 }">
+                <form method="POST" action="{{ route('penyedia-komunitas.events.update', $event) }}" enctype="multipart/form-data" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="action" value="{{ $event->status === 'draft' ? 'draft' : 'publish' }}">
+                    <input type="hidden" name="status" value="{{ $event->status === 'draft' ? 'draft' : 'published' }}">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label for="inline_title" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Judul Event <span class="text-red-500">*</span></label>
+                            <input type="text" id="inline_title" name="title" maxlength="80" required
+                                   value="{{ old('title', $event->title) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div>
+                            <label for="inline_type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Jenis Event <span class="text-red-500">*</span></label>
+                            <select id="inline_type" name="type" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                @foreach(['fun_match' => 'Fun Match', 'tournament' => 'Turnamen', 'gathering' => 'Gathering', 'workshop' => 'Workshop', 'other' => 'Lainnya'] as $typeVal => $typeLabel)
+                                    <option value="{{ $typeVal }}" {{ old('type', $event->type) === $typeVal ? 'selected' : '' }}>{{ $typeLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="inline_cover_image" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ganti Cover Event (Opsional)</label>
+                            <input type="file" id="inline_cover_image" name="cover_image" accept="image/jpeg,image/png,image/jpg,image/webp"
+                                   class="block w-full rounded-xl border border-slate-200 bg-white text-xs text-slate-600 file:mr-3 file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:font-bold file:text-primary-700">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="inline_description" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Deskripsi Event <span class="text-red-500">*</span></label>
+                            <textarea id="inline_description" name="description" rows="3" maxlength="5000" required
+                                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">{{ old('description', $parsed['description'] ?? $event->description) }}</textarea>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="inline_rundown" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Rundown Acara (Opsional)</label>
+                            <textarea id="inline_rundown" name="rundown" rows="2" maxlength="5000"
+                                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">{{ old('rundown', $parsed['rundown'] ?? '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label for="inline_event_date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tanggal Event <span class="text-red-500">*</span></label>
+                            <input type="date" id="inline_event_date" name="event_date" required
+                                   value="{{ old('event_date', $event->event_date?->format('Y-m-d')) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div>
+                            <label for="inline_registration_close_at" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Batas Pendaftaran <span class="text-red-500">*</span></label>
+                            <input type="date" id="inline_registration_close_at" name="registration_close_at" required
+                                   value="{{ old('registration_close_at', $event->registration_close_at?->format('Y-m-d')) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 sm:col-span-2">
+                            <div>
+                                <label for="inline_timezone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Zona Waktu</label>
+                                <select id="inline_timezone" name="timezone" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                    @foreach(['WIB', 'WITA', 'WIT'] as $tzOpt)
+                                        <option value="{{ $tzOpt }}" {{ old('timezone', $parsed['timezone'] ?? 'WIB') === $tzOpt ? 'selected' : '' }}>{{ $tzOpt }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inline_start_time" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Jam Mulai <span class="text-red-500">*</span></label>
+                                <input type="time" id="inline_start_time" name="start_time" required
+                                       value="{{ old('start_time', $event->start_time ? substr($event->start_time, 0, 5) : '') }}"
+                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label for="inline_end_time" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Jam Selesai</label>
+                                <input type="time" id="inline_end_time" name="end_time"
+                                       value="{{ old('end_time', $event->end_time ? substr($event->end_time, 0, 5) : '') }}"
+                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="inline_location" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Lokasi <span class="text-red-500">*</span></label>
+                            <input type="text" id="inline_location" name="location" maxlength="255" required
+                                   value="{{ old('location', $event->location) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div>
+                            <label for="inline_maps_url" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tautan Maps (Opsional)</label>
+                            <input type="url" id="inline_maps_url" name="maps_url" maxlength="255"
+                                   value="{{ old('maps_url', $event->maps_url) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kapasitas Peserta</label>
+                            <div class="flex items-center gap-3">
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="capacity_type" value="unlimited" x-model="capacityType" class="text-primary-600 focus:ring-primary-500">
+                                    <span>Tanpa Batas</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="capacity_type" value="limited" x-model="capacityType" class="text-primary-600 focus:ring-primary-500">
+                                    <span>Batasi Kuota</span>
+                                </label>
+                            </div>
+                            <div x-show="capacityType === 'limited'" class="mt-2">
+                                <input type="number" name="capacity" min="1" max="100000"
+                                       :disabled="capacityType !== 'limited'"
+                                       :required="capacityType === 'limited'"
+                                       value="{{ old('capacity', $event->capacity ?? 20) }}"
+                                       placeholder="Contoh: 20"
+                                       class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Biaya Pendaftaran</label>
+                            <div class="flex items-center gap-3">
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="is_paid" value="0" x-model="isPaid" class="text-primary-600 focus:ring-primary-500">
+                                    <span>Gratis</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="is_paid" value="1" x-model="isPaid" class="text-primary-600 focus:ring-primary-500">
+                                    <span>Berbayar</span>
+                                </label>
+                            </div>
+                            <div x-show="isPaid === '1'" class="mt-2">
+                                <input type="number" name="registration_fee" min="1" step="1000"
+                                       :disabled="isPaid !== '1'"
+                                       value="{{ old('registration_fee', (int) ($event->registration_fee ?? 0)) }}"
+                                       placeholder="Nominal Rp"
+                                       class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                        </div>
+
+                        <div x-show="isPaid === '1'" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                            <div class="flex items-center gap-4">
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="payment_category" value="bank" x-model="paymentCategory" :disabled="isPaid !== '1'" class="text-primary-600 focus:ring-primary-500">
+                                    <span>Transfer Bank / VA</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <input type="radio" name="payment_category" value="qris" x-model="paymentCategory" :disabled="isPaid !== '1'" class="text-primary-600 focus:ring-primary-500">
+                                    <span>QRIS</span>
+                                </label>
+                            </div>
+                            <div x-show="paymentCategory === 'bank'" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <input type="text" name="payment_method" :disabled="isPaid !== '1' || paymentCategory !== 'bank'"
+                                       value="{{ old('payment_method', $event->payment_method ?: ($event->community?->payment_bank ?? '')) }}"
+                                       placeholder="Nama Bank"
+                                       class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <input type="text" name="payment_account" x-model="paymentAccount" inputmode="numeric" maxlength="20"
+                                       :disabled="isPaid !== '1' || paymentCategory !== 'bank'"
+                                       @input="paymentAccount = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 20)"
+                                       placeholder="Nomor VA / Rekening (angka)"
+                                       class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <input type="text" name="payment_account_name" x-model="paymentAccountName" maxlength="255"
+                                       :disabled="isPaid !== '1' || paymentCategory !== 'bank'"
+                                       @input="paymentAccountName = ($event.target.value || '').replace(/[0-9]/g, '')"
+                                       placeholder="Nama Pemilik (huruf)"
+                                       class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div x-show="paymentCategory === 'qris'">
+                                <input type="file" name="qris_image" accept="image/jpeg,image/png,image/jpg,image/webp" :disabled="isPaid !== '1' || paymentCategory !== 'qris'"
+                                       class="block w-full rounded-xl border border-slate-200 bg-white text-xs text-slate-600 file:mr-3 file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:font-bold file:text-primary-700">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="inline_organizer_contact" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kontak Panitia (Opsional)</label>
+                            <input type="text" id="inline_organizer_contact" name="organizer_contact" maxlength="255"
+                                   value="{{ old('organizer_contact', $parsed['organizer_contact'] ?? '') }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+
+                        <div>
+                            <label for="inline_requirements" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Persyaratan Peserta (Opsional)</label>
+                            <input type="text" id="inline_requirements" name="requirements" maxlength="5000"
+                                   value="{{ old('requirements', $parsed['requirements'] ?? $event->requirements) }}"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-slate-100 pt-4">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm transition">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </details>
+    @endif
 
     {{-- Kartu Ringkasan Status (Filter Interaktif) --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -677,15 +908,15 @@
                                             @if($isPaidEvent && $participantPayment?->status === \App\Models\Payment::STATUS_PROOF_UPLOADED)
                                                 <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                                                     @if($paymentInfo['can_approve'] ?? false)
-                                                        <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Setujui pembayaran ini dan konfirmasi pendaftaran peserta?'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;">
-                                                            @csrf
-                                                            <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
-                                                            <button type="submit" class="inline-flex h-8 w-full items-center justify-center rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white whitespace-nowrap transition hover:bg-emerald-700 sm:w-auto">Setujui</button>
-                                                        </form>
+                                                        <button type="button"
+                                                                @click="openConfirm('{{ route('penyedia-komunitas.pembayaran.approve', $participantPayment) }}', 'Setujui Pembayaran?', 'Setujui pembayaran ini dan konfirmasi pendaftaran peserta?', 'Ya, Setujui', 'bg-emerald-600 hover:bg-emerald-700', 'POST', '{{ $event->getKey() }}')"
+                                                                class="inline-flex h-8 w-full items-center justify-center rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white whitespace-nowrap transition hover:bg-emerald-700 sm:w-auto">
+                                                            Setujui
+                                                        </button>
                                                     @else
                                                         <p class="max-w-[12rem] whitespace-normal text-xs font-semibold text-amber-700">Kuota penuh.</p>
                                                     @endif
-                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" onsubmit="if(this.dataset.submitting==='true')return false;if(!confirm('Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.'))return false;this.dataset.submitting='true';this.querySelector('button[type=submit]').disabled=true;" class="flex min-w-52 flex-col gap-1.5">
+                                                    <form method="POST" action="{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}" @submit.prevent="if ($el.reportValidity()) openConfirm('{{ route('penyedia-komunitas.pembayaran.reject', $participantPayment) }}', 'Tolak Bukti Pembayaran?', 'Tolak bukti transfer ini? Peserta dapat melihat alasan penolakan.', 'Ya, Tolak Bukti', 'bg-red-600 hover:bg-red-700', 'POST', '{{ $event->getKey() }}', $el.querySelector('input[name=reason]').value)" class="flex min-w-52 flex-col gap-1.5">
                                                         @csrf
                                                         <input type="hidden" name="return_event_id" value="{{ $event->getKey() }}">
                                                         <label for="payment-reason-{{ $participantPayment->getKey() }}" class="sr-only">Alasan penolakan (minimal 10 karakter)</label>
@@ -726,7 +957,7 @@
     <div x-show="confirmModalOpen"
          x-cloak
          x-transition.opacity
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"
              @click.away="if (!isSubmitting) confirmModalOpen = false">
             <div class="flex items-start gap-3">
@@ -745,6 +976,12 @@
                 @csrf
                 <template x-if="confirmMethod !== 'POST'">
                     <input type="hidden" name="_method" :value="confirmMethod">
+                </template>
+                <template x-if="confirmReturnEventId !== null">
+                    <input type="hidden" name="return_event_id" :value="confirmReturnEventId">
+                </template>
+                <template x-if="confirmReason !== null">
+                    <input type="hidden" name="reason" :value="confirmReason">
                 </template>
                 <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-slate-100">
                     <button type="button"

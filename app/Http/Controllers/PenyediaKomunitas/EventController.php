@@ -1088,6 +1088,7 @@ class EventController extends Controller
             'limit'      => $event->capacity,
         ];
         $canDeleteEvent = $event->status === 'draft' || $statusCounts['total'] === 0;
+        $parsed = $this->parseEventFields($event);
 
         // Flag jendela waktu dari Event::attendanceWindow() (read-only)
         $window = $event->attendanceWindow();
@@ -1137,7 +1138,8 @@ class EventController extends Controller
             'isPaidEvent',
             'canDeleteEvent',
             'windowInfo',
-            'participantSearch'
+            'participantSearch',
+            'parsed'
         ));
     }
 

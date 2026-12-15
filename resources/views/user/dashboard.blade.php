@@ -615,7 +615,7 @@
                     if (data.checked_in) {
                         this.qrCheckedIn = true;
                         this.qrCheckedAt = data.checked_in_at || '';
-                        this.qrPointsAwarded = data.points_awarded || 0;
+                        this.qrPointsAwarded = data.points_awarded ? (data.points_amount || 0) : 0;
                         this.qrCurrentStreak = data.current_streak || 0;
                         this._qrStopAll();
                     }
@@ -968,7 +968,7 @@
                                     <span class="flex items-center gap-0.5 h-1.5">
                                         <template x-for="dot in agendaForDate(date).slice(0, 3)" :key="'dot-' + dot.id">
                                             <span :class="agendaSelectedDate === agendaDateKey(date) ? 'bg-white' : (dot.kind === 'event' ? 'bg-cyan-500' : 'bg-blue-600')"
-                                                  class="w-1 h-1 rounded-full"></span>
+                                                class="w-1 h-1 rounded-full"></span>
                                         </template>
                                     </span>
                                 </button>
@@ -977,18 +977,18 @@
 
                         <div class="pt-3 border-t border-slate-100 space-y-2">
                             <div class="text-xs font-bold text-slate-700"
-                                 x-text="new Date(`${agendaSelectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })"></div>
+                                x-text="new Date(`${agendaSelectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })"></div>
                             <div x-show="agendaForDate(new Date(`${agendaSelectedDate}T00:00:00`)).length === 0"
-                                 class="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-slate-400 text-center">
+                                class="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-slate-400 text-center">
                                 Tidak ada agenda pada tanggal ini.
                             </div>
                             <template x-for="item in agendaForDate(new Date(`${agendaSelectedDate}T00:00:00`))" :key="'m-list-' + item.id">
                                 <div :class="item.kind === 'event' ? 'border-l-4 border-l-cyan-500' : 'border-l-4 border-l-blue-600'"
-                                     class="rounded-xl border border-slate-200/80 bg-white p-3 space-y-2">
+                                    class="rounded-xl border border-slate-200/80 bg-white p-3 space-y-2">
                                     <div class="flex items-center justify-between gap-2 flex-wrap">
                                         <span :class="item.kind === 'event' ? 'bg-cyan-100 text-cyan-800' : 'bg-blue-100 text-blue-700'"
-                                              class="rounded-full px-2 py-0.5 text-[10px] font-bold"
-                                              x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
+                                            class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                            x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
                                         <span class="text-[11px] font-semibold text-slate-500" x-text="`${item.start} ${item.timezone_label || 'WIB'}`"></span>
                                     </div>
                                     <div class="font-bold text-sm text-slate-900 break-words" x-text="item.title"></div>
@@ -1046,25 +1046,25 @@
 
                                 <template x-for="item in group.items" :key="`${item.id}-${item.occurrenceDate}`">
                                     <div :class="item.kind === 'event' ? 'border-l-4 border-l-cyan-500 bg-cyan-50/20' : 'border-l-4 border-l-blue-600 bg-blue-50/20'"
-                                         class="w-full rounded-xl border border-slate-200/80 p-3.5 sm:p-4 transition hover:border-blue-300 hover:shadow-xs space-y-2.5">
+                                        class="w-full rounded-xl border border-slate-200/80 p-3.5 sm:p-4 transition hover:border-blue-300 hover:shadow-xs space-y-2.5">
                                         <div class="flex items-start justify-between gap-2 flex-wrap">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 <span :class="item.kind === 'event' ? 'bg-cyan-100 text-cyan-800 border-cyan-200' : 'bg-blue-100 text-blue-700 border-blue-200'"
-                                                      class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
-                                                      x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
+                                                    class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+                                                    x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
                                                 <span x-show="item.is_paid"
-                                                      class="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold"
-                                                      x-text="`Berbayar · ${item.fee_formatted}`"></span>
+                                                    class="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold"
+                                                    x-text="`Berbayar · ${item.fee_formatted}`"></span>
                                                 <span x-show="item.is_joined"
-                                                      class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold"
-                                                      x-text="item.participant_status_label || 'Sudah Ikut'"></span>
+                                                    class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold"
+                                                    x-text="item.participant_status_label || 'Sudah Ikut'"></span>
                                                 <span x-show="!item.is_joined && item.is_full"
-                                                      class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">
+                                                    class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">
                                                     Penuh
                                                 </span>
                                             </div>
                                             <span class="text-xs font-semibold text-slate-500"
-                                                  x-text="`${item.start}${item.end ? '–' + item.end : ''} ${item.timezone_label || 'WIB'}`"></span>
+                                                x-text="`${item.start}${item.end ? '–' + item.end : ''} ${item.timezone_label || 'WIB'}`"></span>
                                         </div>
 
                                         <div class="min-w-0">
@@ -1078,7 +1078,7 @@
 
                                         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                                             <span class="text-[11px] text-slate-500"
-                                                  x-text="item.capacity !== null ? `Sisa ${item.remaining} dari ${item.capacity} slot` : 'Kuota bebas'"></span>
+                                                x-text="item.capacity !== null ? `Sisa ${item.remaining} dari ${item.capacity} slot` : 'Kuota bebas'"></span>
                                             <button type="button"
                                                     @click="agendaSelectedDate = item.occurrenceDate; agendaSelectedId = item.id; agendaMonth = new Date(`${item.occurrenceDate}T00:00:00`); openScheduleDetail(item)"
                                                     class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer">
@@ -1127,7 +1127,7 @@
                                 {{-- Status join / tombol join berdasarkan item yang dipilih --}}
                                 <div class="mt-3 space-y-2" x-show="agendaSelectedItem">
                                     <div x-show="isJoinedItem(agendaSelectedItem)"
-                                         class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                                        class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
                                         <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                                             <span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
@@ -1195,218 +1195,218 @@
                     </div>
                 </aside>
             </div>
+        </section>
 
-            {{-- MODAL DETAIL JADWAL / AGENDA --}}
-            <div x-show="scheduleDetailModalOpen"
-                 x-cloak
-                 class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                 @keydown.escape.window="scheduleDetailModalOpen = false">
-                <template x-if="modalScheduleItem">
-                    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
-                         @click.away="scheduleDetailModalOpen = false">
-                        
-                        {{-- Close button --}}
-                        <button type="button" @click="scheduleDetailModalOpen = false" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        {{-- MODAL DETAIL JADWAL / AGENDA (diletakkan di luar <section> agar bisa muncul dari tab/section mana pun) --}}
+        <div x-show="scheduleDetailModalOpen"
+            x-cloak
+            class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            @keydown.escape.window="scheduleDetailModalOpen = false">
+            <template x-if="modalScheduleItem">
+                <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
+                    @click.away="scheduleDetailModalOpen = false">
+                    
+                    {{-- Close button --}}
+                    <button type="button" @click="scheduleDetailModalOpen = false" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+
+                    {{-- Badges --}}
+                    <div class="flex items-center gap-2 flex-wrap pr-8">
+                        <span :class="modalScheduleItem.type === 'latihan_rutin' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold" x-text="modalScheduleItem.type === 'latihan_rutin' ? 'Latihan Rutin' : modalScheduleItem.type"></span>
+                        <span x-show="modalScheduleItem.level_label" :class="modalScheduleItem.level_badge_class || 'bg-slate-100 text-slate-700 border-slate-200'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border" x-text="modalScheduleItem.level_label"></span>
+                        <span x-show="modalScheduleItem.is_recurring" class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 inline-flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                             </svg>
-                        </button>
+                            <span>Seri</span>
+                        </span>
+                        <span x-show="modalScheduleItem.streak_enabled" class="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700 inline-flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                            </svg>
+                            <span>Streak Aktif</span>
+                        </span>
+                        <span x-show="modalScheduleItem.is_finished" class="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 inline-flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Selesai</span>
+                        </span>
+                    </div>
 
-                        {{-- Badges --}}
-                        <div class="flex items-center gap-2 flex-wrap pr-8">
-                            <span :class="modalScheduleItem.type === 'latihan_rutin' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold" x-text="modalScheduleItem.type === 'latihan_rutin' ? 'Latihan Rutin' : modalScheduleItem.type"></span>
-                            <span x-show="modalScheduleItem.level_label" :class="modalScheduleItem.level_badge_class || 'bg-slate-100 text-slate-700 border-slate-200'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border" x-text="modalScheduleItem.level_label"></span>
-                            <span x-show="modalScheduleItem.is_recurring" class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 inline-flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                    {{-- Judul & Deskripsi --}}
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900 leading-snug" x-text="modalScheduleItem.title"></h3>
+                        <p class="text-xs text-slate-500 mt-1" x-text="modalScheduleItem.description || `Kegiatan olahraga bersama ${modalScheduleItem.community}.`"></p>
+                    </div>
+
+                    {{-- Detail Box --}}
+                    <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-base shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                 </svg>
-                                <span>Seri</span>
                             </span>
-                            <span x-show="modalScheduleItem.streak_enabled" class="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700 inline-flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
-                                </svg>
-                                <span>Streak Aktif</span>
-                            </span>
-                            <span x-show="modalScheduleItem.is_finished" class="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 inline-flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                <span>Selesai</span>
-                            </span>
+                            <div>
+                                <span class="block font-bold text-slate-900" x-text="modalScheduleItem.date_formatted || (modalScheduleItem.date ? new Date(`${modalScheduleItem.date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${modalScheduleItem.start} ${modalScheduleItem.timezone_label || 'WIB'}`)"></span>
+                                <span class="text-slate-500 font-medium" x-text="`${modalScheduleItem.start}${modalScheduleItem.end ? ` – ${modalScheduleItem.end}` : ''} ${modalScheduleItem.timezone_label || 'WIB'}`"></span>
+                            </div>
                         </div>
 
-                        {{-- Judul & Deskripsi --}}
-                        <div>
-                            <h3 class="text-xl font-extrabold text-slate-900 leading-snug" x-text="modalScheduleItem.title"></h3>
-                            <p class="text-xs text-slate-500 mt-1" x-text="modalScheduleItem.description || `Kegiatan olahraga bersama ${modalScheduleItem.community}.`"></p>
-                        </div>
-
-                        {{-- Detail Box --}}
-                        <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
-                            <div class="flex items-start gap-2.5">
-                                <span class="text-base shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                    </svg>
-                                </span>
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-base shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </span>
+                            <div class="space-y-1 min-w-0">
+                                <span class="block font-bold text-slate-900 break-words" x-text="modalScheduleItem.location || 'Lokasi belum ditentukan'"></span>
                                 <div>
-                                    <span class="block font-bold text-slate-900" x-text="modalScheduleItem.date_formatted || (modalScheduleItem.date ? new Date(`${modalScheduleItem.date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${modalScheduleItem.start} ${modalScheduleItem.timezone_label || 'WIB'}`)"></span>
-                                    <span class="text-slate-500 font-medium" x-text="`${modalScheduleItem.start}${modalScheduleItem.end ? ` – ${modalScheduleItem.end}` : ''} ${modalScheduleItem.timezone_label || 'WIB'}`"></span>
+                                    <span class="text-slate-500">Komunitas: </span>
+                                    <a x-show="modalScheduleItem.community_url"
+                                    :href="modalScheduleItem.community_url"
+                                    class="font-bold text-blue-600 hover:underline"
+                                    x-text="modalScheduleItem.community"></a>
+                                    <span x-show="!modalScheduleItem.community_url"
+                                        class="text-slate-600 font-medium"
+                                        x-text="modalScheduleItem.community"></span>
                                 </div>
-                            </div>
-
-                            <div class="flex items-start gap-2.5">
-                                <span class="text-base shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    </svg>
-                                </span>
-                                <div class="space-y-1 min-w-0">
-                                    <span class="block font-bold text-slate-900 break-words" x-text="modalScheduleItem.location || 'Lokasi belum ditentukan'"></span>
-                                    <div>
-                                        <span class="text-slate-500">Komunitas: </span>
-                                        <a x-show="modalScheduleItem.community_url"
-                                           :href="modalScheduleItem.community_url"
-                                           class="font-bold text-blue-600 hover:underline"
-                                           x-text="modalScheduleItem.community"></a>
-                                        <span x-show="!modalScheduleItem.community_url"
-                                              class="text-slate-600 font-medium"
-                                              x-text="modalScheduleItem.community"></span>
-                                    </div>
-                                    <template x-if="modalScheduleItem.maps_url">
-                                        <a :href="modalScheduleItem.maps_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
-                                            <span>Buka di Google Maps</span>
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                            </svg>
-                                        </a>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <div class="flex items-start gap-2">
-                                    <span class="shrink-0 text-slate-600 mt-0.5">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <template x-if="modalScheduleItem.maps_url">
+                                    <a :href="modalScheduleItem.maps_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
+                                        <span>Buka di Google Maps</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                                         </svg>
-                                    </span>
-                                    <div>
-                                        <span class="block font-bold text-slate-900">Kuota &amp; Sisa Slot</span>
-                                        <span class="text-slate-600"
-                                              x-text="modalScheduleItem.capacity !== null ? `${modalScheduleItem.filled || 0}/${modalScheduleItem.capacity} terisi · Sisa ${modalScheduleItem.remaining} slot` : `${modalScheduleItem.filled || 0} peserta · Tanpa batas slot`"></span>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <span class="block font-bold text-slate-900">Info Streak</span>
-                                    <span :class="modalScheduleItem.streak_enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'"
-                                          x-text="modalScheduleItem.streak_enabled ? 'Ya (Menambah Streak Mingguan)' : 'Tidak'"></span>
-                                </div>
-
-                                <div x-show="modalScheduleItem.is_paid || modalScheduleItem.kind === 'event'">
-                                    <span class="block font-bold text-slate-900">Biaya Pendaftaran</span>
-                                    <span :class="modalScheduleItem.is_paid ? 'text-amber-700 font-bold' : 'text-emerald-700 font-semibold'"
-                                          x-text="modalScheduleItem.fee_formatted || 'Gratis'"></span>
-                                </div>
-
-                                <div>
-                                    <span class="block font-bold text-slate-900">Status Pendaftaran</span>
-                                    <span class="font-semibold"
-                                          :class="isJoinedItem(modalScheduleItem) ? 'text-emerald-700' : (modalScheduleItem.is_full ? 'text-rose-600' : 'text-slate-600')"
-                                          x-text="isJoinedItem(modalScheduleItem) ? (modalScheduleItem.participant_status_label || 'Sudah Ikut') : (modalScheduleItem.is_full ? 'Penuh' : 'Belum Terdaftar')"></span>
-                                </div>
-
-                                <div x-show="modalScheduleItem.is_paid && isJoinedItem(modalScheduleItem)" class="sm:col-span-2 flex items-center justify-between gap-2 rounded-xl bg-white border border-blue-200 p-2.5">
-                                    <div>
-                                        <span class="block font-bold text-slate-900">Status Pembayaran</span>
-                                        <span class="text-amber-700 font-semibold" x-text="modalScheduleItem.payment_status_label || 'Menunggu Pembayaran'"></span>
-                                    </div>
-                                    <a x-show="modalScheduleItem.payment_url"
-                                       :href="modalScheduleItem.payment_url"
-                                       class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0">
-                                        Halaman Pembayaran &rarr;
                                     </a>
-                                </div>
+                                </template>
                             </div>
                         </div>
 
-                        {{-- Action Footer --}}
-                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                            <button type="button" @click="scheduleDetailModalOpen = false" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
-                                Tutup
-                            </button>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div class="flex items-start gap-2">
+                                <span class="shrink-0 text-slate-600 mt-0.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <span class="block font-bold text-slate-900">Kuota &amp; Sisa Slot</span>
+                                    <span class="text-slate-600"
+                                        x-text="modalScheduleItem.capacity !== null ? `${modalScheduleItem.filled || 0}/${modalScheduleItem.capacity} terisi · Sisa ${modalScheduleItem.remaining} slot` : `${modalScheduleItem.filled || 0} peserta · Tanpa batas slot`"></span>
+                                </div>
+                            </div>
 
                             <div>
-                                {{-- Jika sudah terdaftar --}}
-                                <template x-if="isJoinedItem(modalScheduleItem)">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                            </svg>
-                                            <span>Terdaftar</span>
-                                        </span>
-                                        <template x-if="modalScheduleItem && modalScheduleItem.kind === 'schedule' && modalScheduleItem.streak_enabled && (modalScheduleItem.is_today || modalScheduleItem.date === (new Date().toLocaleDateString('sv-SE')) || modalScheduleItem.date === agendaDateKey(new Date())) && !modalScheduleItem.is_finished">
-                                            <button type="button"
-                                                    @click="scheduleDetailModalOpen = false; qrOpenModal(parseInt(modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')), modalScheduleItem.title)"
-                                                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-105 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                </svg>
-                                                <span>Tampilkan QR Check-in</span>
-                                            </button>
-                                        </template>
-                                        <template x-if="modalScheduleItem.kind === 'schedule' && !modalScheduleItem.is_finished">
-                                            <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
-                                                @csrf
-                                                <input type="hidden" name="type" value="schedule">
-                                                <input type="hidden" name="id" :value="modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')">
-                                                <button type="submit" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
-                                                    Batalkan
-                                                </button>
-                                            </form>
-                                        </template>
-                                    </div>
-                                </template>
+                                <span class="block font-bold text-slate-900">Info Streak</span>
+                                <span :class="modalScheduleItem.streak_enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'"
+                                    x-text="modalScheduleItem.streak_enabled ? 'Ya (Menambah Streak Mingguan)' : 'Tidak'"></span>
+                            </div>
 
-                                {{-- Jika belum terdaftar --}}
-                                <template x-if="!isJoinedItem(modalScheduleItem)">
-                                    <div class="space-y-2">
-                                        <template x-if="modalScheduleItem.kind === 'schedule'">
-                                            <form method="POST" :action="`/user/schedules/${modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')}/join`">
-                                                @csrf
-                                                <button type="submit"
-                                                        :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished"
-                                                        :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
-                                                        class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
-                                                        x-text="modalScheduleItem.is_finished ? 'Sesi Telah Selesai' : (modalScheduleItem.is_full ? 'Penuh' : 'Ikuti')">
-                                                </button>
-                                            </form>
-                                        </template>
-                                        <template x-if="modalScheduleItem.kind === 'event'">
-                                            <form method="POST" :action="`/user/events/${modalScheduleItem.id.replace('event-','')}/join`">
-                                                @csrf
-                                                <button type="submit"
-                                                        :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed"
-                                                        :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
-                                                        class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
-                                                        x-text="modalScheduleItem.is_finished ? 'Event Telah Selesai' : (modalScheduleItem.is_registration_closed ? 'Pendaftaran Ditutup' : (modalScheduleItem.is_full ? 'Penuh' : (modalScheduleItem.is_paid ? `Ikuti · ${modalScheduleItem.fee_formatted}` : 'Ikuti')))">
-                                                </button>
-                                            </form>
-                                        </template>
-                                    </div>
-                                </template>
+                            <div x-show="modalScheduleItem.is_paid || modalScheduleItem.kind === 'event'">
+                                <span class="block font-bold text-slate-900">Biaya Pendaftaran</span>
+                                <span :class="modalScheduleItem.is_paid ? 'text-amber-700 font-bold' : 'text-emerald-700 font-semibold'"
+                                    x-text="modalScheduleItem.fee_formatted || 'Gratis'"></span>
+                            </div>
+
+                            <div>
+                                <span class="block font-bold text-slate-900">Status Pendaftaran</span>
+                                <span class="font-semibold"
+                                    :class="isJoinedItem(modalScheduleItem) ? 'text-emerald-700' : (modalScheduleItem.is_full ? 'text-rose-600' : 'text-slate-600')"
+                                    x-text="isJoinedItem(modalScheduleItem) ? (modalScheduleItem.participant_status_label || 'Sudah Ikut') : (modalScheduleItem.is_full ? 'Penuh' : 'Belum Terdaftar')"></span>
+                            </div>
+
+                            <div x-show="modalScheduleItem.is_paid && isJoinedItem(modalScheduleItem)" class="sm:col-span-2 flex items-center justify-between gap-2 rounded-xl bg-white border border-blue-200 p-2.5">
+                                <div>
+                                    <span class="block font-bold text-slate-900">Status Pembayaran</span>
+                                    <span class="text-amber-700 font-semibold" x-text="modalScheduleItem.payment_status_label || 'Menunggu Pembayaran'"></span>
+                                </div>
+                                <a x-show="modalScheduleItem.payment_url"
+                                :href="modalScheduleItem.payment_url"
+                                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0">
+                                    Halaman Pembayaran &rarr;
+                                </a>
                             </div>
                         </div>
-
                     </div>
-                </template>
-            </div>
-        </section>
+
+                    {{-- Action Footer --}}
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                        <button type="button" @click="scheduleDetailModalOpen = false" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
+                            Tutup
+                        </button>
+
+                        <div>
+                            {{-- Jika sudah terdaftar --}}
+                            <template x-if="isJoinedItem(modalScheduleItem)">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        <span>Terdaftar</span>
+                                    </span>
+                                    <template x-if="modalScheduleItem && modalScheduleItem.kind === 'schedule' && modalScheduleItem.streak_enabled && (modalScheduleItem.is_today || modalScheduleItem.date === (new Date().toLocaleDateString('sv-SE')) || modalScheduleItem.date === agendaDateKey(new Date())) && !modalScheduleItem.is_finished">
+                                        <button type="button"
+                                                @click="scheduleDetailModalOpen = false; qrOpenModal(parseInt(modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')), modalScheduleItem.title)"
+                                                class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-105 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            </svg>
+                                            <span>Tampilkan QR Check-in</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="modalScheduleItem.kind === 'schedule' && !modalScheduleItem.is_finished">
+                                        <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
+                                            @csrf
+                                            <input type="hidden" name="type" value="schedule">
+                                            <input type="hidden" name="id" :value="modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')">
+                                            <button type="submit" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                                                Batalkan
+                                            </button>
+                                        </form>
+                                    </template>
+                                </div>
+                            </template>
+
+                            {{-- Jika belum terdaftar --}}
+                            <template x-if="!isJoinedItem(modalScheduleItem)">
+                                <div class="space-y-2">
+                                    <template x-if="modalScheduleItem.kind === 'schedule'">
+                                        <form method="POST" :action="`/user/schedules/${modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')}/join`">
+                                            @csrf
+                                            <button type="submit"
+                                                    :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished"
+                                                    :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                                    class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
+                                                    x-text="modalScheduleItem.is_finished ? 'Sesi Telah Selesai' : (modalScheduleItem.is_full ? 'Penuh' : 'Ikuti')">
+                                            </button>
+                                        </form>
+                                    </template>
+                                    <template x-if="modalScheduleItem.kind === 'event'">
+                                        <form method="POST" :action="`/user/events/${modalScheduleItem.id.replace('event-','')}/join`">
+                                            @csrf
+                                            <button type="submit"
+                                                    :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed"
+                                                    :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                                    class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
+                                                    x-text="modalScheduleItem.is_finished ? 'Event Telah Selesai' : (modalScheduleItem.is_registration_closed ? 'Pendaftaran Ditutup' : (modalScheduleItem.is_full ? 'Penuh' : (modalScheduleItem.is_paid ? `Ikuti · ${modalScheduleItem.fee_formatted}` : 'Ikuti')))">
+                                            </button>
+                                        </form>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                </div>
+            </template>
+        </div>
 
         {{-- ============================================================
              6. LEADERBOARD PER CABANG OLAHRAGA (RF-09)
@@ -1638,68 +1638,759 @@
 
 
         {{-- ============================================================
-             3. DASHBOARD UTAMA & KOMUNITAS TERBAIK
+             3. DASHBOARD UTAMA — SPORTS LIFESTYLE EXPERIENCE
              ============================================================ --}}
-        <section x-show="activeSection === 'komunitas'" x-cloak class="space-y-8">
+        <section x-show="activeSection === 'komunitas'" x-cloak class="space-y-8"
+                 x-data="{
+                     inspirationIndex: 0,
+                     inspirationCount: 6,
+                     scrollInspiration(dir) {
+                         const track = this.$refs.inspirationTrack;
+                         if (!track) return;
+                         const card = track.querySelector('[data-inspiration-card]');
+                         const step = card ? (card.offsetWidth + 16) : 300;
+                         track.scrollBy({ left: dir * step, behavior: 'smooth' });
+                     },
+                     goToInspiration(idx) {
+                         const track = this.$refs.inspirationTrack;
+                         if (!track) return;
+                         const cards = track.querySelectorAll('[data-inspiration-card]');
+                         if (cards[idx]) {
+                             cards[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+                             this.inspirationIndex = idx;
+                         }
+                     },
+                     syncInspirationIndex() {
+                         const track = this.$refs.inspirationTrack;
+                         if (!track) return;
+                         const card = track.querySelector('[data-inspiration-card]');
+                         if (!card) return;
+                         const step = card.offsetWidth + 16;
+                         if (step > 0) {
+                             this.inspirationIndex = Math.min(this.inspirationCount - 1, Math.max(0, Math.round(track.scrollLeft / step)));
+                         }
+                     }
+                 }">
+            @php
+                $currentStreakWeeks = (int) ($streakStats['current'] ?? 0);
+                $longestStreakWeeks = (int) ($streakStats['longest'] ?? 0);
+                $thisWeekDone = !empty($streakStats['this_week_done']);
+                $activeDaysThisWeek = (int) ($streakStats['active_days_this_week'] ?? 0);
+                $todayFormatted = now()->locale('id')->isoFormat('dddd, D MMMM Y');
 
-            {{-- 1. Athlete Personal Header Strip --}}
-            <div class="relative overflow-hidden rounded-3xl border border-blue-200/70 bg-gradient-to-br from-white via-blue-50/50 to-sky-50/40 p-6 sm:p-8 shadow-xs">
-                <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-blue-300/15 blur-3xl pointer-events-none" aria-hidden="true"></div>
+                $dailyQuotes = [
+                    [
+                        'quote' => 'Konsistensi kecil setiap minggu jauh lebih kuat daripada latihan berat yang hanya dilakukan sesekali.',
+                        'author' => 'Filosofi Gerak Bugar.in',
+                        'tag' => 'Konsistensi Mingguan',
+                    ],
+                    [
+                        'quote' => 'Kamu tidak harus menjadi yang paling cepat hari ini—cukup hadir, bergerak, dan nikmati progresmu.',
+                        'author' => 'Catatan Pelatih Komunitas',
+                        'tag' => 'Mindset Atlet',
+                    ],
+                    [
+                        'quote' => 'Energi terbaik datang setelah kamu memutuskan untuk melangkah keluar dan mulai berolahraga bersama teman.',
+                        'author' => 'Komunitas Bugar.in',
+                        'tag' => 'Semangat Komunitas',
+                    ],
+                    [
+                        'quote' => 'Tubuh yang bugar dibangun dari kebiasaan sederhana yang dijaga dengan sabar dari pekan ke pekan.',
+                        'author' => 'Panduan Hidup Aktif',
+                        'tag' => 'Gaya Hidup Sehat',
+                    ],
+                    [
+                        'quote' => 'Pemulihan yang cukup sama pentingnya dengan latihan yang intens. Dengarkan tubuhmu dan jaga ritmenya.',
+                        'author' => 'Sport Recovery Note',
+                        'tag' => 'Pemulihan & Ritme',
+                    ],
+                    [
+                        'quote' => 'Setiap sesi latihan adalah investasi nyata untuk fokus, suasana hati, dan kesehatan jangka panjangmu.',
+                        'author' => 'Jurnal Kebugaran',
+                        'tag' => 'Investasi Tubuh',
+                    ],
+                    [
+                        'quote' => 'Mulai dari satu jadwal minggu ini. Dari satu langkah kecil itulah kebiasaan olahraga terbentuk.',
+                        'author' => 'Bugar.in Editorial',
+                        'tag' => 'Langkah Pertama',
+                    ],
+                ];
+                $quoteOfTheDay = $dailyQuotes[now()->dayOfYear % count($dailyQuotes)];
+
+                $inspirationSports = [
+                    [
+                        'name' => 'Basketball',
+                        'category' => 'Basket',
+                        'tagline' => 'Ritme cepat, kerja sama tim, dan kelincahan di lapangan.',
+                        'gradient' => 'from-blue-700 via-blue-600 to-cyan-500',
+                        'badge' => 'Tim & Kardio',
+                    ],
+                    [
+                        'name' => 'Running',
+                        'category' => 'Lari',
+                        'tagline' => 'Bangun daya tahan jantung dan nikmati lari pagi bersama komunitas.',
+                        'gradient' => 'from-cyan-600 via-sky-600 to-blue-700',
+                        'badge' => 'Endurance',
+                    ],
+                    [
+                        'name' => 'Football',
+                        'category' => 'Sepak Bola',
+                        'tagline' => 'Strategi lapangan besar dan stamina penuh selama 90 menit.',
+                        'gradient' => 'from-emerald-600 via-teal-600 to-cyan-600',
+                        'badge' => 'Outdoor Team',
+                    ],
+                    [
+                        'name' => 'Futsal',
+                        'category' => 'Futsal',
+                        'tagline' => 'Sentuhan cepat, refleks tajam, dan fun match setiap pekan.',
+                        'gradient' => 'from-indigo-600 via-blue-600 to-sky-500',
+                        'badge' => 'Indoor Favorit',
+                    ],
+                    [
+                        'name' => 'Hiking',
+                        'category' => 'Hiking',
+                        'tagline' => 'Jelajahi jalur alam terbuka sambil melatih kekuatan kaki.',
+                        'gradient' => 'from-teal-700 via-emerald-600 to-lime-600',
+                        'badge' => 'Alam & Kekuatan',
+                    ],
+                    [
+                        'name' => 'Padel',
+                        'category' => 'Padel',
+                        'tagline' => 'Olahraga raket modern yang seru, sosial, dan mudah dipelajari.',
+                        'gradient' => 'from-sky-600 via-cyan-500 to-teal-500',
+                        'badge' => 'Raket Sosial',
+                    ],
+                ];
+
+                $educationTopics = [
+                    [
+                        'tag' => 'Warm Up & Stretching',
+                        'title' => 'Pemanasan Dinamis 10 Menit Sebelum Mulai Latihan',
+                        'summary' => 'Aktifkan sendi, tingkatkan suhu otot secara bertahap, dan kurangi risiko cedera sebelum sesi dimulai.',
+                        'accent' => 'from-blue-600 to-cyan-500',
+                        'badgeClass' => 'bg-blue-50 text-blue-700 border-blue-100',
+                    ],
+                    [
+                        'tag' => 'Basic Sports Techniques',
+                        'title' => 'Teknik Dasar Napas & Postur untuk Performa Stabil',
+                        'summary' => 'Atur ritme pernapasan dan posisi tubuh agar tenaga lebih efisien sepanjang sesi latihan.',
+                        'accent' => 'from-cyan-500 to-teal-500',
+                        'badgeClass' => 'bg-cyan-50 text-cyan-700 border-cyan-100',
+                    ],
+                    [
+                        'tag' => 'Recovery & Rest',
+                        'title' => 'Pendinginan & Tidur Berkualitas untuk Pemulihan Otot',
+                        'summary' => 'Beri waktu tubuh memperbaiki jaringan otot setelah sesi intens agar siap kembali aktif pekan depan.',
+                        'accent' => 'from-emerald-500 to-teal-500',
+                        'badgeClass' => 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                    ],
+                    [
+                        'tag' => 'Healthy Sports Habits',
+                        'title' => 'Hidrasi Cukup Sebelum, Saat, dan Sesudah Olahraga',
+                        'summary' => 'Jaga keseimbangan cairan dan elektrolit tubuh untuk mencegah kram dan menjaga fokus.',
+                        'accent' => 'from-lime-500 to-emerald-500',
+                        'badgeClass' => 'bg-lime-50 text-lime-700 border-lime-200',
+                    ],
+                    [
+                        'tag' => 'Beginner Sports Guide',
+                        'title' => 'Panduan Pemula Memulai Rutinitas Olahraga Mingguan',
+                        'summary' => 'Mulai dari intensitas ringan bersama komunitas suportif dan tingkatkan durasi secara bertahap.',
+                        'accent' => 'from-indigo-600 to-blue-500',
+                        'badgeClass' => 'bg-indigo-50 text-indigo-700 border-indigo-100',
+                    ],
+                ];
+                $publishedEducationArticles = \App\Models\Content::query()
+                    ->where('status', 'published')
+                    ->orderByDesc('published_at')
+                    ->limit(3)
+                    ->get();
+            @endphp
+
+            {{-- 1. WELCOME SECTION --}}
+            <div class="relative overflow-hidden rounded-3xl border border-blue-200/70 bg-gradient-to-br from-white via-[#F0F7FF] to-cyan-50/70 p-6 sm:p-8 shadow-xs">
+                <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" aria-hidden="true"></div>
+                <div class="absolute -bottom-20 left-1/4 w-56 h-56 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" aria-hidden="true"></div>
+
                 <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                    <div>
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100/70 border border-blue-200 text-blue-700 text-xs font-bold mb-3 shadow-2xs">
-                            <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                            <span>Dashboard Aktivitas Olahraga</span>
+                    <div class="space-y-2.5 max-w-2xl">
+                        <div class="inline-flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-blue-200/80 text-blue-700 text-xs font-bold shadow-2xs">
+                                <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                                <span>{{ $todayFormatted }}</span>
+                            </span>
+                            @if($userCommunitiesCount > 0)
+                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 text-xs font-semibold">
+                                    {{ $userCommunitiesCount }} Komunitas Diikuti
+                                </span>
+                            @endif
                         </div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight inline-flex items-center gap-2">
-                            <span>Halo, {{ $user->name ?? 'Pegiat Olahraga' }}!</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/>
-                            </svg>
+
+                        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                            Good to see you, {{ $user->name ?? 'Pegiat Olahraga' }}!
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl leading-relaxed">
-                            Pantau keaktifan komunitasmu, ikuti sesi latihan rutin pekan ini, atau temukan klub olahraga terbaik di sekitarmu.
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                            Setiap gerakan kecil membawa kamu lebih dekat dengan versi terbaik dirimu.
                         </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div class="flex items-center gap-2 bg-white/90 border border-blue-100 rounded-2xl px-3.5 py-2.5 shadow-2xs">
-                            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <span class="block text-[10px] uppercase font-bold text-slate-400">Poin Gerak</span>
-                                <strong class="text-xs font-bold text-slate-800">{{ number_format($user->total_points ?? 0, 0, ',', '.') }} PTS</strong>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 bg-white/90 border border-blue-100 rounded-2xl px-3.5 py-2.5 shadow-2xs">
-                            <span class="w-8 h-8 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center font-bold text-sm">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
-                                </svg>
-                            </span>
-                            <div>
-                                <span class="block text-[10px] uppercase font-bold text-slate-400">Streak</span>
-                                <strong class="text-xs font-bold text-slate-800">{{ $streakStats['current'] ?? 0 }} Minggu</strong>
-                            </div>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-3 shrink-0">
                         <button type="button"
-                            @click="setSection('eksplor')"
-                            class="btn-primary text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer">
-                            <span>Eksplor Semua Komunitas</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                @click="setSection('eksplor')"
+                                class="btn-primary text-xs sm:text-sm font-bold py-3 px-5 rounded-xl inline-flex items-center gap-2 shadow-sm cursor-pointer">
+                            <span>Eksplor Komunitas</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
                             </svg>
+                        </button>
+                        <button type="button"
+                                @click="setSection('agenda')"
+                                class="btn-outline text-xs sm:text-sm font-bold py-3 px-4 rounded-xl inline-flex items-center gap-2 bg-white/90 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span>Lihat Agenda</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            {{-- 2. Komunitas Terbaik & Terpopuler Showcase --}}
+            {{-- 2. WEEKLY STREAK HERO (PRIMARY FEATURE) & POIN GERAK / LEVEL GAMIFICATION --}}
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+                {{-- Weekly Streak Hero --}}
+                <div class="xl:col-span-7 relative overflow-hidden rounded-3xl border {{ $currentStreakWeeks > 0 ? 'border-emerald-200/90 bg-gradient-to-br from-white via-emerald-50/40 to-cyan-50/40' : 'border-blue-100 bg-gradient-to-br from-white via-[#F0F7FF]/60 to-cyan-50/50' }} p-6 sm:p-7 shadow-xs flex flex-col justify-between gap-6">
+                    <div class="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full {{ $currentStreakWeeks > 0 ? 'bg-[#10B981]/12' : 'bg-cyan-400/10' }} blur-3xl" aria-hidden="true"></div>
+
+                    <div class="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div class="space-y-2 min-w-0">
+                            <div class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider border {{ $currentStreakWeeks > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-blue-50 border-blue-200 text-blue-700' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 {{ $currentStreakWeeks > 0 ? 'text-[#10B981]' : 'text-blue-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                                </svg>
+                                <span>Weekly Streak</span>
+                            </div>
+
+                            @if($currentStreakWeeks > 0)
+                                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                                    Keep Your Momentum!
+                                </h3>
+                                <p class="text-sm font-bold text-[#10B981]">
+                                    {{ number_format($currentStreakWeeks, 0, ',', '.') }} Minggu Konsisten
+                                </p>
+                                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                                    {{ $thisWeekDone
+                                        ? 'Target minggu ini sudah terpenuhi. Pertahankan ritmemu dan terus jaga konsistensi olahraga!'
+                                        : 'Pertahankan ritmemu dan ikuti aktivitas olahraga minggu ini agar streak tetap menyala.' }}
+                                </p>
+                            @else
+                                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                                    Mulai perjalanan konsistensimu!
+                                </h3>
+                                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                                    Ikuti aktivitas olahraga untuk membangun streak pertamamu. Setiap pekan dengan kehadiran terverifikasi akan menyalakan streak mingguanmu.
+                                </p>
+                            @endif
+                        </div>
+
+                        {{-- Flame & Week Counter Pill --}}
+                        <div class="flex items-center gap-3 self-start rounded-2xl border {{ $currentStreakWeeks > 0 ? 'border-emerald-200 bg-white/95' : 'border-slate-200/80 bg-white/90' }} px-4 py-3 shadow-2xs shrink-0">
+                            <div class="w-12 h-12 rounded-xl {{ $currentStreakWeeks > 0 ? 'bg-emerald-50 text-[#10B981]' : 'bg-slate-100 text-slate-400' }} flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M17.66 11.2c-.23-.3-.51-.56-.77-.82c-.67-.6-1.43-1.03-2.07-1.66C13.33 7.26 13 4.85 13.95 3c-.95.23-1.78.75-2.49 1.32c-2.59 2.08-3.61 5.75-2.39 8.9c.04.1.08.2.08.33c0 .22-.15.42-.35.5c-.23.1-.47.04-.66-.12a.6.6 0 0 1-.14-.17c-1.13-1.43-1.31-3.48-.55-5.12C5.78 10 4.87 12.3 5 14.47c.06.5.12 1 .29 1.5c.14.6.41 1.2.71 1.73c1.08 1.73 2.95 2.97 4.96 3.22c2.14.27 4.43-.12 6.07-1.6c1.83-1.66 2.47-4.32 1.53-6.6l-.13-.26c-.21-.46-.77-1.26-.77-1.26"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-black tracking-tight tabular-nums leading-none {{ $currentStreakWeeks > 0 ? 'text-slate-900' : 'text-slate-400' }}">
+                                    {{ number_format($currentStreakWeeks, 0, ',', '.') }}
+                                </div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider {{ $currentStreakWeeks > 0 ? 'text-[#10B981]' : 'text-slate-400' }} mt-1">
+                                    Minggu
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- 7-Day ISO Weekly Activity Tracker (Senin - Minggu) --}}
+                    <div class="relative z-10 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-slate-700">Aktivitas Minggu Berjalan (Senin – Minggu)</span>
+                            <span class="inline-flex items-center gap-1.5 font-semibold {{ $thisWeekDone ? 'text-[#10B981]' : 'text-slate-500' }}">
+                                @if($thisWeekDone)
+                                    <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                                    <span>Minggu ini aktif ({{ $activeDaysThisWeek }} hari tercatat)</span>
+                                @else
+                                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                    <span>Belum ada sesi terverifikasi minggu ini</span>
+                                @endif
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+                            @foreach($weeklyStreakDays as $day)
+                                @php
+                                    $dayCardClasses = $day['completed']
+                                        ? 'border-emerald-300 bg-[#10B981]/10 text-emerald-900 shadow-2xs'
+                                        : ($day['is_today']
+                                            ? 'border-blue-500 bg-blue-600 text-white shadow-xs'
+                                            : 'border-slate-200/80 bg-white/80 text-slate-500');
+                                    $dayIconClasses = $day['completed']
+                                        ? 'bg-[#10B981] text-white'
+                                        : ($day['is_today']
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-slate-100 text-slate-400');
+                                @endphp
+                                <div class="group rounded-2xl border {{ $dayCardClasses }} py-2.5 px-1 sm:p-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs cursor-default">
+                                    <span class="block text-[10px] font-bold uppercase tracking-wider {{ $day['is_today'] && !$day['completed'] ? 'text-blue-100' : ($day['completed'] ? 'text-emerald-700' : 'text-slate-400') }}">
+                                        {{ $day['label'] }}
+                                    </span>
+                                    <span class="mx-auto mt-1.5 flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-110 {{ $dayIconClasses }}">
+                                        @if($day['completed'])
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        @elseif($day['is_today'])
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                            </svg>
+                                        @else
+                                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                        @endif
+                                    </span>
+                                    <span class="mt-1 hidden sm:block text-[10px] font-semibold {{ $day['is_today'] && !$day['completed'] ? 'text-white' : ($day['completed'] ? 'text-emerald-700' : 'text-slate-400') }}">
+                                        {{ $day['completed'] ? 'Hadir' : ($day['is_today'] ? 'Hari Ini' : '—') }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Footer Strip --}}
+                    <div class="relative z-10 pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                            <span>Rekor terbaik: <strong class="text-slate-800">{{ number_format($longestStreakWeeks, 0, ',', '.') }} minggu</strong></span>
+                            <span>Total hadir: <strong class="text-slate-800">{{ number_format($streakStats['sessions'] ?? 0, 0, ',', '.') }} sesi</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            @if($canShowStreakQr && $todayJoinedSchedule)
+                                <button type="button"
+                                        @click="qrOpenModal({{ $todayJoinedSchedule->id }}, '{{ addslashes($todayJoinedSchedule->title) }}')"
+                                        class="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 shadow-2xs transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                                    </svg>
+                                    <span>QR Check-in Hari Ini</span>
+                                </button>
+                            @endif
+                            <button type="button" @click="setSection('streak')" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer">
+                                <span>Detail Streak</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Unified Poin Gerak & Level Gamification Card --}}
+                <div class="xl:col-span-5 flex flex-col gap-4">
+                    <div class="flex-1 rounded-3xl border border-cyan-200/80 bg-gradient-to-br from-white via-blue-50/50 to-cyan-50/70 p-6 shadow-xs flex flex-col justify-between gap-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-700">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16]"></span>
+                                    Poin Gerak &amp; Level
+                                </span>
+                                <div class="mt-2 flex items-baseline gap-2">
+                                    <span class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 tabular-nums">
+                                        {{ number_format($pointsStats['balance'] ?? ($user->total_points ?? 0), 0, ',', '.') }}
+                                    </span>
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Poin Gerak</span>
+                                </div>
+                                <p class="mt-1 text-xs text-slate-500">
+                                    +{{ number_format($pointsStats['earned_this_month'] ?? 0, 0, ',', '.') }} poin didapat bulan ini
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        {{-- Level Badge Component --}}
+                        <div class="[&>.glass-card]:shadow-none [&>.glass-card]:bg-white/85 [&>.glass-card]:border-blue-100">
+                            <x-user.level-badge :progress="$levelProgress ?? []" size="full" />
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 text-xs pt-1">
+                            <a href="{{ route('user.history.points') }}" class="font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
+                                <span>Riwayat Poin</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                            <button type="button" @click="setSection('leaderboard')" class="font-semibold text-slate-600 hover:text-blue-600 cursor-pointer">
+                                Lihat Leaderboard &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 3. SPORTS INSPIRATION CAROUSEL ("Find Your Next Move") --}}
             <div class="space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Sports Inspiration</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Find Your Next Move</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                @click="scrollInspiration(-1)"
+                                aria-label="Geser inspirasi olahraga ke kiri"
+                                class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-blue-300 hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-2xs cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                @click="scrollInspiration(1)"
+                                aria-label="Geser inspirasi olahraga ke kanan"
+                                class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-blue-300 hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-2xs cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-ref="inspirationTrack"
+                     @scroll.debounce.80ms="syncInspirationIndex()"
+                     class="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    @foreach($inspirationSports as $sport)
+                        <div data-inspiration-card
+                             class="snap-start shrink-0 w-[82%] sm:w-[46%] lg:w-[31%] rounded-3xl bg-gradient-to-br {{ $sport['gradient'] }} p-6 text-white relative overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between min-h-[200px] group">
+                            <div class="pointer-events-none absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/10 group-hover:scale-110 transition-transform duration-300" aria-hidden="true"></div>
+                            <div class="pointer-events-none absolute right-5 top-5 w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+
+                            <div class="relative z-10 pr-12">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[10px] font-bold uppercase tracking-wider">
+                                    {{ $sport['badge'] }}
+                                </span>
+                                <h4 class="mt-3 text-xl font-extrabold tracking-tight">{{ $sport['name'] }}</h4>
+                                <p class="mt-1.5 text-xs text-white/90 leading-relaxed">{{ $sport['tagline'] }}</p>
+                            </div>
+
+                            <div class="relative z-10 pt-5">
+                                <button type="button"
+                                        @click="filterCategory = '{{ $sport['category'] }}'; setSection('eksplor')"
+                                        class="inline-flex items-center gap-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-xs px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer">
+                                    <span>Temukan Komunitas</span>
+                                    <span aria-hidden="true">&rarr;</span>
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- Pagination Dots --}}
+                <div class="flex items-center justify-center gap-1.5 pt-1">
+                    @foreach($inspirationSports as $idx => $sport)
+                        <button type="button"
+                                @click="goToInspiration({{ $idx }})"
+                                aria-label="Pilih {{ $sport['name'] }}"
+                                :class="inspirationIndex === {{ $idx }} ? 'w-6 bg-blue-600' : 'w-2 bg-slate-300 hover:bg-slate-400'"
+                                class="h-2 rounded-full transition-all duration-200 cursor-pointer"></button>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- 4. DAILY MOTIVATION ("Your Daily Motivation") --}}
+            <div class="relative overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-r from-[#F0F7FF] via-white to-cyan-50/70 p-6 sm:p-7 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Your Daily Motivation</span>
+                            <span class="text-[11px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-100 px-2 py-0.5 rounded-full">
+                                {{ $quoteOfTheDay['tag'] }}
+                            </span>
+                        </div>
+                        <blockquote class="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                            &ldquo;{{ $quoteOfTheDay['quote'] }}&rdquo;
+                        </blockquote>
+                        <p class="text-xs font-medium text-slate-500">— {{ $quoteOfTheDay['author'] }}</p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 5. YOUR UPCOMING ACTIVITIES (JADWAL & EVENT) --}}
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Agenda &amp; Kegiatan</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Your Upcoming Activities</h3>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-bold">
+                        <button type="button" @click="setSection('agenda')" class="text-blue-600 hover:underline cursor-pointer">Kalender Jadwal &rarr;</button>
+                        <button type="button" @click="setSection('events')" class="text-cyan-700 hover:underline cursor-pointer">Semua Event &rarr;</button>
+                    </div>
+                </div>
+
+                @if($events->isEmpty() && $schedules->isEmpty())
+                    <div class="glass-card rounded-3xl border border-slate-200/80 p-8 sm:p-10 text-center space-y-3">
+                        <div class="mx-auto w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-800">Belum ada aktivitas mendatang.</p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto">Jelajahi komunitas olahraga di sekitarmu untuk menemukan jadwal latihan rutin dan event seru.</p>
+                        <div>
+                            <button type="button" @click="setSection('eksplor')" class="btn-primary text-xs font-bold py-2.5 px-4 rounded-xl cursor-pointer">
+                                Jelajahi Komunitas
+                            </button>
+                        </div>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {{-- Column 1: Jadwal Latihan Rutin --}}
+                        <div class="glass-card rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                                    <div>
+                                        <h4 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span>Jadwal Latihan Mendatang</span>
+                                        </h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">Sesi latihan rutin bersama komunitas</p>
+                                    </div>
+                                    <button type="button" @click="setSection('agenda')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+                                        Buka Kalender &rarr;
+                                    </button>
+                                </div>
+
+                                @if($schedules->isEmpty())
+                                    <div class="py-8 text-center text-xs text-slate-400">Belum ada aktivitas mendatang untuk jadwal latihan.</div>
+                                @else
+                                    <div class="space-y-3">
+                                        @foreach($schedules->take(3) as $sch)
+                                            @php
+                                                $schKey = \App\Models\Schedule::class . '-' . $sch->id;
+                                                $schParticipant = $userParticipants[$schKey] ?? null;
+                                                $schAgendaItem = $agendaItemsById['schedule-' . $sch->id] ?? null;
+                                                $schDateFormatted = $sch->date ? $sch->date->locale('id')->isoFormat('ddd, D MMM') : $sch->dayLabel();
+                                                $isFull = $sch->isFull();
+                                                $schRemaining = $sch->remainingSlots();
+                                            @endphp
+                                            <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 transition-all space-y-2.5">
+                                                <div class="flex items-start justify-between gap-3">
+                                                    <div class="min-w-0">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <span class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider">
+                                                                {{ $schDateFormatted }} &bull; {{ substr($sch->start_time, 0, 5) }}–{{ substr($sch->end_time, 0, 5) }} WIB
+                                                            </span>
+                                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold border {{ $sch->levelBadgeClass() }}">
+                                                                {{ $sch->levelLabel() }}
+                                                            </span>
+                                                            @if($sch->streak_enabled)
+                                                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                                                                    Streak
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        <h5 class="text-xs font-bold text-slate-900 truncate mt-1">{{ $sch->title }}</h5>
+                                                        <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                                                            {{ $sch->community?->name ?? 'Komunitas' }} &bull; {{ $sch->location ?? 'Lokasi belum ditentukan' }}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-100">
+                                                    <div class="flex items-center gap-2 flex-wrap text-[11px] text-slate-500">
+                                                        <span>{{ $sch->capacity !== null ? "Sisa {$schRemaining}/{$sch->capacity} slot" : 'Kuota bebas' }}</span>
+                                                        @if($sch->maps_url)
+                                                            <a href="{{ $sch->maps_url }}" target="_blank" rel="noopener noreferrer"
+                                                               class="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5">
+                                                                <span>Peta</span>
+                                                            </a>
+                                                        @endif
+                                                    </div>
+
+                                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                                        @if($schAgendaItem)
+                                                            <button type="button"
+                                                                    @click="openScheduleDetail(@js($schAgendaItem))"
+                                                                    class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
+                                                                Lihat Detail
+                                                            </button>
+                                                        @endif
+
+                                                        @if($schParticipant)
+                                                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold {{ $schParticipant->status === 'waiting_list' ? 'text-amber-700 bg-amber-50 border-amber-100' : 'text-emerald-700 bg-emerald-50 border-emerald-100' }} rounded-lg px-2.5 py-1.5 border">
+                                                                <span>{{ $schParticipant->status === 'waiting_list' ? 'Waiting List' : 'Sudah Ikut' }}</span>
+                                                            </span>
+                                                            @if(in_array($schParticipant->status, \App\Models\Participant::CANCELLABLE_STATUSES, true) && !$sch->isFinished())
+                                                                <form method="POST" action="{{ route('user.participation.cancel') }}" class="m-0" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
+                                                                    @csrf
+                                                                    <input type="hidden" name="type" value="schedule">
+                                                                    <input type="hidden" name="id" value="{{ $sch->id }}">
+                                                                    <button type="submit" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+                                                                        Batalkan
+                                                                    </button>
+                                                                </form>
+                                                            @endif
+                                                        @elseif($isFull)
+                                                            <button type="button" disabled
+                                                                    class="inline-flex items-center text-[11px] font-bold text-slate-500 bg-slate-200 rounded-lg px-2.5 py-1.5 cursor-not-allowed">
+                                                                Penuh
+                                                            </button>
+                                                        @else
+                                                            <form method="POST" action="{{ route('user.schedules.join', $sch) }}" class="m-0">
+                                                                @csrf
+                                                                <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 rounded-lg">Ikuti</button>
+                                                            </form>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Column 2: Event Mendatang --}}
+                        <div class="glass-card rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                                    <div>
+                                        <h4 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                            </svg>
+                                            <span>Event Olahraga Mendatang</span>
+                                        </h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">Kompetisi, turnamen, dan fun gathering terbuka</p>
+                                    </div>
+                                    <button type="button" @click="setSection('events')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+                                        Semua Event &rarr;
+                                    </button>
+                                </div>
+
+                                @if($events->isEmpty())
+                                    <div class="py-8 text-center text-xs text-slate-400">Belum ada aktivitas mendatang untuk event olahraga.</div>
+                                @else
+                                    <div class="space-y-3">
+                                        @foreach($events->take(3) as $ev)
+                                            @php
+                                                $evKey = \App\Models\Event::class . '-' . $ev->id;
+                                                $evParticipant = $userParticipants[$evKey] ?? null;
+                                            @endphp
+                                            <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 transition-all flex items-center justify-between gap-3">
+                                                <div class="min-w-0">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                                                            {{ $ev->event_date ? \Carbon\Carbon::parse($ev->event_date)->translatedFormat('d M Y') : 'Mendatang' }}
+                                                        </span>
+                                                        @if($evParticipant)
+                                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700">
+                                                                Terdaftar
+                                                            </span>
+                                                        @endif
+                                                    </div>
+                                                    <h5 class="text-xs font-bold text-slate-900 truncate mt-1">{{ $ev->title }}</h5>
+                                                    <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                                                        {{ $ev->community?->name ?? 'Komunitas' }} &bull; {{ $ev->location ?? 'Lokasi via Maps' }}
+                                                    </p>
+                                                </div>
+                                                <button type="button" @click="setSection('events')" class="flex-shrink-0 text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
+                                                    Detail
+                                                </button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            {{-- 6. SPORT EDUCATION ("Learn Something New") --}}
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Sport Education</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Learn Something New</h3>
+                    </div>
+                    <a href="{{ route('user.edukasi.index') }}" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
+                        <span>Buka Semua Edukasi</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+
+                @if($publishedEducationArticles->isNotEmpty())
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        @foreach($publishedEducationArticles as $article)
+                            @php
+                                $topic = $educationTopics[$loop->index % count($educationTopics)];
+                            @endphp
+                            <a href="{{ route('user.edukasi.show', $article->slug) }}"
+                               class="glass-card rounded-2xl overflow-hidden border border-slate-200/80 hover:border-blue-300 hover:-translate-y-0.5 transition-all flex flex-col group">
+                                <div class="h-2 bg-gradient-to-r {{ $topic['accent'] }}"></div>
+                                <div class="p-5 flex flex-col flex-1 justify-between gap-4">
+                                    <div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider {{ $topic['badgeClass'] }}">
+                                            {{ $article->type ? ucfirst($article->type) : $topic['tag'] }}
+                                        </span>
+                                        <h4 class="mt-3 text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
+                                            {{ $article->title }}
+                                        </h4>
+                                        <p class="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                            {{ $article->excerpt ?: \Illuminate\Support\Str::limit($article->body, 110) }}
+                                        </p>
+                                    </div>
+                                    <span class="text-xs font-bold text-blue-600 inline-flex items-center gap-1">
+                                        <span>Baca Selengkapnya</span>
+                                        <span class="group-hover:translate-x-0.5 transition-transform" aria-hidden="true">&rarr;</span>
+                                    </span>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @foreach(array_slice($educationTopics, 0, 3) as $topic)
+                            <div class="glass-card rounded-2xl overflow-hidden border border-slate-200/80 flex flex-col">
+                                <div class="h-2 bg-gradient-to-r {{ $topic['accent'] }}"></div>
+                                <div class="p-5 flex flex-col flex-1 justify-between gap-3">
+                                    <div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider {{ $topic['badgeClass'] }}">
+                                            {{ $topic['tag'] }}
+                                        </span>
+                                        <h4 class="mt-3 text-sm font-bold text-slate-900 leading-snug">{{ $topic['title'] }}</h4>
+                                        <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">{{ $topic['summary'] }}</p>
+                                    </div>
+                                    <a href="{{ route('user.edukasi.index') }}" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
+                                        <span>Jelajahi Topik Edukasi</span>
+                                        <span aria-hidden="true">&rarr;</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            {{-- 7. KOMUNITAS TERBAIK & TERPOPULER SHOWCASE --}}
+            <div class="space-y-4">
+                <div class="flex items-center justify-between gap-3">
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1709,7 +2400,7 @@
                         </h3>
                         <p class="text-xs text-slate-500 mt-0.5">Pilihan klub teratas berdasarkan status verifikasi dan jumlah anggota terbanyak</p>
                     </div>
-                    <a href="{{ route('user.explore') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 group">
+                    <a href="{{ route('user.explore') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 group shrink-0">
                         <span>Buka Direktori ({{ $totalCommunitiesCount }})</span>
                         <span class="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
                     </a>
@@ -1825,174 +2516,7 @@
                 @endif
             </div>
 
-            {{-- 3. Agenda & Event Olahraga Mendatang --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {{-- Column 1: Event Mendatang --}}
-                <div class="glass-card rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                            <div>
-                                <h3 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                                    <span>
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                        </svg>
-                                         Event Olahraga Mendatang
-                                    </span>
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Kompetisi, turnamen, dan fun gathering terbuka</p>
-                            </div>
-                            <button type="button" @click="setSection('events')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
-                                Semua Event &rarr;
-                            </button>
-                        </div>
-
-                        @if($events->isEmpty())
-                            <div class="py-8 text-center text-xs text-slate-400">Belum ada event olahraga mendatang.</div>
-                        @else
-                            <div class="space-y-3">
-                                @foreach($events->take(2) as $ev)
-                                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 transition-all flex items-center justify-between gap-3">
-                                        <div class="min-w-0">
-                                            <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">
-                                                {{ $ev->event_date ? \Carbon\Carbon::parse($ev->event_date)->translatedFormat('d M Y') : 'Mendatang' }}
-                                            </span>
-                                            <h4 class="text-xs font-bold text-slate-900 truncate mt-0.5">{{ $ev->title }}</h4>
-                                            <p class="text-[11px] text-slate-500 truncate mt-0.5">
-                                                {{ $ev->community?->name ?? 'Komunitas' }} &bull; {{ $ev->location ?? 'Lokasi via Maps' }}
-                                            </p>
-                                        </div>
-                                        <button type="button" @click="setSection('events')" class="flex-shrink-0 text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
-                                            Detail
-                                        </button>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                {{-- Column 2: Jadwal Rutin Terdekat --}}
-                <div class="glass-card rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                            <div>
-                                <h3 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                                    <span>
-                                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                        Sesi Latihan Rutin Komunitas
-                                    </span>
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Jadwal latihan mingguan bersama rekan komunitas</p>
-                            </div>
-                            <button type="button" @click="setSection('agenda')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">
-                                Buka Kalender &rarr;
-                            </button>
-                        </div>
-
-                        @if($schedules->isEmpty())
-                            <div class="py-8 text-center text-xs text-slate-400">Belum ada jadwal latihan rutin yang diterbitkan.</div>
-                        @else
-                            <div class="space-y-3">
-                                @foreach($schedules->take(2) as $sch)
-                                    @php
-                                        $schKey = \App\Models\Schedule::class . '-' . $sch->id;
-                                        $schParticipant = $userParticipants[$schKey] ?? null;
-                                        $schAgendaItem = $agendaItemsById['schedule-' . $sch->id] ?? null;
-                                        $schDateFormatted = $sch->date ? $sch->date->locale('id')->isoFormat('ddd, D MMM') : $sch->dayLabel();
-                                        $isFull = $sch->isFull();
-                                        $schRemaining = $sch->remainingSlots();
-                                    @endphp
-                                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 transition-all space-y-2.5">
-                                        <div class="flex items-start justify-between gap-3">
-                                            <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider">
-                                                        {{ $schDateFormatted }} &bull; {{ substr($sch->start_time, 0, 5) }}–{{ substr($sch->end_time, 0, 5) }} WIB
-                                                    </span>
-                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold border {{ $sch->levelBadgeClass() }}">
-                                                        {{ $sch->levelLabel() }}
-                                                    </span>
-                                                    @if($sch->series_id)
-                                                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
-                                                            </svg> Seri
-                                                        </span>
-                                                    @endif
-                                                    @if($sch->streak_enabled)
-                                                        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
-                                                            </svg> Streak
-                                                        </span>
-                                                    @endif
-                                                </div>
-                                                <h4 class="text-xs font-bold text-slate-900 truncate mt-0.5">{{ $sch->title }}</h4>
-                                                <p class="text-[11px] text-slate-500 truncate mt-0.5">
-                                                    {{ $sch->community?->name ?? 'Komunitas' }} &bull; {{ $sch->location ?? 'Lokasi belum ditentukan' }}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-100">
-                                            <div class="flex items-center gap-2 flex-wrap text-[11px] text-slate-500">
-                                                <span>{{ $sch->capacity !== null ? "Sisa {$schRemaining}/{$sch->capacity} slot" : 'Kuota bebas' }}</span>
-                                                @if($sch->maps_url)
-                                                    <a href="{{ $sch->maps_url }}" target="_blank" rel="noopener noreferrer"
-                                                       class="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5">
-                                                        <span>Peta</span>
-                                                    </a>
-                                                @endif
-                                            </div>
-
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                @if($schAgendaItem)
-                                                    <button type="button"
-                                                            @click="openScheduleDetail(@js($schAgendaItem))"
-                                                            class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-100 cursor-pointer">
-                                                        Lihat Detail
-                                                    </button>
-                                                @endif
-
-                                                @if($schParticipant)
-                                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold {{ $schParticipant->status === 'waiting_list' ? 'text-amber-700 bg-amber-50 border-amber-100' : 'text-emerald-700 bg-emerald-50 border-emerald-100' }} rounded-lg px-2.5 py-1.5 border">
-                                                        <span>{{ $schParticipant->status === 'waiting_list' ? 'Waiting List' : 'Sudah Ikut' }}</span>
-                                                    </span>
-                                                    @if(in_array($schParticipant->status, \App\Models\Participant::CANCELLABLE_STATUSES, true) && !$sch->isFinished())
-                                                        <form method="POST" action="{{ route('user.participation.cancel') }}" class="m-0" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
-                                                            @csrf
-                                                            <input type="hidden" name="type" value="schedule">
-                                                            <input type="hidden" name="id" value="{{ $sch->id }}">
-                                                            <button type="submit" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200 cursor-pointer">
-                                                                Batalkan
-                                                            </button>
-                                                        </form>
-                                                    @endif
-                                                @elseif($isFull)
-                                                    <button type="button" disabled
-                                                            class="inline-flex items-center text-[11px] font-bold text-slate-500 bg-slate-200 rounded-lg px-2.5 py-1.5 cursor-not-allowed">
-                                                        Penuh
-                                                    </button>
-                                                @else
-                                                    <form method="POST" action="{{ route('user.schedules.join', $sch) }}" class="m-0">
-                                                        @csrf
-                                                        <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 rounded-lg">Ikuti</button>
-                                                    </form>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            {{-- 4. Pintasan Cepat Fitur --}}
+            {{-- 8. Pintasan Cepat Fitur --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                <div @click="setSection('agenda')" class="glass-card rounded-2xl p-5 border border-slate-200/80 shadow-xs cursor-pointer hover:border-blue-300 transition-all flex items-center gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0 border border-blue-100">
@@ -2117,14 +2641,92 @@
                 @endif
 
                 <!-- Main Grid: Filter Aside & Community Cards -->
+                @php
+                    $exploreCommunities = $communities ?? collect();
+                    $exploreMeta = $exploreCommunities->map(fn($c) => [
+                        'id' => $c->id,
+                        'name' => strtolower($c->name ?? ''),
+                        'cat' => strtolower(trim($c->sport_category ?? '')),
+                        'city' => strtolower($c->city ?? ''),
+                    ])->values();
+                @endphp
                 <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start"
                     x-data="{
                         exploreSearch: '',
                         exploreCity: '',
                         exploreCategories: [],
+                        explorePage: 1,
+                        explorePerPage: 6,
+                        exploreMeta: @js($exploreMeta),
                         showExploreFilterDropdown: false,
                         exploreScheduleModalOpen: false,
                         exploreModalSchedule: null,
+                        init() {
+                            this.$watch('exploreSearch', () => { this.explorePage = 1; });
+                            this.$watch('exploreCity', () => { this.explorePage = 1; });
+                            this.$watch('exploreCategories', () => { this.explorePage = 1; });
+                        },
+                        get exploreFilteredIds() {
+                            const q = (this.exploreSearch || '').toLowerCase().trim();
+                            const city = this.exploreCity || '';
+                            const cats = this.exploreCategories || [];
+                            return this.exploreMeta
+                                .filter(c => {
+                                    const matchSearch = !q || c.name.includes(q) || c.cat.includes(q) || c.city.includes(q);
+                                    const matchCity = !city || c.city === city;
+                                    const matchCat = cats.length === 0 || cats.includes(c.cat);
+                                    return matchSearch && matchCity && matchCat;
+                                })
+                                .map(c => c.id);
+                        },
+                        get exploreTotalFiltered() {
+                            return this.exploreFilteredIds.length;
+                        },
+                        get exploreTotalPages() {
+                            return Math.max(1, Math.ceil(this.exploreTotalFiltered / this.explorePerPage));
+                        },
+                        get explorePageIds() {
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            const start = (safePage - 1) * this.explorePerPage;
+                            return this.exploreFilteredIds.slice(start, start + this.explorePerPage);
+                        },
+                        get exploreRangeStart() {
+                            if (this.exploreTotalFiltered === 0) return 0;
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            return (safePage - 1) * this.explorePerPage + 1;
+                        },
+                        get exploreRangeEnd() {
+                            if (this.exploreTotalFiltered === 0) return 0;
+                            const safePage = Math.min(Math.max(1, this.explorePage), this.exploreTotalPages);
+                            return Math.min(this.exploreTotalFiltered, safePage * this.explorePerPage);
+                        },
+                        get explorePageNumbers() {
+                            const total = this.exploreTotalPages;
+                            const current = Math.min(Math.max(1, this.explorePage), total);
+                            if (total <= 7) {
+                                return Array.from({ length: total }, (_, i) => i + 1);
+                            }
+                            const pages = [1];
+                            if (current > 3) pages.push('...');
+                            const start = Math.max(2, current - 1);
+                            const end = Math.min(total - 1, current + 1);
+                            for (let p = start; p <= end; p++) pages.push(p);
+                            if (current < total - 2) pages.push('...');
+                            pages.push(total);
+                            return pages;
+                        },
+                        isExploreCardVisible(id) {
+                            return this.explorePageIds.includes(id);
+                        },
+                        setExplorePage(page) {
+                            if (typeof page !== 'number') return;
+                            this.explorePage = Math.min(Math.max(1, page), this.exploreTotalPages);
+                            this.$nextTick(() => {
+                                if (this.$refs.exploreGridTop) {
+                                    this.$refs.exploreGridTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                }
+                            });
+                        },
                         openExploreScheduleModal(data) {
                             this.exploreModalSchedule = data;
                             this.exploreScheduleModalOpen = true;
@@ -2146,6 +2748,7 @@
                             this.exploreSearch = '';
                             this.exploreCity = '';
                             this.exploreCategories = [];
+                            this.explorePage = 1;
                         }
                     }">
 
@@ -2251,22 +2854,21 @@
                     </aside>
 
                     <!-- Community Cards Grid -->
-                    <div class="lg:col-span-3 space-y-6">
-                        @php $exploreCommunities = $communities ?? collect(); @endphp
-
+                    <div class="lg:col-span-3 space-y-6" x-ref="exploreGridTop">
                         <!-- Result Count Bar -->
                         <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                 <span class="text-xs font-bold text-slate-700">
-                                    @if(method_exists($exploreCommunities, 'firstItem'))
-                                        Menampilkan {{ $exploreCommunities->firstItem() ?? 0 }} - {{ $exploreCommunities->lastItem() ?? 0 }} dari total {{ $exploreCommunities->total() }} Komunitas Aktif
-                                    @else
-                                        Menampilkan {{ $exploreCommunities->count() }} Komunitas Aktif
-                                    @endif
+                                    Menampilkan <span x-text="exploreRangeStart"></span> - <span x-text="exploreRangeEnd"></span> dari total <span x-text="exploreTotalFiltered"></span> Komunitas Aktif
                                 </span>
                             </div>
-                            <span class="text-[11px] text-slate-400 font-medium">Bugar.in Verified Communities</span>
+                            <div class="flex items-center gap-2">
+                                <span x-show="exploreTotalPages > 1" x-cloak class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-[11px] font-bold text-blue-700">
+                                    Halaman <span class="mx-1" x-text="explorePage"></span> / <span class="ml-1" x-text="exploreTotalPages"></span>
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-medium">Bugar.in Verified Communities</span>
+                            </div>
                         </div>
 
                         @if($exploreCommunities->isEmpty())
@@ -2301,11 +2903,7 @@
                                         $isMember = $comm->members()->where('user_id', auth()->id())->exists();
                                     @endphp
 
-                                    <div x-show="
-                                        (!exploreSearch || '{{ $commName }}'.includes(exploreSearch.toLowerCase()) || '{{ $commCat }}'.includes(exploreSearch.toLowerCase()) || '{{ $commCity }}'.includes(exploreSearch.toLowerCase())) &&
-                                        (!exploreCity || '{{ $commCity }}' === exploreCity) &&
-                                        (exploreCategories.length === 0 || exploreCategories.includes('{{ $commCat }}'))
-                                    " class="community-card flex flex-col justify-between">
+                                    <div x-show="isExploreCardVisible({{ $comm->id }})" class="community-card flex flex-col justify-between">
 
                                         <div>
                                             <!-- Cover Image & Sport Category Badge -->
@@ -2463,18 +3061,75 @@
                                 @endforeach
                             </div>
 
-                            @if(method_exists($exploreCommunities, 'links'))
-                                <div class="pt-6 border-t border-slate-200/80">
-                                    {{ $exploreCommunities->links() }}
+                            {{-- Empty state saat filter tidak menemukan hasil --}}
+                            <div x-show="exploreTotalFiltered === 0" x-cloak class="glass-card rounded-2xl p-10 text-center max-w-md mx-auto space-y-3">
+                                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto border border-blue-100">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                                    </svg>
                                 </div>
-                            @endif
+                                <h4 class="text-sm font-bold text-slate-900">Komunitas Tidak Ditemukan</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">Coba ubah kata kunci pencarian, kota, atau kategori olahraga.</p>
+                                <button type="button" @click="resetExploreFilters()" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+                                    Reset Filter
+                                </button>
+                            </div>
+
+                            {{-- Alpine Pagination Bar (6 komunitas per halaman, tanpa reload) --}}
+                            <div x-show="exploreTotalPages > 1" x-cloak class="glass-card rounded-2xl p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border border-blue-100/80">
+                                <p class="text-xs text-slate-500 font-medium">
+                                    Menampilkan <span class="font-bold text-slate-800" x-text="exploreRangeStart + '–' + exploreRangeEnd"></span> dari <span class="font-bold text-slate-800" x-text="exploreTotalFiltered"></span> komunitas
+                                </p>
+
+                                <nav class="flex items-center gap-1.5 flex-wrap justify-center" aria-label="Paginasi Komunitas">
+                                    <button type="button"
+                                            @click="setExplorePage(explorePage - 1)"
+                                            :disabled="explorePage <= 1"
+                                            :class="explorePage <= 1 ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                                        </svg>
+                                        <span class="hidden sm:inline">Sebelumnya</span>
+                                    </button>
+
+                                    <template x-for="(p, idx) in explorePageNumbers" :key="'ep-' + idx + '-' + p">
+                                        <div>
+                                            <template x-if="p === '...'">
+                                                <span class="px-2 py-1.5 text-xs font-bold text-slate-400 select-none">...</span>
+                                            </template>
+                                            <template x-if="p !== '...'">
+                                                <button type="button"
+                                                        @click="setExplorePage(p)"
+                                                        :aria-current="explorePage === p ? 'page' : false"
+                                                        :class="explorePage === p
+                                                            ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-transparent shadow-sm shadow-blue-500/25'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'"
+                                                        class="min-w-[34px] h-[34px] px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                                        x-text="p"></button>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <button type="button"
+                                            @click="setExplorePage(explorePage + 1)"
+                                            :disabled="explorePage >= exploreTotalPages"
+                                            :class="explorePage >= exploreTotalPages ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                                        <span class="hidden sm:inline">Berikutnya</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                                        </svg>
+                                    </button>
+                                </nav>
+                            </div>
                         @endif
                     </div>
 
                     <!-- Modal Detail Jadwal di Tab Eksplor -->
                     <div x-show="exploreScheduleModalOpen"
                         x-cloak
-                        class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                        class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
                         @keydown.escape.window="exploreScheduleModalOpen = false">
                         <template x-if="exploreModalSchedule">
                             <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
@@ -4101,7 +4756,7 @@
             x-show="activityDetailModalOpen"
             x-cloak
             @keydown.escape.window="activityDetailModalOpen = false"
-            class="fixed inset-0 z-[998] flex items-center justify-center p-4 sm:p-6"
+            class="fixed inset-0 z-[998] !mt-0 flex items-center justify-center p-4 sm:p-6"
             role="dialog" aria-modal="true" aria-labelledby="activity-detail-modal-title">
 
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="activityDetailModalOpen = false"></div>
@@ -4197,7 +4852,7 @@
             x-show="qrOpen"
             x-cloak
             @keydown.escape.window="qrCloseModal()"
-            class="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6"
+            class="fixed inset-0 z-[999] !mt-0 flex items-center justify-center p-4 sm:p-6"
             role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
 
             {{-- Backdrop --}}

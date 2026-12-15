@@ -72,4 +72,65 @@ class ManageSchedulePageTest extends TestCase
             ->assertSee('QR tidak tersedia untuk jadwal ini')
             ->assertDontSee('Buka halaman check-in');
     }
+
+    public function test_batasi_kuota_jadwal_berfungsi_dari_penyedia_hingga_batas_slot_user(): void
+    {
+        ['owner' => $owner, 'community' => $community] = $this->makeSchedule(true, false);
+        $date = Carbon::now('Asia/Jakarta')->addDays(2)->toDateString();
+
+        $this->actingAs($owner)
+            ->post(route('penyedia-komunitas.jadwal.store'), [
+                'title' => 'Latihan Kuota Terbatas',
+                'level' => 'all_levels',
+                'location' => 'Lapangan Utama',
+                'date' => $date,
+                'start_time' => '08:00',
+                'end_time' => '10:00',
+                'capacity_type' => 'limited',
+                'capacity' => 2,
+                'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        $schedule = Schedule::where('community_id', $community->id)
+            ->where('title', 'Latihan Kuota Terbatas')
+            ->firstOrFail();
+
+        $this->assertSame(2, $schedule->capacity);
+        $this->assertSame('open', $schedule->status);
+        $this->assertSame(2, $schedule->remainingSlots());
+
+        $u1 = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $u2 = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $u3 = User::factory()->create(['role' => 'user', 'is_active' => true]);
+
+        $this->actingAs($u1)->post(route('user.schedules.join', $schedule))->assertSessionHas('success');
+        $this->assertSame(1, $schedule->fresh()->remainingSlots());
+
+        $this->actingAs($u2)->post(route('user.schedules.join', $schedule))->assertSessionHas('success');
+        $this->assertTrue($schedule->fresh()->isFull());
+        $this->assertSame('full', $schedule->fresh()->status);
+
+        $this->actingAs($u3)->post(route('user.schedules.join', $schedule))
+            ->assertSessionHas('error', 'Mohon maaf, kuota peserta untuk sesi latihan ini sudah penuh.');
+
+        // Tambah kuota menjadi 3 -> status kembali open & u3 bisa gabung
+        $this->actingAs($owner)
+            ->put(route('penyedia-komunitas.jadwal.update', $schedule), [
+                'title' => 'Latihan Kuota Terbatas',
+                'level' => 'all_levels',
+                'location' => 'Lapangan Utama',
+                'date' => $date,
+                'start_time' => '08:00',
+                'end_time' => '10:00',
+                'capacity_type' => 'limited',
+                'capacity' => 3,
+                'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('open', $schedule->fresh()->status);
+        $this->actingAs($u3)->post(route('user.schedules.join', $schedule))->assertSessionHas('success');
+        $this->assertTrue($schedule->fresh()->isFull());
+    }
 }

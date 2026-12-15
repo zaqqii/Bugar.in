@@ -23,12 +23,11 @@
     $isTimeLocked = $schedule->exists && $activeParticipants > 0;
 @endphp
 
-<div x-data="{
-    form: @json($initialForm),
-    capacityType: @json($initialForm['capacity_type']),
-    isVerified: @json($isVerified),
-    isTimeLocked: @json($isTimeLocked)
-}" class="space-y-6">
+<div x-data="{{ \Illuminate\Support\Js::from([
+    'form' => $initialForm,
+    'isVerified' => $isVerified,
+    'isTimeLocked' => $isTimeLocked,
+]) }}" class="space-y-6">
 
     {{-- Kategori Cabor (Otomatis dari Komunitas) --}}
     <div class="bg-primary-50/70 border border-primary-200/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
@@ -56,7 +55,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
             <div>
-                <strong class="font-bold">Tanggal & Waktu Terkunci:</strong>
+                <strong class="font-bold">Tanggal &amp; Waktu Terkunci:</strong>
                 Sesi jadwal ini sudah memiliki <strong>{{ $activeParticipants }} peserta aktif</strong> terdaftar. Tanggal dan jam tidak dapat diubah demi kenyamanan peserta. Jika ingin mengganti jadwal pelaksanaan, silakan batalkan sesi ini dan buat jadwal baru.
             </div>
         </div>
@@ -321,74 +320,45 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Kapasitas Slot Peserta</h3>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition"
-                   :class="capacityType === 'unlimited' ? 'border-primary-600 bg-primary-50/50' : 'border-slate-200 hover:bg-slate-50'">
-                <input type="radio"
-                       name="capacity_type"
-                       value="unlimited"
-                       x-model="capacityType"
-                       @change="capacityType = 'unlimited'"
-                       class="text-primary-600 focus:ring-primary-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all"
+                   :class="form.capacity_type === 'limited' ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-bold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'">
+                <input type="radio" name="capacity_type" value="limited" x-model="form.capacity_type" class="text-primary-600 focus:ring-primary-500">
                 <div>
-                    <span class="block text-xs font-bold text-slate-800">Tanpa Batas (Bebas)</span>
-                    <span class="text-[11px] text-slate-500">Bebas diikuti seluruh anggota tanpa kuota maksimal</span>
+                    <span class="block text-xs font-bold">Batasi Kuota (Maksimal Peserta)</span>
+                    <span class="text-[11px] font-normal text-slate-500">Tentukan batas kuota maksimal peserta yang dapat bergabung</span>
                 </div>
             </label>
 
-            <label class="flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition"
-                   :class="capacityType === 'limited' ? 'border-primary-600 bg-primary-50/50' : 'border-slate-200 hover:bg-slate-50'">
-                <input type="radio"
-                       name="capacity_type"
-                       value="limited"
-                       x-model="capacityType"
-                       @change="capacityType = 'limited'; if (!form.capacity) form.capacity = {{ max(1, $activeParticipants) > 1 ? $activeParticipants : 15 }}"
-                       class="text-primary-600 focus:ring-primary-500">
+            <label class="p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all"
+                   :class="form.capacity_type === 'unlimited' ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-bold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'">
+                <input type="radio" name="capacity_type" value="unlimited" x-model="form.capacity_type" class="text-primary-600 focus:ring-primary-500">
                 <div>
-                    <span class="block text-xs font-bold text-slate-800">Batasi Kuota</span>
-                    <span class="text-[11px] text-slate-500">Tentukan batas kuota maksimal peserta yang dapat bergabung</span>
+                    <span class="block text-xs font-bold">Tidak Terbatas (Unlimited)</span>
+                    <span class="text-[11px] font-normal text-slate-500">Bebas diikuti seluruh anggota tanpa kuota maksimal</span>
                 </div>
             </label>
         </div>
 
-        {{-- Input Jumlah Kuota — selalu ada di DOM, hanya visibility yang berubah --}}
-        <div x-show="capacityType === 'limited'"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             style="display: none;"
-             class="pt-3 border-t border-slate-100">
+        <div x-show="form.capacity_type === 'limited'" x-transition class="pt-3 border-t border-slate-100">
             <label for="capacity" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
                 Jumlah Slot Peserta <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-3 max-w-xs">
-                {{-- Tombol kurang --}}
-                <button type="button"
-                        @click="if(parseInt(form.capacity) > {{ max(1, $activeParticipants) }}) form.capacity = parseInt(form.capacity) - 1"
-                        class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-lg flex items-center justify-center transition shrink-0 select-none">
-                    −
-                </button>
+            <div class="relative max-w-xs">
                 <input type="number"
                        id="capacity"
                        name="capacity"
                        x-model="form.capacity"
-                       :disabled="capacityType !== 'limited'"
-                       :required="capacityType === 'limited'"
+                       :disabled="form.capacity_type !== 'limited'"
+                       :required="form.capacity_type === 'limited'"
                        min="{{ max(1, $activeParticipants) }}"
-                       placeholder="{{ max(1, $activeParticipants) > 1 ? $activeParticipants : '15' }}"
-                       class="w-full text-center px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('capacity') border-red-400 bg-red-50/30 @enderror">
-                {{-- Tombol tambah --}}
-                <button type="button"
-                        @click="form.capacity = (parseInt(form.capacity) || 0) + 1"
-                        class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-lg flex items-center justify-center transition shrink-0 select-none">
-                    +
-                </button>
+                       max="100000"
+                       placeholder="Contoh : 30"
+                       class="w-full px-4 py-3 pr-16 rounded-xl border border-slate-200 bg-slate-50/40 text-slate-800 text-sm font-semibold focus:bg-white focus:outline-none focus:border-primary-500 @error('capacity') border-red-400 ring-2 ring-red-100 @enderror">
+                <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-xs text-slate-400 font-semibold pointer-events-none">Orang</span>
             </div>
             <p class="text-[11px] text-slate-500 mt-1.5">
-                Masukkan jumlah angka kuota peserta (minimal <strong>{{ max(1, $activeParticipants) }}</strong> peserta).
+                Masukkan jumlah angka kuota peserta (minimal <strong>{{ max(1, $activeParticipants) }}</strong> orang).
             </p>
             @if($activeParticipants > 0)
                 <p class="text-xs text-amber-700 font-medium mt-1.5">
@@ -483,3 +453,42 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function scheduleForm() {
+        const el = document.getElementById('schedule-form-data');
+        let parsed = {};
+        if (el) {
+            try {
+                parsed = JSON.parse(el.textContent || '{}');
+            } catch (e) {
+                parsed = {};
+            }
+        }
+
+        const initialCapacityType = parsed.capacity_type ?? 'unlimited';
+
+        return {
+            form: {
+                title: parsed.title ?? '',
+                level: parsed.level ?? 'all_levels',
+                description: parsed.description ?? '',
+                location: parsed.location ?? '',
+                maps_url: parsed.maps_url ?? '',
+                date: parsed.date ?? '',
+                start_time: parsed.start_time ?? '07:00',
+                end_time: parsed.end_time ?? '09:00',
+                capacity_type: initialCapacityType,
+                capacity: parsed.capacity ?? '',
+                repeat_weekly_monthly: Boolean(parsed.repeat_weekly_monthly),
+                is_active: parsed.is_active !== undefined ? Boolean(parsed.is_active) : true,
+                streak_enabled: Boolean(parsed.streak_enabled),
+            },
+            capacityType: initialCapacityType,
+            isVerified: @json($isVerified),
+            isTimeLocked: @json($isTimeLocked),
+        };
+    }
+</script>
+@endpush
