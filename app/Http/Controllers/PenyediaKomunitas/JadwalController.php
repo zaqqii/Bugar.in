@@ -234,9 +234,8 @@ class JadwalController extends Controller
             'start_time.required' => 'Jam mulai wajib diisi.',
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
-            'capacity.required_if' => 'Jumlah slot peserta wajib diisi jika kapasitas dibatasi.',
-            'capacity.min' => 'Kapasitas minimal 1 peserta.',
             'capacity.required_if' => 'Jumlah slot wajib diisi jika memilih Batasi Kuota.',
+            'capacity.min' => 'Kapasitas minimal 1 peserta.',
         ]);
 
         $capacity = $this->resolveCapacity($request, $validated);
@@ -518,9 +517,8 @@ class JadwalController extends Controller
             'start_time.required' => 'Jam mulai wajib diisi.',
             'end_time.required' => 'Jam selesai wajib diisi.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
-            'capacity.required_if' => 'Jumlah slot peserta wajib diisi jika kapasitas dibatasi.',
-            'capacity.min' => 'Kapasitas minimal 1 peserta.',
             'capacity.required_if' => 'Jumlah slot wajib diisi jika memilih Batasi Kuota.',
+            'capacity.min' => 'Kapasitas minimal 1 peserta.',
         ]);
 
         $capacity = $this->resolveCapacity($request, $validated);

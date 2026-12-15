@@ -276,7 +276,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs">
+             class="fixed inset-0 z-[70] !mt-0 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs">
 
             <div @click.away="showConfirmModal = false"
                  x-transition:enter="transition ease-out duration-200"
