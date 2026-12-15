@@ -473,7 +473,7 @@
     {{-- ==============================================================
          2. NAVIGATION TABS (Alpine.js State)
          ============================================================== --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 scrollbar-none">
         
         {{-- Tab 1: Tentang Komunitas (Default Active) --}}
         <button type="button"
@@ -481,8 +481,8 @@
                 :class="activeTab === 'tentang'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
-            Tentang Komunitas
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
+            Tentang
         </button>
 
         {{-- Tab 2: Event --}}
@@ -491,7 +491,7 @@
                 :class="activeTab === 'event'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
             Event &amp; Kegiatan
         </button>
 
@@ -501,8 +501,8 @@
                 :class="activeTab === 'anggota'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
-            Anggota &amp; Koordinator
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
+            Anggota
         </button>
 
     </div>
@@ -720,13 +720,20 @@
                                                 {{ $sch->levelLabel() }}
                                             </span>
                                             @if($sch->series_id)
-                                                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
-                                                    🔗 Seri
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                                    </svg>
+                                                    <span>Seri</span>
                                                 </span>
                                             @endif
                                             @if($sch->streak_enabled)
-                                                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
-                                                    🔥 Streak Aktif
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                                                    </svg>
+                                                    <span>Streak Aktif</span>
                                                 </span>
                                             @endif
                                         </div>
@@ -794,7 +801,10 @@
 
                                         @if($schIsJoined)
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                                                ✓ Terdaftar
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                                <span>Terdaftar</span>
                                             </span>
                                             <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
                                                 @csrf
@@ -1165,14 +1175,21 @@
                           x-text="modalSchedule.levelLabel"></span>
                     
                     <template x-if="modalSchedule.seriesId">
-                        <span class="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                            🔗 Seri Rutin
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                            </svg>
+                            <span>Seri Rutin</span>
                         </span>
                     </template>
 
                     <template x-if="modalSchedule.streakEnabled">
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
-                            🔥 Streak Aktif
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                            </svg>
+                            <span>Streak Aktif</span>
                         </span>
                     </template>
                 </div>
@@ -1186,7 +1203,11 @@
                 {{-- Detail Box --}}
                 <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📅</span>
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
                         <div>
                             <span class="block font-bold text-slate-900" x-text="modalSchedule.dateFull"></span>
                             <span class="text-slate-500 font-medium" x-text="modalSchedule.time"></span>
@@ -1194,7 +1215,12 @@
                     </div>
 
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📍</span>
+                        <div class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
                         <div class="space-y-1">
                             <span class="block font-bold text-slate-900" x-text="modalSchedule.location"></span>
                             <template x-if="modalSchedule.mapsUrl">
@@ -1209,7 +1235,11 @@
                     </div>
 
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">👥</span>
+                        <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
                         <div>
                             <span class="block font-bold text-slate-900">Kapasitas Slot</span>
                             <span class="text-slate-600" x-text="modalSchedule.capacity ? `${modalSchedule.registeredCount || 0}/${modalSchedule.capacity} peserta terdaftar` : `${modalSchedule.registeredCount || 0} peserta terdaftar · Tanpa batas slot`"></span>
@@ -1228,7 +1258,10 @@
                         <template x-if="modalSchedule.isJoined">
                             <div class="flex items-center gap-2">
                                 <span class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                    ✓ Terdaftar
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Terdaftar</span>
                                 </span>
                                 <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
                                     @csrf
