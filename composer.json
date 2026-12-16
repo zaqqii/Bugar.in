@@ -11,6 +11,7 @@
         "laravel/socialite": "^5.31",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.35",
+        "resend/resend-php": "^1.21",
         "socialiteproviders/apple": "^6.1"
     },
     "require-dev": {

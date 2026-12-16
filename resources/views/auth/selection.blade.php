@@ -249,10 +249,8 @@
 
     <header class="auth-header">
         <div class="auth-logo">
-            <div class="auth-logo-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;">
-                    <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-                </svg>
+            <div class="auth-logo-icon" style="background:#ffffff; border:1px solid #e2e8f0; padding:4px;">
+                <img src="{{ asset('images/brand/logo.png') }}" alt="Bugar.in" style="width:100%; height:100%; object-fit:contain; display:block;">
             </div>
             Bugar.in
         </div>

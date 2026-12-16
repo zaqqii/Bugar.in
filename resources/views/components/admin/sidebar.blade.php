@@ -16,10 +16,8 @@
         {{-- Brand / Header Sidebar --}}
         <div class="flex items-center justify-between px-6 py-5 border-b border-slate-800/80 bg-slate-950/40">
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-200">
-                    <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                    </svg>
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-700/60 flex items-center justify-center p-1 shadow-md shadow-blue-500/15 group-hover:scale-105 transition-transform duration-200">
+                    <img src="{{ asset('images/brand/logo.png') }}" alt="Bugar.in" class="w-full h-full object-contain">
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5">
