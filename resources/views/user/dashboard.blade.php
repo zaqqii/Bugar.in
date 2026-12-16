@@ -622,7 +622,7 @@
                 } catch (e) {}
             }, 3500);
         }
-    }" class="space-y-8 w-full">
+    }" class="space-y-8 w-full max-w-7xl">
 
         {{-- Flash messages --}}
         @if(session('error'))
@@ -968,7 +968,7 @@
                                     <span class="flex items-center gap-0.5 h-1.5">
                                         <template x-for="dot in agendaForDate(date).slice(0, 3)" :key="'dot-' + dot.id">
                                             <span :class="agendaSelectedDate === agendaDateKey(date) ? 'bg-white' : (dot.kind === 'event' ? 'bg-cyan-500' : 'bg-blue-600')"
-                                                class="w-1 h-1 rounded-full"></span>
+                                                  class="w-1 h-1 rounded-full"></span>
                                         </template>
                                     </span>
                                 </button>
@@ -977,18 +977,18 @@
 
                         <div class="pt-3 border-t border-slate-100 space-y-2">
                             <div class="text-xs font-bold text-slate-700"
-                                x-text="new Date(`${agendaSelectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })"></div>
+                                 x-text="new Date(`${agendaSelectedDate}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })"></div>
                             <div x-show="agendaForDate(new Date(`${agendaSelectedDate}T00:00:00`)).length === 0"
-                                class="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-slate-400 text-center">
+                                 class="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-slate-400 text-center">
                                 Tidak ada agenda pada tanggal ini.
                             </div>
                             <template x-for="item in agendaForDate(new Date(`${agendaSelectedDate}T00:00:00`))" :key="'m-list-' + item.id">
                                 <div :class="item.kind === 'event' ? 'border-l-4 border-l-cyan-500' : 'border-l-4 border-l-blue-600'"
-                                    class="rounded-xl border border-slate-200/80 bg-white p-3 space-y-2">
+                                     class="rounded-xl border border-slate-200/80 bg-white p-3 space-y-2">
                                     <div class="flex items-center justify-between gap-2 flex-wrap">
                                         <span :class="item.kind === 'event' ? 'bg-cyan-100 text-cyan-800' : 'bg-blue-100 text-blue-700'"
-                                            class="rounded-full px-2 py-0.5 text-[10px] font-bold"
-                                            x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
+                                              class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                              x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
                                         <span class="text-[11px] font-semibold text-slate-500" x-text="`${item.start} ${item.timezone_label || 'WIB'}`"></span>
                                     </div>
                                     <div class="font-bold text-sm text-slate-900 break-words" x-text="item.title"></div>
@@ -1046,25 +1046,25 @@
 
                                 <template x-for="item in group.items" :key="`${item.id}-${item.occurrenceDate}`">
                                     <div :class="item.kind === 'event' ? 'border-l-4 border-l-cyan-500 bg-cyan-50/20' : 'border-l-4 border-l-blue-600 bg-blue-50/20'"
-                                        class="w-full rounded-xl border border-slate-200/80 p-3.5 sm:p-4 transition hover:border-blue-300 hover:shadow-xs space-y-2.5">
+                                         class="w-full rounded-xl border border-slate-200/80 p-3.5 sm:p-4 transition hover:border-blue-300 hover:shadow-xs space-y-2.5">
                                         <div class="flex items-start justify-between gap-2 flex-wrap">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 <span :class="item.kind === 'event' ? 'bg-cyan-100 text-cyan-800 border-cyan-200' : 'bg-blue-100 text-blue-700 border-blue-200'"
-                                                    class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
-                                                    x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
+                                                      class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+                                                      x-text="item.kind === 'event' ? 'Event' : 'Jadwal Rutin'"></span>
                                                 <span x-show="item.is_paid"
-                                                    class="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold"
-                                                    x-text="`Berbayar · ${item.fee_formatted}`"></span>
+                                                      class="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold"
+                                                      x-text="`Berbayar · ${item.fee_formatted}`"></span>
                                                 <span x-show="item.is_joined"
-                                                    class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold"
-                                                    x-text="item.participant_status_label || 'Sudah Ikut'"></span>
+                                                      class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold"
+                                                      x-text="item.participant_status_label || 'Sudah Ikut'"></span>
                                                 <span x-show="!item.is_joined && item.is_full"
-                                                    class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">
+                                                      class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">
                                                     Penuh
                                                 </span>
                                             </div>
                                             <span class="text-xs font-semibold text-slate-500"
-                                                x-text="`${item.start}${item.end ? '–' + item.end : ''} ${item.timezone_label || 'WIB'}`"></span>
+                                                  x-text="`${item.start}${item.end ? '–' + item.end : ''} ${item.timezone_label || 'WIB'}`"></span>
                                         </div>
 
                                         <div class="min-w-0">
@@ -1078,7 +1078,7 @@
 
                                         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                                             <span class="text-[11px] text-slate-500"
-                                                x-text="item.capacity !== null ? `Sisa ${item.remaining} dari ${item.capacity} slot` : 'Kuota bebas'"></span>
+                                                  x-text="item.capacity !== null ? `Sisa ${item.remaining} dari ${item.capacity} slot` : 'Kuota bebas'"></span>
                                             <button type="button"
                                                     @click="agendaSelectedDate = item.occurrenceDate; agendaSelectedId = item.id; agendaMonth = new Date(`${item.occurrenceDate}T00:00:00`); openScheduleDetail(item)"
                                                     class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer">
@@ -1127,7 +1127,7 @@
                                 {{-- Status join / tombol join berdasarkan item yang dipilih --}}
                                 <div class="mt-3 space-y-2" x-show="agendaSelectedItem">
                                     <div x-show="isJoinedItem(agendaSelectedItem)"
-                                        class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                                         class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
                                         <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                                             <span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
@@ -1195,218 +1195,218 @@
                     </div>
                 </aside>
             </div>
-        </section>
 
-        {{-- MODAL DETAIL JADWAL / AGENDA (diletakkan di luar <section> agar bisa muncul dari tab/section mana pun) --}}
-        <div x-show="scheduleDetailModalOpen"
-            x-cloak
-            class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-            @keydown.escape.window="scheduleDetailModalOpen = false">
-            <template x-if="modalScheduleItem">
-                <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
-                    @click.away="scheduleDetailModalOpen = false">
-                    
-                    {{-- Close button --}}
-                    <button type="button" @click="scheduleDetailModalOpen = false" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-
-                    {{-- Badges --}}
-                    <div class="flex items-center gap-2 flex-wrap pr-8">
-                        <span :class="modalScheduleItem.type === 'latihan_rutin' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold" x-text="modalScheduleItem.type === 'latihan_rutin' ? 'Latihan Rutin' : modalScheduleItem.type"></span>
-                        <span x-show="modalScheduleItem.level_label" :class="modalScheduleItem.level_badge_class || 'bg-slate-100 text-slate-700 border-slate-200'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border" x-text="modalScheduleItem.level_label"></span>
-                        <span x-show="modalScheduleItem.is_recurring" class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 inline-flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+            {{-- MODAL DETAIL JADWAL / AGENDA --}}
+            <div x-show="scheduleDetailModalOpen"
+                 x-cloak
+                 class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                 @keydown.escape.window="scheduleDetailModalOpen = false">
+                <template x-if="modalScheduleItem">
+                    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
+                         @click.away="scheduleDetailModalOpen = false">
+                        
+                        {{-- Close button --}}
+                        <button type="button" @click="scheduleDetailModalOpen = false" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                             </svg>
-                            <span>Seri</span>
-                        </span>
-                        <span x-show="modalScheduleItem.streak_enabled" class="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700 inline-flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
-                            </svg>
-                            <span>Streak Aktif</span>
-                        </span>
-                        <span x-show="modalScheduleItem.is_finished" class="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 inline-flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            <span>Selesai</span>
-                        </span>
-                    </div>
+                        </button>
 
-                    {{-- Judul & Deskripsi --}}
-                    <div>
-                        <h3 class="text-xl font-extrabold text-slate-900 leading-snug" x-text="modalScheduleItem.title"></h3>
-                        <p class="text-xs text-slate-500 mt-1" x-text="modalScheduleItem.description || `Kegiatan olahraga bersama ${modalScheduleItem.community}.`"></p>
-                    </div>
-
-                    {{-- Detail Box --}}
-                    <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
-                        <div class="flex items-start gap-2.5">
-                            <span class="text-base shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        {{-- Badges --}}
+                        <div class="flex items-center gap-2 flex-wrap pr-8">
+                            <span :class="modalScheduleItem.type === 'latihan_rutin' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold" x-text="modalScheduleItem.type === 'latihan_rutin' ? 'Latihan Rutin' : modalScheduleItem.type"></span>
+                            <span x-show="modalScheduleItem.level_label" :class="modalScheduleItem.level_badge_class || 'bg-slate-100 text-slate-700 border-slate-200'" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border" x-text="modalScheduleItem.level_label"></span>
+                            <span x-show="modalScheduleItem.is_recurring" class="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 inline-flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                                 </svg>
+                                <span>Seri</span>
                             </span>
-                            <div>
-                                <span class="block font-bold text-slate-900" x-text="modalScheduleItem.date_formatted || (modalScheduleItem.date ? new Date(`${modalScheduleItem.date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${modalScheduleItem.start} ${modalScheduleItem.timezone_label || 'WIB'}`)"></span>
-                                <span class="text-slate-500 font-medium" x-text="`${modalScheduleItem.start}${modalScheduleItem.end ? ` – ${modalScheduleItem.end}` : ''} ${modalScheduleItem.timezone_label || 'WIB'}`"></span>
+                            <span x-show="modalScheduleItem.streak_enabled" class="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700 inline-flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                                </svg>
+                                <span>Streak Aktif</span>
+                            </span>
+                            <span x-show="modalScheduleItem.is_finished" class="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 inline-flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                </svg>
+                                <span>Selesai</span>
+                            </span>
+                        </div>
+
+                        {{-- Judul & Deskripsi --}}
+                        <div>
+                            <h3 class="text-xl font-extrabold text-slate-900 leading-snug" x-text="modalScheduleItem.title"></h3>
+                            <p class="text-xs text-slate-500 mt-1" x-text="modalScheduleItem.description || `Kegiatan olahraga bersama ${modalScheduleItem.community}.`"></p>
+                        </div>
+
+                        {{-- Detail Box --}}
+                        <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
+                            <div class="flex items-start gap-2.5">
+                                <span class="text-base shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <span class="block font-bold text-slate-900" x-text="modalScheduleItem.date_formatted || (modalScheduleItem.date ? new Date(`${modalScheduleItem.date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${modalScheduleItem.start} ${modalScheduleItem.timezone_label || 'WIB'}`)"></span>
+                                    <span class="text-slate-500 font-medium" x-text="`${modalScheduleItem.start}${modalScheduleItem.end ? ` – ${modalScheduleItem.end}` : ''} ${modalScheduleItem.timezone_label || 'WIB'}`"></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-2.5">
+                                <span class="text-base shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                </span>
+                                <div class="space-y-1 min-w-0">
+                                    <span class="block font-bold text-slate-900 break-words" x-text="modalScheduleItem.location || 'Lokasi belum ditentukan'"></span>
+                                    <div>
+                                        <span class="text-slate-500">Komunitas: </span>
+                                        <a x-show="modalScheduleItem.community_url"
+                                           :href="modalScheduleItem.community_url"
+                                           class="font-bold text-blue-600 hover:underline"
+                                           x-text="modalScheduleItem.community"></a>
+                                        <span x-show="!modalScheduleItem.community_url"
+                                              class="text-slate-600 font-medium"
+                                              x-text="modalScheduleItem.community"></span>
+                                    </div>
+                                    <template x-if="modalScheduleItem.maps_url">
+                                        <a :href="modalScheduleItem.maps_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
+                                            <span>Buka di Google Maps</span>
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                            </svg>
+                                        </a>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                <div class="flex items-start gap-2">
+                                    <span class="shrink-0 text-slate-600 mt-0.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <span class="block font-bold text-slate-900">Kuota &amp; Sisa Slot</span>
+                                        <span class="text-slate-600"
+                                              x-text="modalScheduleItem.capacity !== null ? `${modalScheduleItem.filled || 0}/${modalScheduleItem.capacity} terisi · Sisa ${modalScheduleItem.remaining} slot` : `${modalScheduleItem.filled || 0} peserta · Tanpa batas slot`"></span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="block font-bold text-slate-900">Info Streak</span>
+                                    <span :class="modalScheduleItem.streak_enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'"
+                                          x-text="modalScheduleItem.streak_enabled ? 'Ya (Menambah Streak Mingguan)' : 'Tidak'"></span>
+                                </div>
+
+                                <div x-show="modalScheduleItem.is_paid || modalScheduleItem.kind === 'event'">
+                                    <span class="block font-bold text-slate-900">Biaya Pendaftaran</span>
+                                    <span :class="modalScheduleItem.is_paid ? 'text-amber-700 font-bold' : 'text-emerald-700 font-semibold'"
+                                          x-text="modalScheduleItem.fee_formatted || 'Gratis'"></span>
+                                </div>
+
+                                <div>
+                                    <span class="block font-bold text-slate-900">Status Pendaftaran</span>
+                                    <span class="font-semibold"
+                                          :class="isJoinedItem(modalScheduleItem) ? 'text-emerald-700' : (modalScheduleItem.is_full ? 'text-rose-600' : 'text-slate-600')"
+                                          x-text="isJoinedItem(modalScheduleItem) ? (modalScheduleItem.participant_status_label || 'Sudah Ikut') : (modalScheduleItem.is_full ? 'Penuh' : 'Belum Terdaftar')"></span>
+                                </div>
+
+                                <div x-show="modalScheduleItem.is_paid && isJoinedItem(modalScheduleItem)" class="sm:col-span-2 flex items-center justify-between gap-2 rounded-xl bg-white border border-blue-200 p-2.5">
+                                    <div>
+                                        <span class="block font-bold text-slate-900">Status Pembayaran</span>
+                                        <span class="text-amber-700 font-semibold" x-text="modalScheduleItem.payment_status_label || 'Menunggu Pembayaran'"></span>
+                                    </div>
+                                    <a x-show="modalScheduleItem.payment_url"
+                                       :href="modalScheduleItem.payment_url"
+                                       class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0">
+                                        Halaman Pembayaran &rarr;
+                                    </a>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="flex items-start gap-2.5">
-                            <span class="text-base shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
-                            </span>
-                            <div class="space-y-1 min-w-0">
-                                <span class="block font-bold text-slate-900 break-words" x-text="modalScheduleItem.location || 'Lokasi belum ditentukan'"></span>
-                                <div>
-                                    <span class="text-slate-500">Komunitas: </span>
-                                    <a x-show="modalScheduleItem.community_url"
-                                    :href="modalScheduleItem.community_url"
-                                    class="font-bold text-blue-600 hover:underline"
-                                    x-text="modalScheduleItem.community"></a>
-                                    <span x-show="!modalScheduleItem.community_url"
-                                        class="text-slate-600 font-medium"
-                                        x-text="modalScheduleItem.community"></span>
-                                </div>
-                                <template x-if="modalScheduleItem.maps_url">
-                                    <a :href="modalScheduleItem.maps_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-bold">
-                                        <span>Buka di Google Maps</span>
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                        </svg>
-                                    </a>
+                        {{-- Action Footer --}}
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                            <button type="button" @click="scheduleDetailModalOpen = false" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
+                                Tutup
+                            </button>
+
+                            <div>
+                                {{-- Jika sudah terdaftar --}}
+                                <template x-if="isJoinedItem(modalScheduleItem)">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>Terdaftar</span>
+                                        </span>
+                                        <template x-if="modalScheduleItem && modalScheduleItem.kind === 'schedule' && modalScheduleItem.streak_enabled && (modalScheduleItem.is_today || modalScheduleItem.date === (new Date().toLocaleDateString('sv-SE')) || modalScheduleItem.date === agendaDateKey(new Date())) && !modalScheduleItem.is_finished">
+                                            <button type="button"
+                                                    @click="scheduleDetailModalOpen = false; qrOpenModal(parseInt(modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')), modalScheduleItem.title)"
+                                                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-105 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                </svg>
+                                                <span>Tampilkan QR Check-in</span>
+                                            </button>
+                                        </template>
+                                        <template x-if="modalScheduleItem.kind === 'schedule' && !modalScheduleItem.is_finished">
+                                            <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
+                                                @csrf
+                                                <input type="hidden" name="type" value="schedule">
+                                                <input type="hidden" name="id" :value="modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')">
+                                                <button type="submit" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                                                    Batalkan
+                                                </button>
+                                            </form>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                {{-- Jika belum terdaftar --}}
+                                <template x-if="!isJoinedItem(modalScheduleItem)">
+                                    <div class="space-y-2">
+                                        <template x-if="modalScheduleItem.kind === 'schedule'">
+                                            <form method="POST" :action="`/user/schedules/${modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')}/join`">
+                                                @csrf
+                                                <button type="submit"
+                                                        :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished"
+                                                        :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                                        class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
+                                                        x-text="modalScheduleItem.is_finished ? 'Sesi Telah Selesai' : (modalScheduleItem.is_full ? 'Penuh' : 'Ikuti')">
+                                                </button>
+                                            </form>
+                                        </template>
+                                        <template x-if="modalScheduleItem.kind === 'event'">
+                                            <form method="POST" :action="`/user/events/${modalScheduleItem.id.replace('event-','')}/join`">
+                                                @csrf
+                                                <button type="submit"
+                                                        :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed"
+                                                        :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
+                                                        class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
+                                                        x-text="modalScheduleItem.is_finished ? 'Event Telah Selesai' : (modalScheduleItem.is_registration_closed ? 'Pendaftaran Ditutup' : (modalScheduleItem.is_full ? 'Penuh' : (modalScheduleItem.is_paid ? `Ikuti · ${modalScheduleItem.fee_formatted}` : 'Ikuti')))">
+                                                </button>
+                                            </form>
+                                        </template>
+                                    </div>
                                 </template>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div class="flex items-start gap-2">
-                                <span class="shrink-0 text-slate-600 mt-0.5">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    </svg>
-                                </span>
-                                <div>
-                                    <span class="block font-bold text-slate-900">Kuota &amp; Sisa Slot</span>
-                                    <span class="text-slate-600"
-                                        x-text="modalScheduleItem.capacity !== null ? `${modalScheduleItem.filled || 0}/${modalScheduleItem.capacity} terisi · Sisa ${modalScheduleItem.remaining} slot` : `${modalScheduleItem.filled || 0} peserta · Tanpa batas slot`"></span>
-                                </div>
-                            </div>
-
-                            <div>
-                                <span class="block font-bold text-slate-900">Info Streak</span>
-                                <span :class="modalScheduleItem.streak_enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'"
-                                    x-text="modalScheduleItem.streak_enabled ? 'Ya (Menambah Streak Mingguan)' : 'Tidak'"></span>
-                            </div>
-
-                            <div x-show="modalScheduleItem.is_paid || modalScheduleItem.kind === 'event'">
-                                <span class="block font-bold text-slate-900">Biaya Pendaftaran</span>
-                                <span :class="modalScheduleItem.is_paid ? 'text-amber-700 font-bold' : 'text-emerald-700 font-semibold'"
-                                    x-text="modalScheduleItem.fee_formatted || 'Gratis'"></span>
-                            </div>
-
-                            <div>
-                                <span class="block font-bold text-slate-900">Status Pendaftaran</span>
-                                <span class="font-semibold"
-                                    :class="isJoinedItem(modalScheduleItem) ? 'text-emerald-700' : (modalScheduleItem.is_full ? 'text-rose-600' : 'text-slate-600')"
-                                    x-text="isJoinedItem(modalScheduleItem) ? (modalScheduleItem.participant_status_label || 'Sudah Ikut') : (modalScheduleItem.is_full ? 'Penuh' : 'Belum Terdaftar')"></span>
-                            </div>
-
-                            <div x-show="modalScheduleItem.is_paid && isJoinedItem(modalScheduleItem)" class="sm:col-span-2 flex items-center justify-between gap-2 rounded-xl bg-white border border-blue-200 p-2.5">
-                                <div>
-                                    <span class="block font-bold text-slate-900">Status Pembayaran</span>
-                                    <span class="text-amber-700 font-semibold" x-text="modalScheduleItem.payment_status_label || 'Menunggu Pembayaran'"></span>
-                                </div>
-                                <a x-show="modalScheduleItem.payment_url"
-                                :href="modalScheduleItem.payment_url"
-                                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0">
-                                    Halaman Pembayaran &rarr;
-                                </a>
-                            </div>
-                        </div>
                     </div>
-
-                    {{-- Action Footer --}}
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                        <button type="button" @click="scheduleDetailModalOpen = false" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
-                            Tutup
-                        </button>
-
-                        <div>
-                            {{-- Jika sudah terdaftar --}}
-                            <template x-if="isJoinedItem(modalScheduleItem)">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                        </svg>
-                                        <span>Terdaftar</span>
-                                    </span>
-                                    <template x-if="modalScheduleItem && modalScheduleItem.kind === 'schedule' && modalScheduleItem.streak_enabled && (modalScheduleItem.is_today || modalScheduleItem.date === (new Date().toLocaleDateString('sv-SE')) || modalScheduleItem.date === agendaDateKey(new Date())) && !modalScheduleItem.is_finished">
-                                        <button type="button"
-                                                @click="scheduleDetailModalOpen = false; qrOpenModal(parseInt(modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')), modalScheduleItem.title)"
-                                                class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-105 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                            </svg>
-                                            <span>Tampilkan QR Check-in</span>
-                                        </button>
-                                    </template>
-                                    <template x-if="modalScheduleItem.kind === 'schedule' && !modalScheduleItem.is_finished">
-                                        <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
-                                            @csrf
-                                            <input type="hidden" name="type" value="schedule">
-                                            <input type="hidden" name="id" :value="modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')">
-                                            <button type="submit" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
-                                                Batalkan
-                                            </button>
-                                        </form>
-                                    </template>
-                                </div>
-                            </template>
-
-                            {{-- Jika belum terdaftar --}}
-                            <template x-if="!isJoinedItem(modalScheduleItem)">
-                                <div class="space-y-2">
-                                    <template x-if="modalScheduleItem.kind === 'schedule'">
-                                        <form method="POST" :action="`/user/schedules/${modalScheduleItem.raw_id || modalScheduleItem.id.replace('schedule-','')}/join`">
-                                            @csrf
-                                            <button type="submit"
-                                                    :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished"
-                                                    :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
-                                                    class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
-                                                    x-text="modalScheduleItem.is_finished ? 'Sesi Telah Selesai' : (modalScheduleItem.is_full ? 'Penuh' : 'Ikuti')">
-                                            </button>
-                                        </form>
-                                    </template>
-                                    <template x-if="modalScheduleItem.kind === 'event'">
-                                        <form method="POST" :action="`/user/events/${modalScheduleItem.id.replace('event-','')}/join`">
-                                            @csrf
-                                            <button type="submit"
-                                                    :disabled="modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed"
-                                                    :class="(modalScheduleItem.is_full || modalScheduleItem.is_finished || modalScheduleItem.is_registration_closed) ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'btn-primary'"
-                                                    class="px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-xs"
-                                                    x-text="modalScheduleItem.is_finished ? 'Event Telah Selesai' : (modalScheduleItem.is_registration_closed ? 'Pendaftaran Ditutup' : (modalScheduleItem.is_full ? 'Penuh' : (modalScheduleItem.is_paid ? `Ikuti · ${modalScheduleItem.fee_formatted}` : 'Ikuti')))">
-                                            </button>
-                                        </form>
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-
-                </div>
-            </template>
-        </div>
+                </template>
+            </div>
+        </section>
 
         {{-- ============================================================
              6. LEADERBOARD PER CABANG OLAHRAGA (RF-09)
@@ -2329,10 +2329,10 @@
                         <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Sport Education</span>
                         <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Learn Something New</h3>
                     </div>
-                    <a href="{{ route('user.edukasi.index') }}" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
-                        <span>Buka Semua Edukasi</span>
+                    <button type="button" @click="setSection('edukasi')" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <span>Lihat Semua Edukasi</span>
                         <span aria-hidden="true">&rarr;</span>
-                    </a>
+                    </button>
                 </div>
 
                 @if($publishedEducationArticles->isNotEmpty())
@@ -3288,153 +3288,120 @@
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach($events as $event)
-                        @php
-                            $eventPayload = [
-                                'id' => 'event-' . $event->id,
-                                'raw_id' => $event->id,
-                                'kind' => 'event',
-                                'type' => 'event',
-                                'title' => $event->title,
-                                'description' => $event->description,
-                                'location' => $event->location,
-                                'community' => $event->community?->name ?? 'Komunitas',
-                                'date' => optional($event->event_date)->format('Y-m-d') ?? $event->event_date,
-                                'date_formatted' => \Carbon\Carbon::parse($event->event_date)->translatedFormat('l, d F Y'),
-                                'start' => $event->start_time ?? '',
-                                'end' => $event->end_time ?? '',
-                                'capacity' => $event->capacity ?? null,
-                                'filled' => $event->filled_count ?? 0,
-                                'remaining' => $event->remaining_slots ?? null,
-                                'is_full' => (bool) ($event->is_full ?? false),
-                                'is_finished' => (bool) ($event->is_finished ?? false),
-                                'is_registration_closed' => (bool) ($event->is_registration_closed ?? false),
-                                'is_paid' => ($event->registration_fee ?? 0) > 0,
-                                'fee_formatted' => ($event->registration_fee ?? 0) > 0
-                                    ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.')
-                                    : 'Gratis',
-                                'streak_enabled' => false,
-                            ];
-                        @endphp
-
-                        {{-- 1. TAMBAHKAN @click dan cursor-pointer pada .event-card --}}
-                        <div @click="openScheduleDetail(@js($eventPayload))"
-                            class="event-card cursor-pointer">
-                            {{-- 2. TAMBAHKAN @click dan cursor-pointer juga pada area cover/foto agar klik foto pasti membuka modal --}}
-                            <div @click.stop="openScheduleDetail(@js($eventPayload))"
-                                class="event-card__cover cursor-pointer">
+                        <div class="event-card">
+                            {{-- Cover area dengan orange gradient --}}
+                            <div class="event-card__cover">
                                 @if($event->cover_image ?? false)
                                     <img src="{{ \Illuminate\Support\Str::startsWith($event->cover_image, ['http://', 'https://']) ? $event->cover_image : \Illuminate\Support\Facades\Storage::url($event->cover_image) }}"
-                                        alt="{{ $event->title }}"
-                                        class="w-full h-full object-cover"
-                                        onerror="this.style.display='none'">
+                                         alt="{{ $event->title }}"
+                                         class="w-full h-full object-cover"
+                                         onerror="this.style.display='none'">
                                 @endif
                                 <span class="event-card__type-badge">{{ $event->community?->name ?? 'Event' }}</span>
                             </div>
-
                             <div class="p-5 flex flex-col flex-1 gap-3">
-                                <div>
-                                    <div class="flex items-center justify-between gap-2 mb-2">
-                                        <span class="badge badge--orange text-[10px]">{{ $event->community?->sport_category ?? 'Event' }}</span>
-                                        <span class="text-xs font-bold {{ $event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
-                                            {{ $event->registration_fee > 0 ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.') : 'Gratis' }}
-                                        </span>
-                                    </div>
-                                    <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $event->title }}</h4>
-                                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ $event->description ?? 'Event olahraga terbuka untuk peserta umum.' }}</p>
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="badge badge--orange text-[10px]">{{ $event->community?->sport_category ?? 'Event' }}</span>
+                                    <span class="text-xs font-bold {{ $event->registration_fee > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                        {{ $event->registration_fee > 0 ? 'Rp ' . number_format($event->registration_fee, 0, ',', '.') : 'Gratis' }}
+                                    </span>
+                                </div>
+                                <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $event->title }}</h4>
+                                <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ $event->description ?? 'Event olahraga terbuka untuk peserta umum.' }}</p>
 
-                                    <div class="mt-3 space-y-1.5 text-xs text-slate-500">
-                                        <div class="flex items-center gap-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                            <span>{{ \Carbon\Carbon::parse($event->event_date)->translatedFormat('d F Y') }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                            <span class="truncate">{{ $event->location ?? 'Lokasi belum ditentukan' }}</span>
-                                        </div>
+                                <div class="mt-3 space-y-1.5 text-xs text-slate-500">
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                        <span>{{ \Carbon\Carbon::parse($event->event_date)->translatedFormat('d F Y') }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                        <span class="truncate">{{ $event->location ?? 'Lokasi belum ditentukan' }}</span>
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
-                                    <span class="text-[11px] text-slate-400">Kuota: {{ $event->capacity ?? 'Bebas' }} peserta</span>
+                            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-[11px] text-slate-400">Kuota: {{ $event->capacity ?? 'Bebas' }} peserta</span>
+                                @php
+                                    $morphKey = \App\Models\Event::class . '-' . $event->id;
+                                    $eventParticipant = $userParticipants[$morphKey] ?? null;
+                                @endphp
+                                @if($eventParticipant)
+                                    {{-- Tampilkan status saat ini --}}
                                     @php
-                                        $morphKey = \App\Models\Event::class . '-' . $event->id;
-                                        $eventParticipant = $userParticipants[$morphKey] ?? null;
+                                        $statusColor = match($eventParticipant->status) {
+                                            'waiting_payment' => 'bg-amber-50 border-amber-200 text-amber-800',
+                                            'waiting_list'    => 'bg-blue-50 border-blue-200 text-blue-800',
+                                            'registered'      => 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                                            'attended'        => 'bg-cyan-50 border-cyan-200 text-cyan-800',
+                                            default           => 'bg-slate-50 border-slate-200 text-slate-600',
+                                        };
                                     @endphp
-                                    @if($eventParticipant)
-                                        @php
-                                            $statusColor = match($eventParticipant->status) {
-                                                'waiting_payment' => 'bg-amber-50 border-amber-200 text-amber-800',
-                                                'waiting_list'    => 'bg-blue-50 border-blue-200 text-blue-800',
-                                                'registered'      => 'bg-emerald-50 border-emerald-200 text-emerald-800',
-                                                'attended'        => 'bg-cyan-50 border-cyan-200 text-cyan-800',
-                                                default           => 'bg-slate-50 border-slate-200 text-slate-600',
-                                            };
-                                        @endphp
-                                        <div class="flex flex-col gap-1.5 w-full">
-                                            <div class="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold {{ $statusColor }}">
-                                                @if($eventParticipant->status === 'waiting_payment')
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                                                    </svg>
-                                                @elseif($eventParticipant->status === 'waiting_list')
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                    </svg>
-                                                @elseif(in_array($eventParticipant->status, ['registered', 'attended']))
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                                    </svg>
-                                                @else
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
-                                                        <circle cx="4" cy="4" r="4"/>
-                                                    </svg>
-                                                @endif
-                                                <span>{{ $eventParticipant->statusLabel() }}</span>
-                                            </div>
+                                    <div class="flex flex-col gap-1.5 w-full">
+                                        <div class="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold {{ $statusColor }}">
                                             @if($eventParticipant->status === 'waiting_payment')
-                                                <p class="text-[10px] text-amber-700 leading-relaxed">
-                                                    Selesaikan pembayaran <strong>Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</strong> kepada penyelenggara untuk konfirmasi pendaftaran.
-                                                </p>
-                                                {{-- 3. TAMBAHKAN @click.stop pada link pembayaran --}}
-                                                <a @click.stop href="{{ route('user.payments.show', $eventParticipant) }}" class="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100">Bayar / Lihat pembayaran</a>
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                                                </svg>
                                             @elseif($eventParticipant->status === 'waiting_list')
-                                                <p class="text-[10px] text-blue-600 leading-relaxed">
-                                                    Menunggu konfirmasi dari penyedia komunitas.
-                                                </p>
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                </svg>
+                                            @elseif(in_array($eventParticipant->status, ['registered', 'attended']))
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                            @else
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+                                                    <circle cx="4" cy="4" r="4"/>
+                                                </svg>
                                             @endif
-                                            @if(in_array($eventParticipant->status, ['waiting_list', 'waiting_payment', 'registered']))
-                                                {{-- 4. TAMBAHKAN @click.stop pada form pembatalan --}}
-                                                <form @click.stop method="POST" action="{{ route('user.participation.cancel') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="type" value="event">
-                                                    <input type="hidden" name="id" value="{{ $event->id }}">
-                                                    <button type="submit" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors underline">
-                                                        Batalkan pendaftaran
-                                                    </button>
-                                                </form>
-                                            @endif
+                                            <span>{{ $eventParticipant->statusLabel() }}</span>
                                         </div>
-                                    @else
-                                        @if($event->isFull())
-                                            <span class="text-[11px] font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Penuh</span>
-                                        @else
-                                            {{-- 5. TAMBAHKAN @click.stop pada form pendaftaran --}}
-                                            <form @click.stop method="POST" action="{{ route('user.events.join', $event) }}">
+                                        @if($eventParticipant->status === 'waiting_payment')
+                                            <p class="text-[10px] text-amber-700 leading-relaxed">
+                                                Selesaikan pembayaran <strong>Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</strong> kepada penyelenggara untuk konfirmasi pendaftaran.
+                                            </p>
+                                            <a href="{{ route('user.payments.show', $eventParticipant) }}" class="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100">Bayar / Lihat pembayaran</a>
+                                        @elseif($eventParticipant->status === 'waiting_list')
+                                            <p class="text-[10px] text-blue-600 leading-relaxed">
+                                                Menunggu konfirmasi dari penyedia komunitas.
+                                            </p>
+                                        @endif
+                                        {{-- Tombol batalkan --}}
+                                        @if(in_array($eventParticipant->status, ['waiting_list', 'waiting_payment', 'registered']))
+                                            <form method="POST" action="{{ route('user.participation.cancel') }}">
                                                 @csrf
-                                                @if($event->registration_fee > 0)
-                                                    <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 flex items-center gap-1">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                                                        </svg>
-                                                        <span>Daftar &middot; Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</span>
-                                                    </button>
-                                                @else
-                                                    <button type="submit" class="btn-primary text-[11px] py-1.5 px-3">Daftar Event (Gratis)</button>
-                                                @endif
+                                                <input type="hidden" name="type" value="event">
+                                                <input type="hidden" name="id" value="{{ $event->id }}">
+                                                <button type="submit" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors underline">
+                                                    Batalkan pendaftaran
+                                                </button>
                                             </form>
                                         @endif
+                                    </div>
+                                @else
+                                    @if($event->isFull())
+                                        <span class="text-[11px] font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Penuh</span>
+                                    @else
+                                        <form method="POST" action="{{ route('user.events.join', $event) }}">
+                                            @csrf
+                                            @if($event->registration_fee > 0)
+                                                <button type="submit" class="btn-primary text-[11px] py-1.5 px-3 flex items-center gap-1">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                                                    </svg>
+                                                    <span>Daftar &middot; Rp {{ number_format($event->registration_fee, 0, ',', '.') }}</span>
+                                                </button>
+                                            @else
+                                                <button type="submit" class="btn-primary text-[11px] py-1.5 px-3">Daftar Event (Gratis)</button>
+                                            @endif
+                                        </form>
                                     @endif
-                                </div>
+                                @endif
+                            </div>
                             </div>
                         </div>
                     @endforeach
@@ -4044,7 +4011,7 @@
                                 </span>
                                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-blue-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
                                     <span class="h-1.5 w-1.5 rounded-full {{ $user->email_verified_at ? 'bg-[#10B981]' : 'bg-blue-500' }}"></span>
-                                    {{ $user->email_verified_at ? 'Akun Terverifikasi' : 'Akun Aktif' }}
+                                    {{ $user->email_verified_at ? 'Akun Member' : 'Akun Aktif' }}
                                 </span>
                             </div>
 
@@ -4637,43 +4604,76 @@
         {{-- ============================================================
              7. MODUL 5: MENU EDUKASI KESEHATAN
              ============================================================ --}}
-       <section x-show="activeSection === 'edukasi'" x-cloak class="space-y-6">
-            <div class="glass-card rounded-2xl p-5 sm:p-6 border border-blue-100 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        @php
+            $dashboardPublishedContents = \App\Models\Content::query()
+                ->where('status', 'published')
+                ->orderByDesc('published_at')
+                ->get();
+
+            $cardThemes = [
+                ['border' => 'border-blue-100', 'bar' => 'from-blue-600 to-cyan-400', 'badge' => 'badge--blue', 'link' => 'text-blue-600'],
+                ['border' => 'border-emerald-100', 'bar' => 'from-emerald-500 to-teal-400', 'badge' => 'badge--green', 'link' => 'text-emerald-600'],
+                ['border' => 'border-amber-100', 'bar' => 'from-amber-500 to-orange-400', 'badge' => 'badge--amber', 'link' => 'text-amber-600'],
+            ];
+
+            $typeLabels = [
+                'tip' => 'Tips',
+                'article' => 'Artikel',
+                'announcement' => 'Pengumuman',
+                'news' => 'Berita',
+            ];
+
+            $eduArticleIds = $dashboardPublishedContents->pluck('id')->values();
+        @endphp
+        <section x-show="activeSection === 'edukasi'" x-cloak class="space-y-6"
+                 x-data="{
+                    eduPage: 1,
+                    eduPerPage: 6,
+                    eduIds: @js($eduArticleIds),
+                    get eduTotalPages() {
+                        return Math.max(1, Math.ceil(this.eduIds.length / this.eduPerPage));
+                    },
+                    get eduPageIds() {
+                        const safe = Math.min(Math.max(1, this.eduPage), this.eduTotalPages);
+                        const start = (safe - 1) * this.eduPerPage;
+                        return this.eduIds.slice(start, start + this.eduPerPage);
+                    },
+                    get eduRangeStart() {
+                        if (this.eduIds.length === 0) return 0;
+                        return (this.eduPage - 1) * this.eduPerPage + 1;
+                    },
+                    get eduRangeEnd() {
+                        return Math.min(this.eduIds.length, this.eduPage * this.eduPerPage);
+                    },
+                    setEduPage(page) {
+                        if (typeof page !== 'number') return;
+                        this.eduPage = Math.min(Math.max(1, page), this.eduTotalPages);
+                        this.$nextTick(() => {
+                            this.$refs.eduTop?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        });
+                    }
+                 }">
+            <div x-ref="eduTop" class="glass-card rounded-2xl p-5 sm:p-6 border border-blue-100 shadow-xs flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 tracking-tight">Edukasi &amp; Tips Olahraga</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Panduan praktis menjaga performa tubuh, hidrasi, dan pemulihan dari praktisi olahraga</p>
                 </div>
-                <a href="{{ route('user.edukasi.index') }}" class="text-xs font-bold text-blue-600 hover:underline">Buka Menu Edukasi &rarr;</a>
+                @if($dashboardPublishedContents->isNotEmpty())
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-[11px] font-bold text-blue-700">
+                        {{ $dashboardPublishedContents->count() }} Artikel Tersedia
+                    </span>
+                @endif
             </div>
 
-            {{-- Editorial 3-col: variasi ukuran dan warna kartu --}}
-            @php
-                $dashboardPublishedContents = \App\Models\Content::query()
-                    ->where('status', 'published')
-                    ->orderByDesc('published_at')
-                    ->limit(3)
-                    ->get();
-
-                $cardThemes = [
-                    ['border' => 'border-blue-100', 'bar' => 'from-blue-600 to-cyan-400', 'badge' => 'badge--blue', 'link' => 'text-blue-600'],
-                    ['border' => 'border-emerald-100', 'bar' => 'from-emerald-500 to-teal-400', 'badge' => 'badge--green', 'link' => 'text-emerald-600'],
-                    ['border' => 'border-amber-100', 'bar' => 'from-amber-500 to-orange-400', 'badge' => 'badge--amber', 'link' => 'text-amber-600'],
-                ];
-
-                $typeLabels = [
-                    'tip' => 'Tips',
-                    'article' => 'Artikel',
-                    'announcement' => 'Pengumuman',
-                    'news' => 'Berita',
-                ];
-            @endphp
+            {{-- Editorial 3-col (6 item per halaman dengan Alpine pagination) --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 @forelse($dashboardPublishedContents as $article)
                     @php
                         $theme = $cardThemes[$loop->index % count($cardThemes)];
                         $typeLabel = $typeLabels[$article->type] ?? ucfirst($article->type);
                     @endphp
-                    <div class="glass-card rounded-2xl overflow-hidden border {{ $theme['border'] }} flex flex-col hover:-translate-y-1 transition-transform duration-200">
+                    <div x-show="eduPageIds.includes({{ $article->id }})"
+                         class="glass-card rounded-2xl overflow-hidden border {{ $theme['border'] }} flex flex-col hover:-translate-y-1 transition-transform duration-200">
                         <div class="h-3 bg-gradient-to-r {{ $theme['bar'] }}"></div>
                         <div class="p-6 flex flex-col flex-1">
                             <span class="badge {{ $theme['badge'] }} mb-3 self-start">{{ $typeLabel }}</span>
@@ -4702,6 +4702,48 @@
                         Belum ada konten edukasi yang diterbitkan.
                     </div>
                 @endforelse
+            </div>
+
+            {{-- Alpine Pagination Bar (6 artikel per halaman, tanpa reload) --}}
+            <div x-show="eduTotalPages > 1" x-cloak class="glass-card rounded-2xl p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border border-blue-100/80">
+                <p class="text-xs text-slate-500 font-medium">
+                    Menampilkan <span class="font-bold text-slate-800" x-text="eduRangeStart + '–' + eduRangeEnd"></span> dari <span class="font-bold text-slate-800" x-text="eduIds.length"></span> artikel
+                </p>
+
+                <nav class="flex items-center gap-1.5 flex-wrap justify-center" aria-label="Paginasi Edukasi">
+                    <button type="button"
+                            @click="setEduPage(eduPage - 1)"
+                            :disabled="eduPage <= 1"
+                            :class="eduPage <= 1 ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                        </svg>
+                        <span class="hidden sm:inline">Sebelumnya</span>
+                    </button>
+
+                    <template x-for="p in eduTotalPages" :key="'edu-p-' + p">
+                        <button type="button"
+                                @click="setEduPage(p)"
+                                :aria-current="eduPage === p ? 'page' : false"
+                                :class="eduPage === p
+                                    ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-transparent shadow-sm shadow-blue-500/25'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'"
+                                class="min-w-[34px] h-[34px] px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                x-text="p"></button>
+                    </template>
+
+                    <button type="button"
+                            @click="setEduPage(eduPage + 1)"
+                            :disabled="eduPage >= eduTotalPages"
+                            :class="eduPage >= eduTotalPages ? 'opacity-40 cursor-not-allowed text-slate-400 bg-slate-50' : 'text-slate-700 bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 cursor-pointer active:scale-95'"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-all">
+                        <span class="hidden sm:inline">Berikutnya</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                        </svg>
+                    </button>
+                </nav>
             </div>
         </section>
 
