@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'community_owner' => \App\Http\Middleware\EnsureCommunityOwner::class,
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'active_user' => \App\Http\Middleware\EnsureUserIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

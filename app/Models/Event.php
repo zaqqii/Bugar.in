@@ -40,6 +40,7 @@ class Event extends Model
     'payment_category',
     'payment_method',
     'payment_account',
+    'payment_account_name',
     'organizer_contact',
     ];
 
@@ -70,6 +71,18 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
     public function participants()
     {
         return $this->morphMany(Participant::class, 'participatable');
+    }
+
+    public function payments()
+    {
+        return $this->hasManyThrough(
+            Payment::class,
+            Participant::class,
+            'participatable_id',
+            'participant_id',
+            'id',
+            'id'
+        )->where('participants.participatable_type', self::class);
     }
 
     public function scopeActive($query)
@@ -261,5 +274,38 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
     public function canBeDeleted(): bool
     {
         return $this->status === 'draft' || $this->participants()->count() === 0;
+    }
+
+    /**
+     * Menghitung jendela waktu absensi event berdasarkan zona waktu event.
+     * Hadir: 30 menit sebelum mulai sampai 24 jam setelah waktu selesai.
+     * Tidak Hadir: waktu mulai sampai 24 jam setelah waktu selesai.
+     * Jika end_time kosong, waktu selesai dihitung sebagai akhir hari (23:59:59) pada event_date.
+     *
+     * @return array{starts_at: \Carbon\Carbon, ends_at: \Carbon\Carbon, checkin_start: \Carbon\Carbon, checkin_end: \Carbon\Carbon, noshow_start: \Carbon\Carbon, noshow_end: \Carbon\Carbon, timezone: string}|null
+     */
+    public function attendanceWindow(): ?array
+    {
+        if (! $this->event_date || ! $this->start_time) {
+            return null;
+        }
+
+        $tz = $this->timezoneName();
+        $dateStr = $this->event_date instanceof Carbon ? $this->event_date->format('Y-m-d') : (string) $this->event_date;
+        $startTimeStr = $this->start_time;
+        $endTimeStr = $this->end_time ?: '23:59:59';
+
+        $startsAt = Carbon::parse("{$dateStr} {$startTimeStr}", $tz);
+        $endsAt = Carbon::parse("{$dateStr} {$endTimeStr}", $tz);
+
+        return [
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'checkin_start' => $startsAt->copy()->subMinutes(30),
+            'checkin_end' => $endsAt->copy()->addHours(24),
+            'noshow_start' => $startsAt->copy(),
+            'noshow_end' => $endsAt->copy()->addHours(24),
+            'timezone' => $tz,
+        ];
     }
 }

@@ -5,10 +5,15 @@ namespace App\Http\Controllers\PenyediaKomunitas;
 use App\Exceptions\CheckinException;
 use App\Http\Controllers\Controller;
 use App\Models\Community;
+use App\Models\CommunityBlock;
 use App\Models\Event;
 use App\Models\Participant;
+use App\Models\Payment;
 use App\Models\UserAnnouncement;
 use App\Services\AttendanceService;
+use App\Services\AuditLogger;
+use App\Services\PaymentService;
+use App\Services\UserLevelService;
 use App\Support\NotificationType;
 use App\Support\ProviderActivityOverlap;
 use Illuminate\Http\Request;
@@ -95,6 +100,12 @@ class EventController extends Controller
     public function create()
     {
         $community = Community::where('owner_id', Auth::id())->first();
+
+        if (! $community || ! $community->is_active) {
+            return redirect()->route('penyedia-komunitas.events.index')
+                ->with('error', 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat event baru.' . ($community?->suspended_reason ? ' Alasan: ' . $community->suspended_reason : ''));
+        }
+
         return view('penyedia-komunitas.events.create_event', compact('community'));
     }
 
@@ -106,9 +117,25 @@ class EventController extends Controller
         $user = Auth::user();
         $community = Community::where('owner_id', $user->id)->firstOrFail();
 
+        if (! $community->is_active) {
+            $message = 'Komunitas Anda sedang ditangguhkan dan tidak dapat membuat event baru.' . ($community->suspended_reason ? ' Alasan: ' . $community->suspended_reason : '');
+
+            return back()->withInput()->with('error', $message)->withErrors(['community' => $message]);
+        }
+
         $isDraft = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
         $initialStatus = $isDraft ? 'draft' : 'published';
         $r = $isDraft ? 'nullable' : 'required';
+        $paidRequest = $request->input('is_paid') === '1' || (float) $request->input('registration_fee', 0) > 0;
+        $requestedCategory = $request->input('payment_category');
+        if ($paidRequest && $requestedCategory === 'bank') {
+            $request->merge([
+                'payment_method' => $request->input('payment_method') ?: $community->payment_bank,
+                'payment_account' => $request->input('payment_account') ?: $community->payment_account,
+                'payment_account_name' => $request->input('payment_account_name') ?: $community->payment_account_name,
+            ]);
+        }
+        $mustHavePayment = !$isDraft && $paidRequest;
 
         $validated = $request->validate([
             'title' => 'required|string|max:80',
@@ -127,10 +154,11 @@ class EventController extends Controller
             'capacity_type' => 'nullable|in:limited,unlimited',
             'capacity' => 'nullable|integer|min:1|max:100000',
             'is_paid' => 'nullable|in:0,1',
-            'registration_fee' => 'nullable|numeric|min:0|max:99999999',
-            'payment_category' => 'nullable|in:bank,qris,ewallet,cash',
-            'payment_method' => 'nullable|string|max:100',
-            'payment_account' => 'nullable|string|max:255',
+            'registration_fee' => [$mustHavePayment ? 'required' : 'nullable', 'numeric', $mustHavePayment ? 'min:0.01' : 'min:0', 'max:99999999'],
+            'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
+            'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
+            'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^[\p{L}\s.\'-]+$/u'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -161,13 +189,34 @@ class EventController extends Controller
             'maps_url.max' => 'Link Google Maps maksimal 255 karakter sesuai batas database.',
             'capacity.min' => 'Kuota peserta minimal 1 orang.',
             'capacity.max' => 'Kuota peserta maksimal 100.000 orang.',
-            'registration_fee.min' => 'Biaya pendaftaran tidak boleh bernilai negatif.',
+            'registration_fee.min' => $mustHavePayment ? 'Biaya event berbayar harus lebih besar dari Rp 0.' : 'Biaya pendaftaran tidak boleh bernilai negatif.',
             'registration_fee.max' => 'Biaya pendaftaran maksimal Rp 99.999.999.',
             'payment_method.max' => 'Metode / nama bank maksimal 100 karakter.',
-            'payment_account.max' => 'Nomor rekening / akun pembayaran maksimal 255 karakter.',
+            'payment_category.required' => 'Pilih metode transfer manual bank atau QRIS untuk event berbayar.',
+            'payment_account.required' => 'Nomor VA wajib diisi untuk transfer bank.',
+            'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
+            'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
+            'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
+            'payment_account_name.regex' => 'Nama pemilik rekening hanya boleh berisi huruf (tanpa angka).',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
+
+        if ($mustHavePayment && !in_array($validated['payment_category'], ['bank', 'qris'], true)) {
+            return back()->withInput()->withErrors([
+                'payment_category' => 'Event berbayar hanya mendukung transfer manual bank atau QRIS.',
+            ]);
+        }
+        if (
+            $mustHavePayment
+            && $validated['payment_category'] === 'qris'
+            && !$request->hasFile('qris_image')
+            && !$community->payment_qris_image
+        ) {
+            return back()->withInput()->withErrors([
+                'qris_image' => 'Unggah gambar QRIS atau simpan QRIS default komunitas terlebih dahulu.',
+            ]);
+        }
 
         $overlapChecker = app(ProviderActivityOverlap::class);
         $overlapWarnings = [];
@@ -207,14 +256,22 @@ class EventController extends Controller
             }
         }
 
-        // Upload QRIS Image
+        // Simpan QRIS khusus event bila dipilih; QRIS komunitas dipakai sebagai fallback.
         $qrisPath = null;
-        if ($request->hasFile('qris_image')) {
+        if ($paidRequest && ($validated['payment_category'] ?? null) === 'qris' && $request->hasFile('qris_image')) {
             $disk = config('filesystems.default');
             try {
                 $qrisPath = $request->file('qris_image')->store('events/qris', $disk);
             } catch (\Throwable $e) {
                 Log::error('Gagal mengunggah barcode QRIS ke storage: ' . $e->getMessage());
+                return back()->withInput()->withErrors([
+                    'qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ]);
+            }
+            if (!$qrisPath) {
+                return back()->withInput()->withErrors([
+                    'qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.',
+                ]);
             }
         }
 
@@ -230,12 +287,6 @@ class EventController extends Controller
         if (!empty($validated['timezone'])) {
             $extraInfo[] = "Zona Waktu Acara: " . $validated['timezone'];
         }
-        if (!empty($validated['payment_method'])) {
-            $extraInfo[] = "Metode Pembayaran: " . $validated['payment_method'];
-        }
-        if (!empty($validated['payment_account'])) {
-            $extraInfo[] = "No. Rekening / Tujuan: " . $validated['payment_account'];
-        }
         if (!empty($validated['organizer_contact'])) {
             $extraInfo[] = "Kontak Penyelenggara: " . $validated['organizer_contact'];
         }
@@ -246,14 +297,18 @@ class EventController extends Controller
 
         // Kapasitas dan Biaya
         $capacity = ($request->capacity_type === 'unlimited') ? null : ($validated['capacity'] ?? null);
-        $registrationFee = ($request->is_paid === '1') ? ($validated['registration_fee'] ?? 0) : 0;
+        $registrationFee = $paidRequest ? ($validated['registration_fee'] ?? 0) : 0;
+        $paymentCategory = $paidRequest ? ($validated['payment_category'] ?? null) : null;
+        $paymentMethod = $paymentCategory === 'bank' ? ($validated['payment_method'] ?? null) : null;
+        $paymentAccount = $paymentCategory === 'bank' ? ($validated['payment_account'] ?? null) : null;
+        $paymentAccountName = $paymentCategory === 'bank' ? ($validated['payment_account_name'] ?? null) : null;
 
         // Generate Unique Slug
         $slug = Str::slug($validated['title']) . '-' . Str::lower(Str::random(6));
 
         // Create Event
         $blockingOverlaps = [];
-        DB::transaction(function () use ($community, $validated, $overlapChecker, &$blockingOverlaps, $slug, $description, $coverPath, $qrisPath, $capacity, $registrationFee, $requirements, $isDraft, $initialStatus) {
+        DB::transaction(function () use ($community, $validated, $overlapChecker, &$blockingOverlaps, $slug, $description, $coverPath, $qrisPath, $capacity, $registrationFee, $paymentCategory, $paymentMethod, $paymentAccount, $paymentAccountName, $requirements, $isDraft, $initialStatus) {
             Community::whereKey($community->id)->lockForUpdate()->firstOrFail();
 
             if (!empty($validated['event_date']) && !empty($validated['start_time'])) {
@@ -285,6 +340,10 @@ class EventController extends Controller
                 'end_time' => $validated['end_time'] ?? null,
                 'capacity' => $capacity,
                 'registration_fee' => $registrationFee,
+                'payment_category' => $paymentCategory,
+                'payment_method' => $paymentMethod,
+                'payment_account' => $paymentAccount,
+                'payment_account_name' => $paymentAccountName,
                 'requirements' => $requirements ?: null,
                 'registration_open_at' => $isDraft ? null : now(),
                 'registration_close_at' => $validated['registration_close_at'] ?? null,
@@ -339,6 +398,18 @@ class EventController extends Controller
         }
 
         $community = $event->community;
+        $isDraftAction = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
+        $willPublish = $event->status !== 'draft' || !$isDraftAction;
+        $paidRequest = $request->input('is_paid') === '1' || (float) $request->input('registration_fee', 0) > 0;
+        $requestedCategory = $request->input('payment_category');
+        if ($paidRequest && $requestedCategory === 'bank') {
+            $request->merge([
+                'payment_method' => $request->input('payment_method') ?: ($event->payment_method ?: $community->payment_bank),
+                'payment_account' => $request->input('payment_account') ?: ($event->payment_account ?: $community->payment_account),
+                'payment_account_name' => $request->input('payment_account_name') ?: ($event->payment_account_name ?: $community->payment_account_name),
+            ]);
+        }
+        $mustHavePayment = $willPublish && $paidRequest;
 
         $validated = $request->validate([
             'title' => 'required|string|max:80',
@@ -346,6 +417,7 @@ class EventController extends Controller
             'description' => 'required|string|max:5000',
             'rundown' => 'nullable|string|max:5000',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'qris_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'event_date' => 'required|date',
             'registration_close_at' => 'required|date|before_or_equal:event_date',
             'timezone' => 'nullable|string|in:WIB,WITA,WIT',
@@ -356,9 +428,11 @@ class EventController extends Controller
             'capacity_type' => 'nullable|string|in:limited,unlimited',
             'capacity' => 'nullable|integer|min:1|max:100000',
             'is_paid' => 'nullable|string|in:0,1',
-            'registration_fee' => 'nullable|numeric|min:0|max:99999999',
-            'payment_method' => 'nullable|string|max:100',
-            'payment_account' => 'nullable|string|max:255',
+            'registration_fee' => [$mustHavePayment ? 'required' : 'nullable', 'numeric', $mustHavePayment ? 'min:0.01' : 'min:0', 'max:99999999'],
+            'payment_category' => [$mustHavePayment ? 'required' : 'nullable', 'in:bank,qris,ewallet,cash'],
+            'payment_method' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:100'],
+            'payment_account' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'regex:/^[0-9]{6,20}$/'],
+            'payment_account_name' => ['exclude_unless:payment_category,bank', $mustHavePayment ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^[\p{L}\s.\'-]+$/u'],
             'requirements' => 'nullable|string|max:5000',
             'organizer_contact' => 'nullable|string|max:255',
             'action' => 'nullable|string|in:draft,publish',
@@ -374,6 +448,9 @@ class EventController extends Controller
             'cover_image.image' => 'File foto sampul harus berupa gambar.',
             'cover_image.mimes' => 'Format gambar sampul harus bertipe JPG, JPEG, PNG, atau WEBP.',
             'cover_image.max' => 'Ukuran foto sampul maksimal 2MB. Foto yang Anda pilih terlalu besar dan ditolak.',
+            'qris_image.image' => 'File barcode QRIS harus berupa gambar.',
+            'qris_image.mimes' => 'Format foto QRIS harus JPG, PNG, atau WEBP.',
+            'qris_image.max' => 'Ukuran QRIS maksimal 2MB.',
             'event_date.required' => 'Tanggal pelaksanaan event wajib diisi.',
             'event_date.date' => 'Format tanggal pelaksanaan event tidak valid.',
             'registration_close_at.required' => 'Batas penutupan pendaftaran wajib diisi.',
@@ -386,13 +463,36 @@ class EventController extends Controller
             'maps_url.max' => 'Link Google Maps maksimal 255 karakter sesuai batas database.',
             'capacity.min' => 'Kuota peserta minimal 1 orang.',
             'capacity.max' => 'Kuota peserta maksimal 100.000 orang.',
-            'registration_fee.min' => 'Biaya pendaftaran tidak boleh bernilai negatif.',
+            'registration_fee.min' => $mustHavePayment ? 'Biaya event berbayar harus lebih besar dari Rp 0.' : 'Biaya pendaftaran tidak boleh bernilai negatif.',
             'registration_fee.max' => 'Biaya pendaftaran maksimal Rp 99.999.999.',
             'payment_method.max' => 'Metode / nama bank maksimal 100 karakter.',
-            'payment_account.max' => 'Nomor rekening / akun pembayaran maksimal 255 karakter.',
+            'payment_category.required' => 'Pilih metode transfer manual bank atau QRIS untuk event berbayar.',
+            'registration_fee.required' => 'Nominal biaya pendaftaran wajib diisi untuk event berbayar.',
+            'payment_account.required' => 'Nomor VA wajib diisi untuk transfer bank.',
+            'payment_account.regex' => 'Nomor VA harus berupa 6 sampai 20 digit angka.',
+            'payment_account_name.required' => 'Nama pemilik rekening wajib diisi untuk transfer bank.',
+            'payment_account_name.max' => 'Nama pemilik rekening maksimal 255 karakter.',
+            'payment_account_name.regex' => 'Nama pemilik rekening hanya boleh berisi huruf (tanpa angka).',
             'requirements.max' => 'Syarat & ketentuan peserta maksimal 5.000 karakter.',
             'organizer_contact.max' => 'Kontak penyelenggara maksimal 255 karakter.',
         ]);
+
+        if ($mustHavePayment && !in_array($validated['payment_category'], ['bank', 'qris'], true)) {
+            return back()->withInput()->withErrors([
+                'payment_category' => 'Event berbayar hanya mendukung transfer manual bank atau QRIS.',
+            ]);
+        }
+        if (
+            $mustHavePayment
+            && $validated['payment_category'] === 'qris'
+            && !$request->hasFile('qris_image')
+            && !$event->qris_image
+            && !$community->payment_qris_image
+        ) {
+            return back()->withInput()->withErrors([
+                'qris_image' => 'Unggah gambar QRIS atau simpan QRIS default komunitas terlebih dahulu.',
+            ]);
+        }
 
         $overlapChecker = app(ProviderActivityOverlap::class);
         $overlaps = $overlapChecker->inspect(
@@ -408,8 +508,6 @@ class EventController extends Controller
         }
         $overlapWarnings = $overlaps['warnings'];
 
-        $isDraftAction = ($request->input('action') === 'draft') || ($request->input('status') === 'draft');
-
         // Status logic on update:
         // Event yang sudah terbit / bukan draft tidak boleh dikembalikan ke status draft
         if ($event->status === 'draft') {
@@ -419,7 +517,7 @@ class EventController extends Controller
         }
 
         // Pengecekan komunitas verified jika event berbayar dan akan dipublikasikan / sedang terbit
-        $isPaidEvent = ($request->is_paid === '1') || ((float) ($validated['registration_fee'] ?? 0) > 0);
+        $isPaidEvent = $paidRequest;
         if ($newStatus !== 'draft' && $isPaidEvent && !$community->isVerified()) {
             return back()->withInput()->withErrors([
                 'is_paid' => 'Komunitas Anda belum terverifikasi. Hanya komunitas terverifikasi yang dapat membuat event berbayar (tiket).',
@@ -464,12 +562,6 @@ class EventController extends Controller
         if (!empty($validated['timezone'])) {
             $extraInfo[] = "Zona Waktu Acara: " . $validated['timezone'];
         }
-        if (!empty($validated['payment_method'])) {
-            $extraInfo[] = "Metode Pembayaran: " . $validated['payment_method'];
-        }
-        if (!empty($validated['payment_account'])) {
-            $extraInfo[] = "No. Rekening / Tujuan: " . $validated['payment_account'];
-        }
         if (!empty($validated['organizer_contact'])) {
             $extraInfo[] = "Kontak Penyelenggara: " . $validated['organizer_contact'];
         }
@@ -478,7 +570,26 @@ class EventController extends Controller
             $requirements = trim($requirements . "\n\n--- INFORMASI PENDAFTARAN & KONTAK ---\n" . implode("\n", $extraInfo));
         }
 
-        $registrationFee = ($request->is_paid === '1') ? ($validated['registration_fee'] ?? 0) : 0;
+        $registrationFee = $paidRequest ? ($validated['registration_fee'] ?? 0) : 0;
+        $paymentCategory = $paidRequest ? ($validated['payment_category'] ?? null) : null;
+        $paymentMethod = $paymentCategory === 'bank' ? ($validated['payment_method'] ?? null) : null;
+        $paymentAccount = $paymentCategory === 'bank' ? ($validated['payment_account'] ?? null) : null;
+        $paymentAccountName = $paymentCategory === 'bank' ? ($validated['payment_account_name'] ?? null) : null;
+        $oldQrisPath = $event->qris_image;
+        $qrisPath = $oldQrisPath;
+        if (!$paidRequest || $paymentCategory !== 'qris') {
+            $qrisPath = null;
+        } elseif ($request->hasFile('qris_image')) {
+            try {
+                $qrisPath = $request->file('qris_image')->store('events/qris', config('filesystems.default'));
+            } catch (\Throwable $e) {
+                Log::error('Gagal mengunggah barcode QRIS event: ' . $e->getMessage());
+                return back()->withInput()->withErrors(['qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.']);
+            }
+            if (!$qrisPath) {
+                return back()->withInput()->withErrors(['qris_image' => 'QRIS gagal disimpan. Silakan coba lagi.']);
+            }
+        }
 
         $updateData = [
             'title' => $validated['title'],
@@ -492,6 +603,11 @@ class EventController extends Controller
             'end_time' => $validated['end_time'] ?? null,
             'capacity' => $capacity,
             'registration_fee' => $registrationFee,
+            'payment_category' => $paymentCategory,
+            'payment_method' => $paymentMethod,
+            'payment_account' => $paymentAccount,
+            'payment_account_name' => $paymentAccountName,
+            'qris_image' => $qrisPath,
             'requirements' => $requirements ?: null,
             'registration_close_at' => $validated['registration_close_at'],
             'status' => $newStatus,
@@ -522,7 +638,14 @@ class EventController extends Controller
         });
 
         if ($blockingOverlaps !== []) {
+            if ($qrisPath && $qrisPath !== $oldQrisPath) {
+                Storage::disk(config('filesystems.default'))->delete($qrisPath);
+            }
             return back()->withInput()->withErrors(['event_date' => implode(' ', $blockingOverlaps)]);
+        }
+
+        if ($oldQrisPath && $oldQrisPath !== $qrisPath) {
+            Storage::disk(config('filesystems.default'))->delete($oldQrisPath);
         }
 
         $redirect = redirect()->route('penyedia-komunitas.events.index')
@@ -540,6 +663,21 @@ class EventController extends Controller
         if (!$event->canBePublished()) {
             return redirect()->route('penyedia-komunitas.events.index')
                 ->with('error', 'Hanya event dengan status Draft yang dapat dipublikasikan.');
+        }
+
+        if ((float) $event->registration_fee > 0) {
+            $community = $event->community;
+            $hasBankDestination = $event->payment_category === 'bank'
+                && filled($event->payment_method ?: $community?->payment_bank)
+                && preg_match('/^[0-9]{6,20}$/', (string) ($event->payment_account ?: $community?->payment_account))
+                && filled($event->payment_account_name ?: $community?->payment_account_name);
+            $hasQrisDestination = $event->payment_category === 'qris'
+                && filled($event->qris_image ?: $community?->payment_qris_image);
+
+            if (!$hasBankDestination && !$hasQrisDestination) {
+                return redirect()->route('penyedia-komunitas.events.index')
+                    ->with('error', 'Lengkapi tujuan transfer manual bank atau QRIS sebelum mempublikasikan event berbayar.');
+            }
         }
 
         if ($event->registration_fee > 0 && !$event->community->isVerified()) {
@@ -776,29 +914,245 @@ class EventController extends Controller
         }
     }
 
-    public function show(Event $event)
+    /**
+     * Menampilkan halaman kelola peserta event untuk penyedia komunitas (UI-EVT-01).
+     * Menampilkan daftar peserta terdaftar, ringkasan per status, filter,
+     * status kapasitas, serta kontrol aksi Hadir dan Tidak Hadir.
+     */
+    public function show(Request $request, Event $event, ?UserLevelService $levelService = null)
     {
-        $event = $this->own($event);
+        $levelService ??= app(UserLevelService::class);
+        $this->authorizeEventOwnership($event);
 
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        if ((float) $event->registration_fee > 0) {
+            DB::transaction(function () use ($event): void {
+                $lockedEvent = Event::query()
+                    ->whereKey($event->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                app(PaymentService::class)->expireOverdueForEvent($lockedEvent);
+            });
+
+            $event->refresh();
+        }
+
+        // Ringkasan jumlah per status dalam SATU query agregat (tanpa N+1)
+        $rawCounts = Participant::where('participatable_type', Event::class)
+            ->where('participatable_id', $event->id)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusCounts = [
+            'total'           => (int) $rawCounts->sum(),
+            'registered'      => (int) ($rawCounts['registered'] ?? 0),
+            'attended'        => (int) ($rawCounts['attended'] ?? 0),
+            'no_show'         => (int) ($rawCounts['no_show'] ?? 0),
+            'waiting_payment' => (int) ($rawCounts['waiting_payment'] ?? 0),
+            'waiting_list'    => (int) ($rawCounts['waiting_list'] ?? 0),
+            'cancelled'       => (int) ($rawCounts['cancelled'] ?? 0),
+        ];
+
+        // Validasi filter status (hanya nilai status yang diizinkan)
+        $allowedStatuses = ['registered', 'attended', 'no_show', 'waiting_payment', 'waiting_list', 'cancelled'];
+        $filterStatus = $request->query('status');
+        if (!in_array($filterStatus, $allowedStatuses, true)) {
+            $filterStatus = null;
+        }
+        $participantSearch = trim((string) $request->query('search', ''));
+
+        $level5MinPoints = (int) config('points.levels.5.min_points', 2000);
+        $isPaidEvent = (float) $event->registration_fee > 0;
+
+        // Query peserta: privasi ketat (hanya id, name, avatar, total_points untuk hitung level),
+        // muat relasi pembayaran untuk event berbayar, prioritaskan peserta Level 5 paling atas,
+        // lalu urut participants.registered_at desc, paginasi 20
+        $participantRelations = [
+            'user' => function ($q) {
+                $q->select('id', 'name', 'avatar', 'total_points');
+            },
+            'attendance' => function ($q) {
+                $q->select('id', 'participant_id', 'check_in_at', 'method');
+            },
+        ];
+        if ($isPaidEvent) {
+            $participantRelations['payments'] = fn($q) => $q
+                ->where('purpose', Payment::PURPOSE_EVENT_REGISTRATION)
+                ->orderByDesc('id');
+        }
+
+        $participantsQuery = $event->participants()
+            ->leftJoin('users', 'participants.user_id', '=', 'users.id')
+            ->select('participants.*')
+            ->with($participantRelations)
+            ->orderByRaw('CASE WHEN COALESCE(users.total_points, 0) >= ? THEN 0 ELSE 1 END ASC', [$level5MinPoints])
+            ->orderBy('participants.registered_at', 'desc');
+
+        if ($filterStatus !== null) {
+            $participantsQuery->where('participants.status', $filterStatus);
+        }
+
+        if ($participantSearch !== '') {
+            $participantsQuery->whereRaw('LOWER(users.name) LIKE ?', ['%' . mb_strtolower($participantSearch) . '%']);
+        }
+
+        $participants = $participantsQuery->paginate(20)->withQueryString();
+
+        $now = Carbon::now(config('app.timezone', 'Asia/Jakarta'));
+        $eventSeatsTaken = $event->seatsTaken();
+        $approvalCapacityAvailable = $event->capacity === null || $eventSeatsTaken <= $event->capacity;
+        $paymentDisplay = $participants->getCollection()->mapWithKeys(function ($participant) use ($isPaidEvent, $now, $approvalCapacityAvailable): array {
+            $payment = $isPaidEvent ? $participant->payments->first() : null;
+            $deadline = $payment?->expires_at;
+            $deadlineIsRelevant = $payment
+                && $deadline
+                && (
+                    ($participant->status === 'waiting_payment'
+                        && in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true))
+                    || $payment->status === Payment::STATUS_EXPIRED
+                );
+            $deadlineText = $deadlineIsRelevant
+                ? $deadline->copy()->timezone(config('app.timezone', 'Asia/Jakarta'))->locale('id')->translatedFormat('d M Y, H:i') . ' WIB'
+                : null;
+            $remainingLabel = null;
+
+            if (
+                $payment
+                && in_array($payment->status, [Payment::STATUS_AWAITING_PROOF, Payment::STATUS_REJECTED], true)
+                && $participant->status === 'waiting_payment'
+                && $deadline
+            ) {
+                $remainingMinutes = max(0, (int) ceil(($deadline->getTimestamp() - $now->getTimestamp()) / 60));
+                if ($remainingMinutes < 1) {
+                    $remainingLabel = 'Kurang dari 1 menit';
+                } else {
+                    $hours = intdiv($remainingMinutes, 60);
+                    $minutes = $remainingMinutes % 60;
+                    $remainingLabel = 'Sisa ' . ($hours > 0 ? $hours . ' jam' : '')
+                        . ($hours > 0 && $minutes > 0 ? ' ' : '')
+                        . ($minutes > 0 ? $minutes . ' menit' : '');
+                }
+            }
+
+            $paymentExpired = $payment?->status === Payment::STATUS_EXPIRED;
+            $reviewExpiredAndReleased = $payment?->status === Payment::STATUS_PROOF_UPLOADED
+                && $participant->status === 'cancelled'
+                && $payment->isReviewSlaExpired();
+
+            return [$participant->id => [
+                'payment' => $payment,
+                'deadline' => $deadlineText,
+                'remaining' => $remainingLabel,
+                'slot_released_message' => $paymentExpired
+                    ? 'Waktu pembayaran habis, slot sudah dilepas.'
+                    : ($reviewExpiredAndReleased ? 'Waktu pemeriksaan habis, slot sudah dilepas.' : null),
+                'can_approve' => $payment?->status === Payment::STATUS_PROOF_UPLOADED
+                    && $participant->status === 'waiting_payment'
+                    && $approvalCapacityAvailable,
+            ]];
+        });
+
+        $participantUserIds = $participants->getCollection()->pluck('user_id')->filter()->unique()->values();
+        $activeBlocks = $participantUserIds->isEmpty()
+            ? collect()
+            : CommunityBlock::query()
+                ->where('community_id', $event->community_id)
+                ->whereIn('user_id', $participantUserIds)
+                ->active()
+                ->get(['user_id', 'blocked_until'])
+                ->keyBy('user_id');
+        $participantBlockDisplay = $participants->getCollection()->mapWithKeys(function ($participant) use ($activeBlocks): array {
+            $block = $activeBlocks->get($participant->user_id);
+
+            return [$participant->id => [
+                'is_blocked' => $block !== null,
+                'label' => $block
+                    ? ($block->isPermanent()
+                        ? 'Diblokir tanpa batas waktu (blokir lama).'
+                        : 'Diblokir sampai ' . $block->blockedUntilFormatted() . ' WIB')
+                    : null,
+            ]];
+        });
+
+        $participantLevels = $participants->getCollection()->mapWithKeys(function ($p) use ($levelService) {
+            return [$p->id => $levelService->levelFromPoints((int) ($p->user->total_points ?? 0))];
+        });
+
+        // Nilai kapasitas dari helper model Event (bukan perhitungan di Blade)
+        $capacity = [
+            'filled'     => $eventSeatsTaken,
+            'remaining'  => $event->remainingSeats(),
+            'is_full'    => $event->isFull(),
+            'percentage' => $event->fillPercentage(),
+            'limit'      => $event->capacity,
+        ];
+        $canDeleteEvent = $event->status === 'draft' || $statusCounts['total'] === 0;
+        $parsed = $this->parseEventFields($event);
+
+        // Flag jendela waktu dari Event::attendanceWindow() (read-only)
+        $window = $event->attendanceWindow();
+        $isCheckinOpen = false;
+        $isNoshowOpen = false;
+        $windowMessage = null;
+
+        if ($window) {
+            $tz = $window['timezone'];
+            $now = Carbon::now($tz);
+            $tzLabel = $event->timezoneLabel();
+
+            $isCheckinOpen = $now->between($window['checkin_start'], $window['checkin_end']);
+            $isNoshowOpen = $now->between($window['noshow_start'], $window['noshow_end']);
+
+            if ($now->lt($window['checkin_start'])) {
+                $windowMessage = 'Presensi manual belum dibuka. Dibuka mulai pukul ' . $window['checkin_start']->format('H:i') . ' ' . $tzLabel . ' (30 menit sebelum acara).';
+            } elseif ($now->gt($window['checkin_end'])) {
+                $windowMessage = 'Batas waktu presensi manual event telah berakhir pada ' . $window['checkin_end']->format('H:i') . ' ' . $tzLabel . '.';
+            }
+        } else {
+            $windowMessage = 'Jadwal pelaksanaan event belum ditentukan secara lengkap.';
+        }
+
+        $isActionable = in_array($event->status, ['published', 'registration_closed', 'ongoing', 'completed'], true)
+            && $event->is_active
+            && !$event->trashed();
+
+        $windowInfo = [
+            'has_window'      => $window !== null,
+            'is_checkin_open' => $isCheckinOpen,
+            'is_noshow_open'  => $isNoshowOpen,
+            'is_actionable'   => $isActionable,
+            'message'         => $windowMessage,
+            'timezone_label'  => $event->timezoneLabel(),
+        ];
+
+        return view('penyedia-komunitas.events.show_event', compact(
+            'event',
+            'participants',
+            'participantLevels',
+            'paymentDisplay',
+            'participantBlockDisplay',
+            'statusCounts',
+            'filterStatus',
+            'capacity',
+            'isPaidEvent',
+            'canDeleteEvent',
+            'windowInfo',
+            'participantSearch',
+            'parsed'
+        ));
     }
 
-    public function manage(Event $event)
+    public function manage(Request $request, Event $event)
     {
-        $event = $this->own($event);
-
-        return view(
-            'penyedia-komunitas.events.show_event',
-            compact('event')
-        );
+        return $this->show($request, $event);
     }
 
     /**
      * Memproses absensi manual (Hadir) untuk peserta event oleh penyedia komunitas.
      * Menggunakan AttendanceService untuk mencatat kehadiran dan poin.
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta dan jendela waktu diserahkan ke AttendanceService.
      */
     public function checkinManual(
         Request $request,
@@ -808,29 +1162,20 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show, attended, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::checkIn()
 
         try {
             $result = $attendanceService->checkIn($participant, Auth::user(), 'manual');
@@ -865,12 +1210,13 @@ class EventController extends Controller
             }
             return back()->with('success', $msg);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -887,7 +1233,9 @@ class EventController extends Controller
 
     /**
      * Memproses penandaan Tidak Hadir (no_show) untuk peserta event oleh penyedia komunitas.
-     * Catatan: Memerlukan method markNoShow pada AttendanceService (ketergantungan Rifat).
+     * Guard status: hanya memvalidasi keanggotaan event (participatable_type/id).
+     * Semua aturan status peserta (termasuk idempoten no_show, tolak attended)
+     * dan jendela waktu diserahkan ke AttendanceService::markNoShow().
      */
     public function markNoShow(
         Request $request,
@@ -897,60 +1245,41 @@ class EventController extends Controller
     ) {
         $this->authorizeEventOwnership($event);
 
+        // Pre-check: peserta harus benar-benar milik event ini (diperlukan untuk keamanan)
         if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'wrong_session',
                     'message' => 'Peserta tidak terdaftar pada event ini.',
-                ], 400);
+                ], 422);
             }
             return back()->with('error', 'Peserta tidak terdaftar pada event ini.');
         }
 
-        if ($participant->status !== 'registered') {
-            $label = method_exists($participant, 'statusLabel') ? $participant->statusLabel() : $participant->status;
-            $msg = "Peserta tidak dapat ditandai tidak hadir karena status saat ini adalah '{$label}'.";
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_registered',
-                    'message' => $msg,
-                ], 400);
-            }
-            return back()->with('error', $msg);
-        }
-
-        if (!method_exists($attendanceService, 'markNoShow')) {
-            $msg = 'Fitur penandaan Tidak Hadir belum didukung oleh AttendanceService di backend.';
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'error_code' => 'not_implemented',
-                    'message' => $msg,
-                ], 501);
-            }
-            return back()->with('error', $msg);
-        }
+        // Semua validasi status (registered, no_show idempoten, attended ditolak, waiting_*, cancelled)
+        // dan jendela waktu diserahkan ke AttendanceService::markNoShow()
 
         try {
             $result = $attendanceService->markNoShow($participant, Auth::user());
-            $user = $participant->user;
+            $user = $result['user'] ?? $participant->user;
+            $message = $result['message'] ?? "Peserta {$user->name} berhasil ditandai Tidak Hadir.";
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => "Peserta {$user->name} berhasil ditandai Tidak Hadir.",
+                    'message' => $message,
                 ]);
             }
-            return back()->with('success', "Peserta {$user->name} berhasil ditandai Tidak Hadir.");
+            return back()->with('success', $message);
         } catch (CheckinException $e) {
+            $httpStatus = $this->checkinExceptionToHttpStatus($e->getErrorCode());
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => $e->getErrorCode(),
                     'message' => $e->getMessage(),
-                ], 400);
+                ], $httpStatus);
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -963,5 +1292,82 @@ class EventController extends Controller
             }
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Memetakan kode galat CheckinException ke status HTTP yang sesuai.
+     * Kode yang tidak dikenal menghasilkan 422 (bukan 500).
+     */
+    protected function checkinExceptionToHttpStatus(string $errorCode): int
+    {
+        return match ($errorCode) {
+            'forbidden'            => 403,
+            'blocked'              => 403,
+            'wrong_session'        => 422,
+            'invalid_event_time'   => 422,
+            'outside_window'       => 422,
+            'not_registered'       => 409,
+            'already_checked_in'   => 409,
+            'cannot_mark_no_show'  => 409,
+            'session_cancelled'    => 409,
+            default                => 422,
+        };
+    }
+
+    /**
+     * Blokir peserta event dari komunitas selama 1 hari (tidak membatalkan pendaftaran event yang sudah ada).
+     */
+    public function blockParticipant(Request $request, Event $event, Participant $participant)
+    {
+        $this->authorizeEventOwnership($event);
+
+        if ($participant->participatable_type !== Event::class || (int) $participant->participatable_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = filled($validated['reason'] ?? null)
+            ? trim($validated['reason'])
+            : 'Diblokir oleh pengelola komunitas.';
+
+        $community = $event->community;
+        $userId = $participant->user_id;
+
+        DB::transaction(function () use ($community, $userId, $reason): void {
+            $block = CommunityBlock::where('community_id', $community->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            $oldValues = $block ? [
+                'blocked_by' => $block->blocked_by,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+            ] : null;
+
+            if (! $block) {
+                $block = new CommunityBlock();
+                $block->community_id = $community->id;
+                $block->user_id = $userId;
+            }
+
+            $block->blocked_by = Auth::id();
+            $block->reason = $reason;
+            $block->blocked_until = now()->addDay();
+            $block->save();
+
+            AuditLogger::record('community.participant_blocked', $block, $oldValues, [
+                'community_id' => $community->id,
+                'user_id' => $userId,
+                'reason' => $block->reason,
+                'blocked_until' => $block->blocked_until?->toIso8601String(),
+                'source' => 'event',
+            ]);
+        });
+
+        return back()->with('success', 'Pengguna berhasil diblokir selama 1 hari dari komunitas ini. Pendaftaran event yang sudah ada tidak dibatalkan.');
     }
 }

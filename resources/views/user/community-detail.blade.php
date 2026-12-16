@@ -5,19 +5,18 @@
 @section('content')
 @php
     $commCategory = strtolower($community->sport_category ?? 'default');
+    // Fallback cover per sport_category (design.md 4.3)
     $categoryGradients = [
-        'futsal'     => 'from-blue-900 via-blue-800 to-blue-600',
-        'basket'     => 'from-amber-900 via-orange-700 to-amber-600',
-        'basketball' => 'from-amber-900 via-orange-700 to-amber-600',
-        'badminton'  => 'from-emerald-900 via-teal-700 to-emerald-600',
-        'lari'       => 'from-blue-900 via-indigo-800 to-cyan-600',
-        'running'    => 'from-blue-900 via-indigo-800 to-cyan-600',
-        'renang'     => 'from-sky-900 via-cyan-700 to-blue-600',
-        'swimming'   => 'from-sky-900 via-cyan-700 to-blue-600',
-        'yoga'       => 'from-fuchsia-900 via-pink-700 to-rose-600',
-        'sepeda'     => 'from-blue-900 via-teal-700 to-emerald-600',
-        'cycling'    => 'from-blue-900 via-teal-700 to-emerald-600',
-        'default'    => 'from-blue-900 via-blue-700 to-cyan-600',
+        'futsal'     => 'from-blue-900 to-blue-600',
+        'basket'     => 'from-orange-800 to-orange-600',
+        'basketball' => 'from-orange-800 to-orange-600',
+        'badminton'  => 'from-emerald-800 to-emerald-500',
+        'lari'       => 'from-violet-900 to-violet-600',
+        'running'    => 'from-violet-900 to-violet-600',
+        'renang'     => 'from-sky-900 to-sky-500',
+        'swimming'   => 'from-sky-900 to-sky-500',
+        'yoga'       => 'from-fuchsia-900 to-fuchsia-500',
+        'default'    => 'from-blue-800 to-cyan-600',
     ];
     $fallbackGradient = $categoryGradients[$commCategory] ?? $categoryGradients['default'];
 
@@ -50,6 +49,9 @@
 
     $isPublic = $community->is_public ?? true;
     $isMemberUser = $isMember ?? false;
+    $isInactiveCommunity = $isInactive ?? false;
+    $isBlockedUser = $isBlocked ?? false;
+    $isVerified = ($community->verification_status ?? null) === 'verified';
     $isFollowerUser = $isFollower ?? false;
 @endphp
 
@@ -93,7 +95,7 @@
     {{-- Banner Jika User Terkena Sanksi No-Show join_blocked_until --}}
     @if(auth()->check() && auth()->user()->isJoinBlocked())
         <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
-            <span class="text-xl">⚠️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
             <div>
                 <strong class="font-bold text-sm block mb-0.5">Pendaftaran Kegiatan Dibatasi Sementara</strong>
                 Akun Anda sedang dibatasi dari mendaftar kegiatan atau bergabung komunitas hingga <strong>{{ auth()->user()->join_blocked_until->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d F Y, H:i') }} WIB</strong> karena akumulasi ketidakhadiran (no-show).
@@ -101,10 +103,21 @@
         </div>
     @endif
 
+    {{-- Banner Jika Komunitas Nonaktif --}}
+    @if($isInactiveCommunity)
+        <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 text-xs flex items-start gap-3 shadow-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25v13.5m-7.5-13.5v13.5" /></svg>
+            <div>
+                <strong class="font-bold text-sm block mb-0.5">Komunitas Nonaktif</strong>
+                {{ $community->name }} sedang tidak aktif, sehingga belum menerima anggota baru. Kamu tetap bisa melihat profilnya.
+            </div>
+        </div>
+    @endif
+
     {{-- Banner Jika User Diblokir di Komunitas Ini --}}
     @if(auth()->check() && $community->isUserBlockedOrBanned(auth()->user()))
         <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-3 shadow-xs">
-            <span class="text-xl">🚫</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
             <div>
                 <strong class="font-bold text-sm block mb-0.5">Akses Komunitas Dibatasi</strong>
                 Anda telah diblokir dari komunitas ini dan tidak dapat mendaftar ke kegiatan atau bergabung dengan {{ $community->name }}.
@@ -186,8 +199,8 @@
                                      class="w-full h-full object-cover rounded-xl"
                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                             @endif
-                            <div class="w-full h-full rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-extrabold text-2xl flex items-center justify-center tracking-tight {{ $logoUrl ? 'hidden' : 'flex' }}">
-                                {{ $commInitials }}
+                            <div class="w-full h-full rounded-xl bg-gradient-to-br {{$fallbackGradient}} text-white font-extrabold text-2xl flex items-center justify-center tracking-tight {{ $logoUrl ? 'hidden' : 'flex' }}">
+                                {{$commInitials}}
                             </div>
                         </div>
                     </div>
@@ -204,12 +217,16 @@
                                 {{ ucfirst($community->sport_category ?? 'Lari') }}
                             </span>
 
-                            @if(($community->verification_status ?? 'verified') === 'verified')
+                            @if($isVerified)
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200/80 shadow-2xs">
                                     <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                                     </svg>
                                     Terverifikasi
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold border border-slate-200">
+                                    Belum Terverifikasi
                                 </span>
                             @endif
                         </div>
@@ -237,77 +254,87 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
-                                <span>Est. {{ $community->created_at ? $community->created_at->translatedFormat('M Y') : 'Jan 2022' }}</span>
+                                <span>Bergabung sejak {{ $community->created_at ? $community->created_at->timezone(config('app.timezone', 'Asia/Jakarta'))->translatedFormat('d F Y') : '-' }}</span>
                             </span>
                         </div>
                     </div>
                 </div>
 
-                {{-- Right: Action Buttons Group (Gabung, Ikuti, Kontak/Sosmed) --}}
-                <div class="flex flex-wrap items-center gap-2.5">
-                    
-                    {{-- 1. Tombol Gabung Komunitas (Cek Status is_public) --}}
-                    @if($isMemberUser)
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs cursor-default">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Anggota Aktif</span>
-                        </button>
-                    @elseif(auth()->check() && (auth()->user()->isJoinBlocked() || $community->isUserBlockedOrBanned(auth()->user())))
-                        <button type="button"
-                                disabled
-                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs sm:text-sm font-bold shadow-2xs cursor-not-allowed"
-                                title="Akses bergabung dibatasi">
-                            <span>Bergabung Dibatasi</span>
-                        </button>
-                    @elseif($isPublic)
-                        <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all duration-200 cursor-pointer active:scale-95">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                {{-- Right: Action Buttons Group (Primary: Gabung Komunitas | Secondary: Ikuti | Kontak/Sosmed) --}}
+                <div class="flex flex-col items-start lg:items-end gap-2">
+                    <div class="flex flex-wrap items-center gap-3">
+                        {{-- 1. Primary CTA: Gabung Komunitas (Cek Status aktif, blokir, member, is_public) --}}
+                        @if($isInactiveCommunity)
+                            <button type="button"
+                                    disabled
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-sm font-bold shadow-2xs cursor-not-allowed"
+                                    title="Komunitas sedang nonaktif">
+                                <span>Komunitas Nonaktif</span>
+                            </button>
+                        @elseif($isBlockedUser)
+                            <button type="button"
+                                    disabled
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-sm font-bold shadow-2xs cursor-not-allowed"
+                                    title="Akses bergabung dibatasi">
+                                <span>Bergabung Dibatasi</span>
+                            </button>
+                        @elseif($isMemberUser)
+                            <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-bold shadow-2xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                                 </svg>
-                                <span>Gabung Komunitas</span>
-                            </button>
-                        </form>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold border border-slate-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            <span>Komunitas Privat</span>
-                        </span>
-                    @endif
-
-                    {{-- 2. Tombol Ikuti (Follow / Unfollow) --}}
-                    @if($isFollowerUser)
-                        <form method="POST" action="{{ route('user.communities.unfollow', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs sm:text-sm font-bold shadow-2xs hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer">
-                                <span>✓ Mengikuti</span>
-                            </button>
-                        </form>
-                    @else
-                        <form method="POST" action="{{ route('user.communities.follow', $community->id ?? 1) }}" class="m-0">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-95">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 group-hover:text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                <span>Anggota Aktif</span>
+                            </span>
+                        @elseif($isPublic)
+                            <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                <button type="submit"
+                                        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-bold shadow-sm shadow-blue-600/20 transition-all duration-200 cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                    </svg>
+                                    <span>Gabung Komunitas</span>
+                                </button>
+                            </form>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-bold border border-slate-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                 </svg>
-                                <span>Ikuti</span>
-                            </button>
-                        </form>
-                    @endif
+                                <span>Komunitas Privat</span>
+                            </span>
+                        @endif
 
-                    {{-- 3. Deretan Ikon Sosial Media & Kontak --}}
-                    <div class="flex items-center gap-1.5 border-l border-slate-200 pl-2.5">
+                        {{-- 2. Secondary Action: Tombol Ikuti / Mengikuti (lebih kecil, ikon heart, terpisah jelas dari Gabung) --}}
+                        @if($isFollowerUser)
+                            <form method="POST" action="{{ route('user.communities.unfollow', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        title="Berhenti mengikuti pembaruan komunitas"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-slate-100 hover:text-slate-700 hover:border-slate-300 transition-all cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Mengikuti</span>
+                                </button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('user.communities.follow', $community->id ?? 1) }}" class="m-0">
+                                @csrf
+                                <button type="submit"
+                                        title="Ikuti pembaruan komunitas tanpa langsung menjadi anggota"
+                                        class="group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/40 text-xs font-semibold transition-all cursor-pointer active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                    </svg>
+                                    <span>Ikuti</span>
+                                </button>
+                            </form>
+                        @endif
+
+                        {{-- 3. Deretan Ikon Sosial Media & Kontak --}}
+                        <div class="flex items-center gap-1.5 sm:border-l sm:border-slate-200 sm:pl-3">
                         
                         {{-- Instagram --}}
                         @if($community->instagram)
@@ -388,74 +415,55 @@
                         @endif
                     </div>
 
+                    @if(!$isInactiveCommunity && !$isBlockedUser && !$isMemberUser && $isPublic)
+                        <p class="text-[11px] text-slate-500 leading-snug lg:text-right">
+                            <span class="font-semibold text-slate-700">Gabung</span> untuk menjadi anggota resmi, atau <span class="font-semibold text-slate-700">Ikuti</span> untuk memantau pembaruan komunitas.
+                        </p>
+                    @endif
+                </div>
+
                 </div>
 
             </div>
 
-            {{-- Stat Row (Members Count, Events, Rating, Leaderboard) --}}
-            <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-4">
-                
-                {{-- Stat 1: Anggota Aktif --}}
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
-                            {{ number_format($community->members_count ?? 0) }}
+            {{-- Stat Row: angka dihitung di controller (withCount), bukan di Blade --}}
+            @php
+                $statItems = [
+                    ['label' => 'Anggota Aktif',       'value' => $community->members_count ?? 0,            'tone' => 'blue', 'check' => false,
+                     'icon'  => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+                    ['label' => 'Pengikut',            'value' => $community->followers_count ?? 0,          'tone' => 'blue', 'check' => false,
+                     'icon'  => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z'],
+                    ['label' => 'Event Dibuat',        'value' => $community->events_created_count ?? 0,     'tone' => 'blue', 'check' => false,
+                     'icon'  => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                    ['label' => 'Event Dilaksanakan',  'value' => $community->events_executed_count ?? 0,    'tone' => 'cyan', 'check' => true,
+                     'icon'  => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                    ['label' => 'Jadwal Dibuat',       'value' => $community->schedules_created_count ?? 0,  'tone' => 'blue', 'check' => false,
+                     'icon'  => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                    ['label' => 'Jadwal Dilaksanakan', 'value' => $community->schedules_executed_count ?? 0, 'tone' => 'cyan', 'check' => true,
+                     'icon'  => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                ];
+            @endphp
+            <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-4">
+                @foreach($statItems as $stat)
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative w-10 h-10 rounded-xl {{ $stat['tone'] === 'cyan' ? 'bg-cyan-50 text-cyan-600' : 'bg-blue-50 text-blue-600' }} flex items-center justify-center flex-shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $stat['icon'] }}" />
+                            </svg>
+                            @if($stat['check'])
+                                <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-cyan-500 text-white ring-2 ring-white flex items-center justify-center" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </span>
+                            @endif
                         </div>
-                        <div class="text-xs text-slate-400 font-medium">Anggota Aktif</div>
-                    </div>
-                </div>
-
-                {{-- Stat 2: Event Selesai --}}
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
-                            {{ number_format($community->events_count ?? $community->events?->count() ?? 0) }}
+                        <div class="min-w-0">
+                            <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">{{ number_format($stat['value']) }}</div>
+                            <div class="text-[11px] sm:text-xs text-slate-400 font-medium leading-tight">{{ $stat['label'] }}</div>
                         </div>
-                        <div class="text-xs text-slate-400 font-medium">Event Selesai</div>
                     </div>
-                </div>
-
-                {{-- Stat 3: Rating Komunitas --}}
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 fill-amber-400" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight flex items-baseline gap-1">
-                            <span>{{ number_format($community->average_rating ?? 0, 1) }}</span>
-                            <span class="text-xs text-slate-400 font-normal">/ 5.0</span>
-                        </div>
-                        <div class="text-xs text-slate-400 font-medium">Rating Komunitas</div>
-                    </div>
-                </div>
-
-                {{-- Stat 4: Pengikut --}}
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="text-lg sm:text-xl font-extrabold text-blue-600 leading-tight">
-                            {{ number_format($community->followers_count ?? 0) }}
-                        </div>
-                        <div class="text-xs text-slate-400 font-medium">Pengikut</div>
-                    </div>
-                </div>
-
+                @endforeach
             </div>
 
         </div>
@@ -465,7 +473,7 @@
     {{-- ==============================================================
          2. NAVIGATION TABS (Alpine.js State)
          ============================================================== --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 scrollbar-none">
         
         {{-- Tab 1: Tentang Komunitas (Default Active) --}}
         <button type="button"
@@ -473,8 +481,8 @@
                 :class="activeTab === 'tentang'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
-            Tentang Komunitas
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
+            Tentang
         </button>
 
         {{-- Tab 2: Event --}}
@@ -483,7 +491,7 @@
                 :class="activeTab === 'event'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
             Event &amp; Kegiatan
         </button>
 
@@ -493,8 +501,8 @@
                 :class="activeTab === 'anggota'
                     ? 'bg-blue-600 text-white font-bold shadow-xs'
                     : 'bg-white text-slate-600 hover:text-blue-600 hover:bg-blue-50/50 border border-slate-200/80 font-semibold'"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95">
-            Anggota &amp; Koordinator
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-95">
+            Anggota
         </button>
 
     </div>
@@ -531,12 +539,7 @@
                         @if($community->description)
                             <p class="whitespace-pre-line">{{ $community->description }}</p>
                         @else
-                            <p>
-                                {{ $community->name ?? 'Jakarta Sunday Runners (JSR)' }} adalah ekosistem olahraga terbuka yang berbasis di {{ $community->location ?? 'Gelora Bung Karno' }}, {{ $community->city ?? 'Jakarta' }}. Kami percaya bahwa setiap langkah aktif berharga—mulai dari pemula yang baru pertama kali mencoba hingga atlet rekreasional yang konsisten meningkatkan performa tubuh.
-                            </p>
-                            <p class="text-slate-500">
-                                Didirikan dengan semangat inklusivitas, sportivitas, dan gaya hidup aktif perkotaan yang berkelanjutan. Bergabung bersama kami tanpa biaya keanggotaan formal, cukup datang dengan perlengkapan olahraga dan tekad untuk terus bergerak sehat bersama.
-                            </p>
+                            <p class="text-slate-500">Komunitas ini belum menambahkan deskripsi.</p>
                         @endif
                     </div>
                 </div>
@@ -717,13 +720,20 @@
                                                 {{ $sch->levelLabel() }}
                                             </span>
                                             @if($sch->series_id)
-                                                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
-                                                    🔗 Seri
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                                    </svg>
+                                                    <span>Seri</span>
                                                 </span>
                                             @endif
                                             @if($sch->streak_enabled)
-                                                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
-                                                    🔥 Streak Aktif
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                                                    </svg>
+                                                    <span>Streak Aktif</span>
                                                 </span>
                                             @endif
                                         </div>
@@ -791,7 +801,10 @@
 
                                         @if($schIsJoined)
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                                                ✓ Terdaftar
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                                <span>Terdaftar</span>
                                             </span>
                                             <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
                                                 @csrf
@@ -1142,7 +1155,7 @@
     {{-- MODAL DETAIL JADWAL --}}
     <div x-show="scheduleModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
          @keydown.escape.window="scheduleModalOpen = false">
         <template x-if="modalSchedule">
             <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5"
@@ -1162,14 +1175,21 @@
                           x-text="modalSchedule.levelLabel"></span>
                     
                     <template x-if="modalSchedule.seriesId">
-                        <span class="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                            🔗 Seri Rutin
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                            </svg>
+                            <span>Seri Rutin</span>
                         </span>
                     </template>
 
                     <template x-if="modalSchedule.streakEnabled">
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
-                            🔥 Streak Aktif
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                            </svg>
+                            <span>Streak Aktif</span>
                         </span>
                     </template>
                 </div>
@@ -1183,7 +1203,11 @@
                 {{-- Detail Box --}}
                 <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📅</span>
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
                         <div>
                             <span class="block font-bold text-slate-900" x-text="modalSchedule.dateFull"></span>
                             <span class="text-slate-500 font-medium" x-text="modalSchedule.time"></span>
@@ -1191,7 +1215,12 @@
                     </div>
 
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📍</span>
+                        <div class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
                         <div class="space-y-1">
                             <span class="block font-bold text-slate-900" x-text="modalSchedule.location"></span>
                             <template x-if="modalSchedule.mapsUrl">
@@ -1206,7 +1235,11 @@
                     </div>
 
                     <div class="flex items-start gap-2.5">
-                        <span class="text-base shrink-0">👥</span>
+                        <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
                         <div>
                             <span class="block font-bold text-slate-900">Kapasitas Slot</span>
                             <span class="text-slate-600" x-text="modalSchedule.capacity ? `${modalSchedule.registeredCount || 0}/${modalSchedule.capacity} peserta terdaftar` : `${modalSchedule.registeredCount || 0} peserta terdaftar · Tanpa batas slot`"></span>
@@ -1225,7 +1258,10 @@
                         <template x-if="modalSchedule.isJoined">
                             <div class="flex items-center gap-2">
                                 <span class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                    ✓ Terdaftar
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Terdaftar</span>
                                 </span>
                                 <form method="POST" action="{{ route('user.participation.cancel') }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan keikutsertaan dalam jadwal ini?')">
                                     @csrf

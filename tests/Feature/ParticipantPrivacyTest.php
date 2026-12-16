@@ -56,6 +56,7 @@ class ParticipantPrivacyTest extends TestCase
             'end_time' => '08:00:00',
             'status' => 'open',
             'is_active' => true,
+            'streak_enabled' => true,
         ]);
 
         // Create Community Owner B & Community B
@@ -82,6 +83,7 @@ class ParticipantPrivacyTest extends TestCase
             'end_time' => '08:00:00',
             'status' => 'open',
             'is_active' => true,
+            'streak_enabled' => true,
         ]);
 
         // Create a Participant User with sensitive health and private fields

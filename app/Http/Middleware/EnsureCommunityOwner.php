@@ -13,7 +13,15 @@ class EnsureCommunityOwner
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || auth()->user()->role !== 'community_owner') {
+        if (!auth()->check()) {
+            abort(403, 'Akses hanya untuk Penyedia Komunitas.');
+        }
+
+        if (!auth()->user()->is_active) {
+            return EnsureUserIsActive::handleSuspended($request);
+        }
+
+        if (auth()->user()->role !== 'community_owner') {
             abort(403, 'Akses hanya untuk Penyedia Komunitas.');
         }
 

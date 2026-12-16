@@ -91,6 +91,20 @@ class AppServiceProvider extends ServiceProvider
                 ->by($key)
                 ->response($buildRateLimitResponse);
         });
+
+        // 4. Rate limiter 'password-reset': 5 per menit per email|IP dan 20 per menit per IP
+        RateLimiter::for('password-reset', function (Request $request) use ($buildRateLimitResponse) {
+            $email = strtolower(trim((string) $request->input('email', '')));
+
+            return [
+                Limit::perMinute(5)
+                    ->by($email . '|' . $request->ip())
+                    ->response($buildRateLimitResponse),
+                Limit::perMinute(20)
+                    ->by($request->ip())
+                    ->response($buildRateLimitResponse),
+            ];
+        });
     }
 }
 

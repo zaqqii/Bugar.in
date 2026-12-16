@@ -14,6 +14,10 @@ class EnsureAdmin
             return redirect()->guest(route('admin.login'));
         }
 
+        if (!auth()->user()->is_active) {
+            return EnsureUserIsActive::handleSuspended($request);
+        }
+
         if (!auth()->user()->isAdmin()) {
             return redirect()->route('admin.login')
                 ->withErrors(['email' => 'Akun ini tidak memiliki akses administrator.']);

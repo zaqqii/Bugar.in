@@ -356,7 +356,9 @@ class ManualAttendanceTest extends TestCase
     }
 
     /**
-     * 8. Event: Peserta cancelled ditolak oleh EventController.
+     * 8. Event: Peserta cancelled → service melempar not_registered → HTTP 409.
+     * Pre-check status di controller sudah dihapus (RF-10b); semua validasi status
+     * diserahkan ke AttendanceService.
      */
     public function test_event_controller_rejects_cancelled_participant(): void
     {
@@ -372,10 +374,20 @@ class ManualAttendanceTest extends TestCase
             'status' => 'cancelled',
         ]);
 
+        // Service dipanggil (tidak ada pre-check status di controller).
+        // Service melempar not_registered karena peserta cancelled.
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('checkIn')
+            ->once()
+            ->andThrow(new CheckinException('not_registered', 'Peserta tidak terdaftar atau tidak eligible.'));
+
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
         $response = $this->actingAs($owner)
             ->postJson("/test-provider/events/{$event->id}/checkin/manual/{$participant->id}");
 
-        $response->assertStatus(400)
+        // not_registered → 409 (bukan 400)
+        $response->assertStatus(409)
             ->assertJson([
                 'success' => false,
                 'error_code' => 'not_registered',
@@ -383,9 +395,132 @@ class ManualAttendanceTest extends TestCase
     }
 
     /**
-     * 9. Event: markNoShow mengembalikan status 501 jika AttendanceService belum menyediakan method.
+     * 9. Event: markNoShow pada peserta attended → service melempar cannot_mark_no_show → HTTP 409.
+     * Menggantikan test 501 lama yang sudah tidak relevan (method markNoShow sudah ada di service).
      */
-    public function test_event_controller_mark_no_show_handles_unimplemented_service(): void
+    public function test_event_controller_mark_no_show_attended_participant_returns_409(): void
+    {
+        $owner = $this->createUser();
+        $community = $this->createCommunity($owner);
+        $event = $this->createEvent($community);
+
+        $participantUser = $this->createUser(['role' => 'user']);
+        $participant = Participant::create([
+            'user_id' => $participantUser->id,
+            'participatable_type' => Event::class,
+            'participatable_id' => $event->id,
+            'status' => 'attended',
+        ]);
+
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('markNoShow')
+            ->once()
+            ->andThrow(new CheckinException('cannot_mark_no_show', 'Peserta sudah hadir, tidak dapat ditandai Tidak Hadir.'));
+
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
+        $response = $this->actingAs($owner)
+            ->postJson("/test-provider/events/{$event->id}/mark-no-show/{$participant->id}");
+
+        $response->assertStatus(409)
+            ->assertJson([
+                'success' => false,
+                'error_code' => 'cannot_mark_no_show',
+            ]);
+    }
+
+    /**
+     * 10. Event: markNoShow pada peserta no_show (idempoten) → service sukses → HTTP 200.
+     */
+    public function test_event_controller_mark_no_show_idempotent_returns_200(): void
+    {
+        $owner = $this->createUser();
+        $community = $this->createCommunity($owner);
+        $event = $this->createEvent($community);
+
+        $participantUser = $this->createUser(['role' => 'user', 'name' => 'Doni Pratama']);
+        $participant = Participant::create([
+            'user_id' => $participantUser->id,
+            'participatable_type' => Event::class,
+            'participatable_id' => $event->id,
+            'status' => 'no_show',
+        ]);
+
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('markNoShow')
+            ->once()
+            ->andReturn([
+                'success'     => true,
+                'participant' => $participant,
+                'user'        => $participantUser,
+                'message'     => 'Peserta Doni Pratama berhasil ditandai Tidak Hadir.',
+            ]);
+
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
+        $response = $this->actingAs($owner)
+            ->postJson("/test-provider/events/{$event->id}/mark-no-show/{$participant->id}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Peserta Doni Pratama berhasil ditandai Tidak Hadir.',
+            ]);
+    }
+
+    /**
+     * 11. Event: checkinManual pada peserta no_show → service sukses → HTTP 200.
+     * Membuktikan koreksi no_show → hadir bisa dilakukan (pre-check status sudah dihapus).
+     */
+    public function test_event_controller_checkin_no_show_participant_returns_200(): void
+    {
+        $owner = $this->createUser();
+        $community = $this->createCommunity($owner);
+        $event = $this->createEvent($community);
+
+        $participantUser = $this->createUser(['role' => 'user', 'name' => 'Rina Sari']);
+        $participant = Participant::create([
+            'user_id' => $participantUser->id,
+            'participatable_type' => Event::class,
+            'participatable_id' => $event->id,
+            'status' => 'no_show',
+        ]);
+
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('checkIn')
+            ->once()
+            ->andReturn([
+                'user'                => $participantUser,
+                'participant'         => $participant,
+                'attendance'          => new Attendance(['participant_id' => $participant->id, 'marked_by' => $owner->id]),
+                'check_in_at'         => Carbon::now(),
+                'check_in_at_formatted' => '09:30',
+                'points_awarded'      => true,
+                'points_amount'       => 30,
+                'current_streak'      => 1,
+                'total_points'        => 30,
+                'method'              => 'manual',
+            ]);
+
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
+        $response = $this->actingAs($owner)
+            ->postJson("/test-provider/events/{$event->id}/checkin/manual/{$participant->id}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success'       => true,
+                'message'       => 'Check-in manual untuk Rina Sari berhasil.',
+                'points_awarded' => true,
+                'points_amount' => 30,
+            ]);
+    }
+
+    /**
+     * 12. Event: CheckinException dengan kode tidak dikenal → HTTP 422 (bukan 500).
+     * Membuktikan checkinExceptionToHttpStatus() menggunakan default 422.
+     */
+    public function test_event_controller_unknown_error_code_returns_422(): void
     {
         $owner = $this->createUser();
         $community = $this->createCommunity($owner);
@@ -399,13 +534,57 @@ class ManualAttendanceTest extends TestCase
             'status' => 'registered',
         ]);
 
-        $response = $this->actingAs($owner)
-            ->postJson("/test-provider/events/{$event->id}/mark-no-show/{$participant->id}");
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('checkIn')
+            ->once()
+            ->andThrow(new CheckinException('some_unknown_code', 'Galat tidak dikenal.'));
 
-        $response->assertStatus(501)
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
+        $response = $this->actingAs($owner)
+            ->postJson("/test-provider/events/{$event->id}/checkin/manual/{$participant->id}");
+
+        $response->assertStatus(422)
             ->assertJson([
-                'success' => false,
-                'error_code' => 'not_implemented',
+                'success'    => false,
+                'error_code' => 'some_unknown_code',
             ]);
+    }
+
+    /**
+     * 13. Event: markNoShow sukses via web (non-JSON) → 302 redirect + session success.
+     */
+    public function test_event_controller_mark_no_show_web_redirect_on_success(): void
+    {
+        $owner = $this->createUser();
+        $community = $this->createCommunity($owner);
+        $event = $this->createEvent($community);
+
+        $participantUser = $this->createUser(['role' => 'user', 'name' => 'Hendra Gunawan']);
+        $participant = Participant::create([
+            'user_id' => $participantUser->id,
+            'participatable_type' => Event::class,
+            'participatable_id' => $event->id,
+            'status' => 'registered',
+        ]);
+
+        $mockAttendanceService = Mockery::mock(AttendanceService::class);
+        $mockAttendanceService->shouldReceive('markNoShow')
+            ->once()
+            ->andReturn([
+                'success'     => true,
+                'participant' => $participant,
+                'user'        => $participantUser,
+                'message'     => 'Peserta Hendra Gunawan berhasil ditandai Tidak Hadir.',
+            ]);
+
+        $this->app->instance(AttendanceService::class, $mockAttendanceService);
+
+        // Request web biasa (tanpa Accept: application/json)
+        $response = $this->actingAs($owner)
+            ->post("/test-provider/events/{$event->id}/mark-no-show/{$participant->id}");
+
+        $response->assertStatus(302);
+        $response->assertSessionHas('success', 'Peserta Hendra Gunawan berhasil ditandai Tidak Hadir.');
     }
 }

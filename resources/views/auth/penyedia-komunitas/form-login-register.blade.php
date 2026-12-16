@@ -16,69 +16,8 @@
      WRAPPER Alpine.js — mode: 'register' | 'login'
      ============================================================ --}}
 <div class="auth-host-page"
-     x-data="{
-        mode: '{{ old("form_type") === "login" ? "login" : (old("form_type") === "register" ? "register" : request("mode", $initialMode ?? "register")) }}',
-        showPassReg: false,
-        showPassLogin: false,
-        isTransitioning: false,
-        isSubmitting: false,
-        loginEmail: '{{ old("form_type") === "login" ? old("email", session("registered_email")) : "" }}',
-        loginPassword: '',
-        switchTo(m) {
-            if (this.isTransitioning || this.mode === m) return;
-            this.mode = m;
-            this.isTransitioning = true;
-            this.clearLoginForm();
-            setTimeout(() => {
-                this.isTransitioning = false;
-            }, 800);
-            const url = new URL(window.location);
-            url.searchParams.set('mode', m);
-            window.history.pushState({}, '', url);
-        },
-        clearLoginForm() {
-            this.loginEmail = '';
-            this.loginPassword = '';
-            this.showPassLogin = false;
-            const formLogin = document.getElementById('form-login');
-            if (formLogin) {
-                formLogin.reset();
-                const emailEl = document.getElementById('login-email');
-                if (emailEl) {
-                    emailEl.value = '';
-                    emailEl.defaultValue = '';
-                }
-                const passEl = document.getElementById('login-password');
-                if (passEl) {
-                    passEl.value = '';
-                    passEl.defaultValue = '';
-                }
-                const remEl = formLogin.querySelector('input[name=remember]');
-                if (remEl) remEl.checked = false;
-            }
-        },
-        handleSubmit(event, type) {
-            if (this.isSubmitting || this.isTransitioning) {
-                event.preventDefault();
-                return false;
-            }
-            if (type === 'login' && (!this.loginEmail.trim() || !this.loginPassword)) {
-                event.preventDefault();
-                return false;
-            }
-            this.isSubmitting = true;
-            return true;
-        },
-        init() {
-            @if(session('success') && !old('form_type'))
-                // Setelah register berhasil, mulai di slide register sejenak lalu bergeser smooth ke slide login
-                this.mode = 'register';
-                setTimeout(() => {
-                    this.switchTo('login');
-                }, 100);
-            @endif
-        }
-     }">
+     x-data="authHostPage()"
+     x-init="init()">
 
     {{-- ============================================================
          LEFT PANEL — 65% Form Area
@@ -132,7 +71,7 @@
                 {{-- ================================================
                      SLIDE 1 — DAFTAR (Register)
                      ================================================ --}}
-                <div class="auth-host-slide" id="slide-register" role="tabpanel" aria-labelledby="btn-header-daftar">
+                <div class="auth-host-slide" id="slide-register" :class="{ 'is-slide-inactive': mode !== 'register' }" role="tabpanel" aria-labelledby="btn-header-daftar">
                     <div class="auth-host-form-scroll">
 
                         {{-- Badge --}}
@@ -150,7 +89,7 @@
                             Buka portal penyelenggara untuk mengelola jadwal sesi, tiket event, absensi otomatis, dan verifikasi legalitas klub olahragamu.
                         </p>
 
-                        {{-- Error alert register banner --}}
+                        {{-- Error alert register (hanya error non-field sistem) --}}
                         @if(session('error'))
                             <div class="auth-host-alert-error" role="alert">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -159,17 +98,9 @@
                                 <p>{{ session('error') }}</p>
                             </div>
                         @endif
-                        @if($errors->any() && old('form_type', 'register') === 'register')
-                            <div class="auth-host-alert-error" role="alert">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                </svg>
-                                <p>{{ $errors->first() }}</p>
-                            </div>
-                        @endif
 
                         {{-- FORM REGISTER --}}
-                        <form method="POST" action="{{ route('auth.penyedia-komunitas.register.post') }}" id="form-register" @submit="handleSubmit($event, 'register')">
+                        <form method="POST" action="{{ route('auth.penyedia-komunitas.register.post') }}" id="form-register" @submit="handleSubmit($event, 'register')" novalidate>
                             @csrf
                             <input type="hidden" name="form_type" value="register">
 
@@ -187,17 +118,17 @@
                                         id="reg-nama-komunitas"
                                         name="nama_komunitas"
                                         type="text"
-                                        class="auth-host-input {{ $errors->has('nama_komunitas') ? 'is-error' : '' }}"
+                                        class="auth-host-input"
+                                        :class="{ 'is-error': errors.nama_komunitas }"
                                         placeholder="Eks: Jakarta Sunday Runners"
                                         value="{{ old('nama_komunitas') }}"
                                         autocomplete="organization"
+                                        @input="clearError('nama_komunitas')"
                                         required>
-                                    @error('nama_komunitas')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
+                                    <p class="auth-host-error-text" x-show="errors.nama_komunitas" x-cloak x-text="errors.nama_komunitas"></p>
                                 </div>
 
-                                {{-- Cabang Olahraga Utama --}}
+                                {{-- Cabang Olahraga Utama (Searchable Combobox senada dengan Kota/Wilayah) --}}
                                 <div>
                                     <label class="auth-host-label" for="reg-sport-category">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -205,22 +136,79 @@
                                         </svg>
                                         Cabang Olahraga Utama
                                     </label>
-                                    <select
-                                        id="reg-sport-category"
-                                        name="sport_category"
-                                        class="auth-host-select {{ $errors->has('sport_category') ? 'is-error' : '' }}"
-                                        required>
-                                        <option value="" disabled {{ old('sport_category') ? '' : 'selected' }}>Pilih Cabor</option>
-                                        @foreach($sportCategories as $key => $label)
-                                            <option value="{{ $key }}" {{ old('sport_category') === $key ? 'selected' : '' }}>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('sport_category')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
+                                    <div class="auth-host-city-wrap" @click.outside="closeSportDropdown()">
+                                        <input type="hidden" name="sport_category" :value="selectedSport">
+                                        <input
+                                            id="reg-sport-category"
+                                            type="text"
+                                            x-model="sportQuery"
+                                            class="auth-host-input auth-host-input--pad-right"
+                                            :class="{ 'is-error': errors.sport_category }"
+                                            placeholder="Pilih / cari cabang olahraga..."
+                                            autocomplete="off"
+                                            role="combobox"
+                                            :aria-expanded="sportDropdownOpen"
+                                            aria-autocomplete="list"
+                                            @focus="openSportDropdown()"
+                                            @input="onSportInput()"
+                                            @keydown.arrow-down.prevent="moveSportHighlight(1)"
+                                            @keydown.arrow-up.prevent="moveSportHighlight(-1)"
+                                            @keydown.enter.prevent="selectHighlightedSport()"
+                                            @keydown.escape="closeSportDropdown()"
+                                            required>
+
+                                        <button
+                                            type="button"
+                                            class="auth-host-city-action"
+                                            x-show="sportQuery.trim().length > 0"
+                                            x-cloak
+                                            @click="clearSelectedSport()"
+                                            aria-label="Hapus pilihan cabang olahraga">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+
+                                        <span class="auth-host-city-chevron" x-show="sportQuery.trim().length === 0" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </span>
+
+                                        <div class="auth-host-city-dropdown" x-show="sportDropdownOpen" x-cloak role="listbox">
+                                            <div class="auth-host-city-meta"
+                                                 x-text="sportQuery.trim() ? ('Ditemukan ' + filteredSports.length + ' cabang olahraga') : ('Pilih cabang olahraga utama (' + sportOptions.length + ' cabor)')"></div>
+
+                                            <template x-for="(opt, idx) in filteredSports" :key="opt.key">
+                                                <button
+                                                    type="button"
+                                                    class="auth-host-city-option"
+                                                    :class="{
+                                                        'is-highlighted': idx === sportHighlightIndex,
+                                                        'is-selected': selectedSport === opt.key
+                                                    }"
+                                                    @mousedown.prevent="selectSport(opt)"
+                                                    @mouseenter="sportHighlightIndex = idx"
+                                                    role="option"
+                                                    :aria-selected="selectedSport === opt.key">
+                                                    <span class="auth-host-city-option-text">
+                                                        <span class="auth-host-city-name" x-text="opt.label"></span>
+                                                    </span>
+                                                    <svg x-show="selectedSport === opt.key" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                                    </svg>
+                                                </button>
+                                            </template>
+
+                                            <div class="auth-host-city-empty" x-show="filteredSports.length === 0">
+                                                Cabang olahraga tidak ditemukan. Coba kata kunci lain.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="auth-host-error-text" x-show="errors.sport_category" x-cloak x-text="errors.sport_category"></p>
                                 </div>
 
-                                {{-- Kota / Wilayah Basecamp --}}
+                                {{-- Kota / Wilayah Basecamp (Searchable 514 Kota/Kabupaten Indonesia) --}}
                                 <div>
                                     <label class="auth-host-label" for="reg-kota">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -229,17 +217,77 @@
                                         </svg>
                                         Kota / Wilayah Basecamp
                                     </label>
-                                    <input
-                                        id="reg-kota"
-                                        name="kota"
-                                        type="text"
-                                        class="auth-host-input {{ $errors->has('kota') ? 'is-error' : '' }}"
-                                        placeholder="Eks: Jakarta Selatan, DKI"
-                                        value="{{ old('kota') }}"
-                                        required>
-                                    @error('kota')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
+                                    <div class="auth-host-city-wrap" @click.outside="closeCityDropdown()">
+                                        <input type="hidden" name="kota" :value="selectedCity">
+                                        <input
+                                            id="reg-kota"
+                                            type="text"
+                                            x-model="cityQuery"
+                                            class="auth-host-input auth-host-input--pad-right"
+                                            :class="{ 'is-error': errors.kota }"
+                                            placeholder="Cari kota / kabupaten (514 wilayah)..."
+                                            autocomplete="off"
+                                            role="combobox"
+                                            :aria-expanded="cityDropdownOpen"
+                                            aria-autocomplete="list"
+                                            @focus="openCityDropdown()"
+                                            @input="onCityInput()"
+                                            @keydown.arrow-down.prevent="moveCityHighlight(1)"
+                                            @keydown.arrow-up.prevent="moveCityHighlight(-1)"
+                                            @keydown.enter.prevent="selectHighlightedCity()"
+                                            @keydown.escape="closeCityDropdown()"
+                                            required>
+
+                                        <button
+                                            type="button"
+                                            class="auth-host-city-action"
+                                            x-show="cityQuery.trim().length > 0"
+                                            x-cloak
+                                            @click="clearSelectedCity()"
+                                            aria-label="Hapus pilihan kota">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+
+                                        <span class="auth-host-city-chevron" x-show="cityQuery.trim().length === 0" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </span>
+
+                                        <div class="auth-host-city-dropdown" x-show="cityDropdownOpen" x-cloak role="listbox">
+                                            <div class="auth-host-city-meta"
+                                                 x-text="cityQuery.trim() ? ('Ditemukan ' + filteredCitiesCount + ' wilayah (pilih salah satu)') : 'Ketik nama kota, kabupaten, atau provinsi (514 wilayah)'"></div>
+
+                                            <template x-for="(item, idx) in filteredCities" :key="item">
+                                                <button
+                                                    type="button"
+                                                    class="auth-host-city-option"
+                                                    :class="{
+                                                        'is-highlighted': idx === cityHighlightIndex,
+                                                        'is-selected': selectedCity === item
+                                                    }"
+                                                    @mousedown.prevent="selectCity(item)"
+                                                    @mouseenter="cityHighlightIndex = idx"
+                                                    role="option"
+                                                    :aria-selected="selectedCity === item">
+                                                    <span class="auth-host-city-option-text">
+                                                        <span class="auth-host-city-name" x-text="splitCityLabel(item).name"></span>
+                                                        <span class="auth-host-city-prov" x-text="splitCityLabel(item).province"></span>
+                                                    </span>
+                                                    <svg x-show="selectedCity === item" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                                    </svg>
+                                                </button>
+                                            </template>
+
+                                            <div class="auth-host-city-empty" x-show="filteredCities.length === 0">
+                                                Kota atau kabupaten tidak ditemukan. Coba kata kunci lain.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="auth-host-error-text" x-show="errors.kota" x-cloak x-text="errors.kota"></p>
                                 </div>
 
                                 {{-- Penanggung Jawab / Host (Ringkas & Rapi) --}}
@@ -254,14 +302,14 @@
                                         id="reg-nama-host"
                                         name="nama_host"
                                         type="text"
-                                        class="auth-host-input {{ $errors->has('nama_host') ? 'is-error' : '' }}"
+                                        class="auth-host-input"
+                                        :class="{ 'is-error': errors.nama_host }"
                                         placeholder="Eks: Budi Santoso"
                                         value="{{ old('nama_host') }}"
                                         autocomplete="name"
+                                        @input="clearError('nama_host')"
                                         required>
-                                    @error('nama_host')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
+                                    <p class="auth-host-error-text" x-show="errors.nama_host" x-cloak x-text="errors.nama_host"></p>
                                 </div>
 
                                 {{-- Email Resmi Komunitas --}}
@@ -276,16 +324,14 @@
                                         id="reg-email"
                                         name="email"
                                         type="email"
-                                        class="auth-host-input {{ $errors->has('email') && old('form_type', 'register') === 'register' ? 'is-error' : '' }}"
+                                        class="auth-host-input"
+                                        :class="{ 'is-error': errors.email }"
                                         placeholder="host@namakomunitas.com"
-                                        value="{{ old('email') }}"
+                                        value="{{ old('form_type') === 'register' ? old('email') : '' }}"
                                         autocomplete="email"
+                                        @input="clearError('email')"
                                         required>
-                                    @if(old('form_type', 'register') === 'register')
-                                        @error('email')
-                                            <p class="auth-host-error-text">{{ $message }}</p>
-                                        @enderror
-                                    @endif
+                                    <p class="auth-host-error-text" x-show="errors.email" x-cloak x-text="errors.email"></p>
                                 </div>
 
                                 {{-- Nomor WhatsApp Host --}}
@@ -300,14 +346,18 @@
                                         id="reg-whatsapp"
                                         name="whatsapp"
                                         type="tel"
-                                        class="auth-host-input {{ $errors->has('whatsapp') ? 'is-error' : '' }}"
-                                        placeholder="+62 812-3456-7890"
+                                        inputmode="numeric"
+                                        pattern="[0-9]*"
+                                        maxlength="13"
+                                        class="auth-host-input"
+                                        :class="{ 'is-error': errors.whatsapp }"
+                                        placeholder="081234567890"
                                         value="{{ old('whatsapp') }}"
                                         autocomplete="tel"
+                                        @keydown="blockNonDigitsOnWhatsapp($event)"
+                                        @input="handleWhatsappInput($event)"
                                         required>
-                                    @error('whatsapp')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
+                                    <p class="auth-host-error-text" x-show="errors.whatsapp" x-cloak x-text="errors.whatsapp"></p>
                                 </div>
 
                                 {{-- Kata Sandi --}}
@@ -323,10 +373,11 @@
                                             id="reg-password"
                                             name="password"
                                             :type="showPassReg ? 'text' : 'password'"
-                                            class="auth-host-input {{ $errors->has('password') && old('form_type', 'register') === 'register' ? 'is-error' : '' }}"
+                                            class="auth-host-input auth-host-input--pad-right"
+                                            :class="{ 'is-error': errors.password }"
                                             placeholder="Minimal 8 karakter, kombinasi huruf & angka"
                                             autocomplete="new-password"
-                                            minlength="8"
+                                            @input="clearError('password')"
                                             required>
                                         <button type="button" class="auth-host-eye-btn" @click="showPassReg = !showPassReg" aria-label="Toggle password visibility">
                                             <svg x-show="!showPassReg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -338,11 +389,7 @@
                                             </svg>
                                         </button>
                                     </div>
-                                    @if(old('form_type', 'register') === 'register')
-                                        @error('password')
-                                            <p class="auth-host-error-text">{{ $message }}</p>
-                                        @enderror
-                                    @endif
+                                    <p class="auth-host-error-text" x-show="errors.password" x-cloak x-text="errors.password"></p>
                                 </div>
 
                             </div>{{-- end field-grid --}}
@@ -353,18 +400,20 @@
                                     id="reg-terms"
                                     name="terms"
                                     type="checkbox"
-                                    class="auth-host-checkbox {{ $errors->has('terms') ? 'outline outline-2 outline-red-400' : '' }}"
+                                    class="auth-host-checkbox"
+                                    :class="{ 'is-error': errors.terms }"
                                     value="1"
+                                    {{ old('terms') ? 'checked' : '' }}
+                                    @change="clearError('terms')"
                                     required>
                                 <label class="auth-host-checkbox-label" for="reg-terms">
                                     Saya menyatakan komunitas ini beroperasi aktif dan menyetujui
-                                    <a href="#">Pakta Integritas Olahraga Bugar.in</a>
-                                    serta Kebijakan Privasi Penyelenggara.
+                                    <button type="button" class="auth-host-link-btn" @click.stop.prevent="openLegalModal('pakta')">Pakta Integritas Olahraga Bugar.in</button>
+                                    serta
+                                    <button type="button" class="auth-host-link-btn" @click.stop.prevent="openLegalModal('privacy')">Kebijakan Privasi Penyelenggara</button>.
                                 </label>
                             </div>
-                            @error('terms')
-                                <p class="auth-host-error-text mt-1">{{ $message }}</p>
-                            @enderror
+                            <p class="auth-host-error-text" x-show="errors.terms" x-cloak x-text="errors.terms"></p>
 
                             {{-- Submit --}}
                             <button
@@ -398,11 +447,6 @@
                             </a>
                         </div>
 
-                        <p class="auth-host-footer-link">
-                            Sudah terdaftar sebagai Host?
-                            <button type="button" class="auth-switch-link" @click="switchTo('login')">Masuk ke Portal Komunitas →</button>
-                        </p>
-
                     </div>{{-- end form-scroll --}}
                 </div>{{-- end slide register --}}
 
@@ -410,31 +454,32 @@
                 {{-- ================================================
                      SLIDE 2 — MASUK (Login)
                      ================================================ --}}
-                <div class="auth-host-slide" id="slide-login" role="tabpanel" aria-labelledby="btn-header-masuk">
-                    <div class="auth-host-form-scroll">
+                <div class="auth-host-slide" id="slide-login" :class="{ 'is-slide-inactive': mode !== 'login' }" role="tabpanel" aria-labelledby="btn-header-masuk">
+                    <div class="auth-host-form-scroll auth-host-form-scroll--login">
 
                         {{-- Badge --}}
-                        <div class="auth-host-form-badge">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                        <div class="auth-host-form-badge auth-host-form-badge--login">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M11 17a1 1 0 001.447.894l4-2A1 1 0 0017 15V9.236a1 1 0 00-1.447-.894l-4 2a1 1 0 00-.553.894V17zM15.211 6.276a1 1 0 000-1.788l-4.764-2.382a1 1 0 00-.894 0L4.789 4.488a1 1 0 000 1.788l4.764 2.382a1 1 0 00.894 0l4.764-2.382zM4.447 8.342A1 1 0 003 9.236V15a1 1 0 00.553.894l4 2A1 1 0 009 17v-5.764a1 1 0 00-.553-.894l-4-2z"/>
                             </svg>
                             PORTAL PENGELOLA KOMUNITAS
                         </div>
 
-                        <h1 class="auth-host-form-title">
-                            Masuk ke <span class="auth-host-form-title--accent">Komunitas</span>mu
+                        <h1 class="auth-host-form-title auth-host-form-title--login">
+                            Selamat Datang,<br>
+                            <span class="auth-host-form-title--accent auth-host-form-title--block">Kembali ke Portal Komunitas!</span>
                         </h1>
-                        <p class="auth-host-form-desc">
+                        <p class="auth-host-form-desc auth-host-form-desc--login">
                             Masuk ke portal pengelola untuk mengatur jadwal sesi, peserta event, dan absensi klub olahraga.
                         </p>
 
-                        {{-- Error alert login banner --}}
-                        @if(($errors->any() && old('form_type') === 'login') || $errors->has('social'))
+                        {{-- Error alert login (hanya social OAuth non-field) --}}
+                        @if($errors->has('social'))
                             <div class="auth-host-alert-error" role="alert">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                 </svg>
-                                <p>{{ $errors->first('social') ?: $errors->first() }}</p>
+                                <p>{{ $errors->first('social') }}</p>
                             </div>
                         @endif
 
@@ -447,59 +492,61 @@
                                 <p>{{ session('success') }}</p>
                             </div>
                         @endif
+                        <div class="auth-host-alert-success" role="status" x-show="postRegisterBanner" x-cloak>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <p>Pendaftaran komunitas berhasil! Silakan masuk menggunakan email dan kata sandi akun host kamu.</p>
+                        </div>
 
                         {{-- FORM LOGIN --}}
-                        <form method="POST" action="{{ route('auth.penyedia-komunitas.login.post') }}" id="form-login" class="mt-4" @submit="handleSubmit($event, 'login')">
+                        <form method="POST" action="{{ route('auth.penyedia-komunitas.login.post') }}" id="form-login" class="auth-host-login-form" @submit="handleSubmit($event, 'login')" novalidate>
                             @csrf
                             <input type="hidden" name="form_type" value="login">
 
                             {{-- Email --}}
-                            <div class="mb-4">
-                                <label class="auth-host-label" for="login-email">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="auth-host-login-field">
+                                <label class="auth-host-label auth-host-label--clean" for="login-email">Email Penyelenggara / Host</label>
+                                <div class="auth-host-input-wrap">
+                                    <svg class="auth-host-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                                     </svg>
-                                    Email Penyelenggara / Host
-                                </label>
-                                <div class="auth-host-input-wrap">
                                     <input
                                         id="login-email"
                                         name="email"
                                         type="email"
                                         x-model="loginEmail"
-                                        class="auth-host-input {{ $errors->has('email') && old('form_type') === 'login' ? 'is-error' : '' }}"
+                                        class="auth-host-input auth-host-input--login auth-host-input--pad-left"
+                                        :class="{ 'is-error': errors.login_email }"
                                         placeholder="host@namakomunitas.com"
-                                        value="{{ old('email', session('registered_email')) }}"
+                                        value="{{ old('form_type') === 'login' ? old('email') : '' }}"
                                         autocomplete="email"
+                                        @input="clearError('login_email'); clearError('login_credentials')"
                                         required>
                                 </div>
-                                @if(old('form_type') === 'login')
-                                    @error('email')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
-                                @endif
+                                <p class="auth-host-error-text" x-show="errors.login_email" x-cloak x-text="errors.login_email"></p>
                             </div>
 
                             {{-- Password --}}
-                            <div class="mb-3">
-                                <div class="auth-host-remember-row">
-                                    <label class="auth-host-label mb-0" for="login-password">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                        </svg>
-                                        Password
-                                    </label>
-                                    <a href="#" class="auth-host-forgot-link">Lupa Password?</a>
+                            <div class="auth-host-login-field">
+                                <div class="auth-host-remember-row" style="margin-bottom:0;">
+                                    <label class="auth-host-label auth-host-label--clean" for="login-password">Kata Sandi</label>
+                                    <a href="{{ route('auth.penyedia-komunitas.password.request') }}" class="auth-host-forgot-link" id="link-host-lupa-sandi">Lupa kata sandi?</a>
                                 </div>
                                 <div class="auth-host-input-wrap">
+                                    <svg class="auth-host-input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                    </svg>
                                     <input
                                         id="login-password"
                                         name="password"
                                         x-model="loginPassword"
                                         :type="showPassLogin ? 'text' : 'password'"
-                                        class="auth-host-input {{ $errors->has('password') && old('form_type') === 'login' ? 'is-error' : '' }}"
-                                        placeholder="••••••••••••"
+                                        class="auth-host-input auth-host-input--login auth-host-input--pad-left auth-host-input--pad-right"
+                                        :class="{ 'is-error': errors.login_password || errors.login_credentials }"
+                                        placeholder="Masukkan kata sandi"
                                         autocomplete="current-password"
+                                        @input="clearError('login_password'); clearError('login_credentials')"
                                         required>
                                     <button type="button" class="auth-host-eye-btn" @click="showPassLogin = !showPassLogin" aria-label="Toggle password visibility">
                                         <svg x-show="!showPassLogin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -511,62 +558,61 @@
                                         </svg>
                                     </button>
                                 </div>
-                                @if(old('form_type') === 'login')
-                                    @error('password')
-                                        <p class="auth-host-error-text">{{ $message }}</p>
-                                    @enderror
-                                @endif
+                                <p class="auth-host-error-text" x-show="errors.login_password" x-cloak x-text="errors.login_password"></p>
                             </div>
 
                             {{-- Remember me --}}
-                            <label class="auth-host-remember-label mb-4">
-                                <input type="checkbox" name="remember" class="auth-host-remember-check">
-                                Ingat sesi saya di perangkat ini
-                            </label>
+                            <div class="auth-host-remember-wrap">
+                                <label class="auth-host-remember-check-label" for="login-remember">
+                                    <div class="auth-host-custom-check-wrap">
+                                        <input type="checkbox" id="login-remember" name="remember" class="auth-host-custom-check-input">
+                                        <div class="auth-host-custom-check-box" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <span>Ingat saya di perangkat ini</span>
+                                </label>
+                            </div>
 
                             {{-- Submit --}}
                             <button
                                 type="submit"
-                                class="auth-host-btn-submit"
+                                class="auth-host-btn-submit auth-host-btn-submit--login"
                                 id="btn-masuk-host"
-                                :disabled="isTransitioning || isSubmitting || !loginEmail.trim() || !loginPassword"
-                                :class="{ 'is-disabled': isTransitioning || isSubmitting || !loginEmail.trim() || !loginPassword }">
+                                :disabled="isTransitioning || isSubmitting"
+                                :class="{ 'is-disabled': isTransitioning || isSubmitting }">
                                 <span x-text="isSubmitting && mode === 'login' ? 'Memverifikasi Portal...' : 'Masuk ke Portal Komunitas'">Masuk ke Portal Komunitas</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                                 </svg>
                             </button>
+
+                            {{-- Divider --}}
+                            <div class="auth-host-divider auth-host-divider--login">
+                                <span>atau masuk dengan</span>
+                            </div>
+
+                            {{-- Social buttons (Hanya Google) --}}
+                            <div class="auth-host-socials">
+                                <a href="{{ route('auth.google.redirect', ['role' => 'community_owner']) }}" class="auth-host-social-btn auth-host-social-btn--login" id="btn-host-login-google">
+                                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                                    </svg>
+                                    Google
+                                </a>
+                            </div>
+
+                            {{-- Switch to Register --}}
+                            <p class="auth-host-footer-link" style="margin-top: 0.25rem; padding-bottom: 1rem;">
+                                Belum punya akun?
+                                <button type="button" class="auth-switch-link" @click="switchTo('register')" id="link-host-ke-daftar">Daftar sekarang</button>
+                            </p>
                         </form>
-
-                        {{-- Divider --}}
-                        <div class="auth-host-divider">
-                            <span>atau masuk dengan</span>
-                        </div>
-
-                        {{-- Social buttons --}}
-                        <div class="auth-host-socials auth-host-socials--login">
-                            <a href="{{ route('auth.google.redirect', ['role' => 'community_owner']) }}" class="auth-host-social-btn">
-                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                                </svg>
-                                Google
-                            </a>
-                            <a href="{{ route('auth.social.redirect', ['audience' => 'penyedia-komunitas', 'provider' => 'apple']) }}" class="auth-host-social-btn">
-                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#000000">
-                                    <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
-                                </svg>
-                                Apple
-                            </a>
-                        </div>
-
-                        <p class="auth-host-footer-link">
-                            Ingin mendaftarkan klub olahraga baru?
-                            <button type="button" class="auth-switch-link" @click="switchTo('register')">Daftar Komunitas Sekarang →</button>
-                        </p>
-
                     </div>{{-- end form-scroll --}}
                 </div>{{-- end slide login --}}
 
@@ -632,19 +678,6 @@
                         <div class="auth-stat-label">KEHADIRAN VIA QR CHECK-IN</div>
                     </div>
                 </div>
-
-                {{-- Stat 3: Biaya Registrasi Host --}}
-                <div class="auth-stat">
-                    <div class="auth-stat-icon auth-stat-icon--orange">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="auth-stat-num">Rp 0,–</div>
-                        <div class="auth-stat-label">BIAYA REGISTRASI HOST</div>
-                    </div>
-                </div>
             </div>
 
             {{-- Testimonial Card --}}
@@ -656,13 +689,6 @@
                     <div>
                         <div class="auth-testimonial-name">Budi Santoso</div>
                         <div class="auth-testimonial-role">Founder Jakarta Sunday Runners</div>
-                    </div>
-                    <div class="auth-testimonial-stars" aria-label="Rating 5 bintang">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#f59e0b" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
                     </div>
                 </div>
                 <blockquote class="auth-testimonial-quote">
@@ -682,7 +708,532 @@
         </div>{{-- .auth-host-right__content --}}
     </div>{{-- .auth-host-right --}}
 
+    {{-- ============================================================
+         MODAL RINGKAS: PAKTA INTEGRITAS / KEBIJAKAN PRIVASI (Tanpa Scroll)
+         ============================================================ --}}
+    <div class="auth-host-modal-backdrop"
+         x-show="legalModal !== null"
+         x-cloak
+         @click.self="legalModal = null"
+         @keydown.escape.window="legalModal = null"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="host-legal-modal-title">
+        <div class="auth-host-modal-card">
+            <div class="auth-host-modal-header">
+                <h3 class="auth-host-modal-title" id="host-legal-modal-title"
+                    x-text="legalModal === 'privacy' ? 'Kebijakan Privasi Penyelenggara' : 'Pakta Integritas Olahraga Bugar.in'"></h3>
+                <button type="button" class="auth-host-modal-close" @click="legalModal = null" aria-label="Tutup modal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <ul class="auth-host-modal-list" x-show="legalModal === 'pakta'">
+                <li>Komunitas aktif beroperasi nyata dan menyajikan informasi jadwal, lokasi, serta kuota peserta secara jujur.</li>
+                <li>Host wajib menjaga keselamatan peserta, sportivitas kegiatan, dan melakukan absensi QR secara objektif.</li>
+                <li>Bugar.in berhak menangguhkan akun komunitas apabila ditemukan penyalahgunaan data atau pelanggaran berulang.</li>
+            </ul>
+
+            <ul class="auth-host-modal-list" x-show="legalModal === 'privacy'">
+                <li>Data komunitas, email resmi, dan nomor WhatsApp host digunakan untuk verifikasi serta koordinasi operasional.</li>
+                <li>Informasi jadwal dan profil komunitas ditampilkan kepada pengguna Bugar.in sesuai pengaturan visibilitas.</li>
+                <li>Bugar.in menjaga keamanan data penyelenggara dan tidak memperjualbelikan data ke pihak ketiga.</li>
+            </ul>
+
+            <button type="button" class="auth-host-modal-btn" @click="legalModal = null">Mengerti</button>
+        </div>
+    </div>
+
+    {{-- ============================================================
+         POP-UP TANDA SUKSES DAFTAR -> OTOMATIS PINDAH KE HALAMAN MASUK
+         ============================================================ --}}
+    <div class="auth-host-modal-backdrop"
+         x-show="showRegisterSuccess"
+         x-cloak
+         role="status"
+         aria-live="polite">
+        <div class="auth-host-success-modal-card">
+            <div class="auth-host-success-badge-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <h3 class="auth-host-success-modal-title">Pendaftaran Berhasil!</h3>
+            <p class="auth-host-success-modal-desc">
+                <span x-text="registeredSuccessText || 'Akun komunitas dan host telah berhasil dibuat.'"></span>
+                <br>Mengalihkan ke halaman Masuk...
+            </p>
+            <div class="auth-host-success-progress-track">
+                <div class="auth-host-success-progress-fill"></div>
+            </div>
+            <button type="button" class="auth-host-modal-btn auth-host-modal-btn--success" @click="completeRegisterRedirect()">
+                Masuk Sekarang
+            </button>
+        </div>
+    </div>
+
 </div>{{-- .auth-host-page --}}
+
+@php
+    $isLoginSubmit = old('form_type') === 'login';
+    $loginEmailErr = ($isLoginSubmit && $errors->has('email')) ? $errors->first('email') : '';
+    $loginPasswordErr = ($isLoginSubmit && $errors->has('password')) ? $errors->first('password') : '';
+    $isLoginCredErr = $loginEmailErr !== '' && stripos($loginEmailErr, 'wajib diisi') === false && stripos($loginEmailErr, 'Format email') === false;
+
+    $initialFieldErrors = [
+        'nama_komunitas' => !$isLoginSubmit ? $errors->first('nama_komunitas') : '',
+        'sport_category' => !$isLoginSubmit ? $errors->first('sport_category') : '',
+        'kota'           => !$isLoginSubmit ? $errors->first('kota') : '',
+        'nama_host'      => !$isLoginSubmit ? $errors->first('nama_host') : '',
+        'email'          => !$isLoginSubmit ? $errors->first('email') : '',
+        'whatsapp'       => !$isLoginSubmit ? $errors->first('whatsapp') : '',
+        'password'       => !$isLoginSubmit ? $errors->first('password') : '',
+        'terms'          => !$isLoginSubmit ? $errors->first('terms') : '',
+        'login_email'    => $loginEmailErr,
+        'login_password' => $loginPasswordErr,
+        'login_credentials' => $isLoginCredErr ? '1' : '',
+    ];
+@endphp
+
+<script>
+    function authHostPage() {
+        return {
+            mode: @js(session('registered_success') ? 'register' : (old('form_type') === 'login' || session('success') ? 'login' : (old('form_type') === 'register' || $errors->hasAny(['nama_komunitas', 'sport_category', 'kota', 'nama_host', 'email', 'whatsapp', 'password', 'terms']) ? 'register' : request('mode', $initialMode ?? 'register')))),
+            showPassReg: false,
+            showPassLogin: false,
+            isTransitioning: false,
+            isSubmitting: false,
+            loginEmail: @js(old('form_type') === 'login' ? old('email', '') : ''),
+            loginPassword: '',
+            legalModal: null,
+            showRegisterSuccess: @js((bool) session('registered_success')),
+            registeredSuccessText: @js(session('registered_success', '')),
+            registeredEmail: @js(session('registered_email', '')),
+            postRegisterBanner: false,
+            hasServerErrors: @js($errors->any()),
+            _redirectTimer: null,
+            sportOptions: @js(collect($sportCategories)->map(fn($label, $key) => ['key' => $key, 'label' => $label])->values()),
+            selectedSport: @js(old('form_type') === 'register' ? old('sport_category', '') : ''),
+            sportQuery: @js(old('form_type') === 'register' && isset($sportCategories[old('sport_category')]) ? $sportCategories[old('sport_category')] : ''),
+            sportDropdownOpen: false,
+            sportHighlightIndex: 0,
+            cities: @js($indonesiaCities ?? []),
+            selectedCity: @js(old('form_type') === 'register' ? old('kota', '') : ''),
+            cityQuery: @js(old('form_type') === 'register' ? old('kota', '') : ''),
+            cityDropdownOpen: false,
+            cityHighlightIndex: 0,
+            errors: @js($initialFieldErrors),
+
+            get filteredSports() {
+                const q = this.sportQuery.trim().toLowerCase();
+                if (!q) return this.sportOptions;
+                const starts = [];
+                const contains = [];
+                for (let i = 0; i < this.sportOptions.length; i++) {
+                    const opt = this.sportOptions[i];
+                    const lower = opt.label.toLowerCase();
+                    if (lower.startsWith(q)) {
+                        starts.push(opt);
+                    } else if (lower.includes(q) || opt.key.toLowerCase().includes(q)) {
+                        contains.push(opt);
+                    }
+                }
+                return starts.concat(contains);
+            },
+
+            openSportDropdown() {
+                this.sportDropdownOpen = true;
+                this.sportHighlightIndex = 0;
+            },
+
+            closeSportDropdown() {
+                this.sportDropdownOpen = false;
+                const q = this.sportQuery.trim().toLowerCase();
+                if (q && !this.selectedSport) {
+                    const exact = this.sportOptions.find(o => o.label.toLowerCase() === q || o.key.toLowerCase() === q);
+                    if (exact) {
+                        this.selectedSport = exact.key;
+                        this.sportQuery = exact.label;
+                        this.clearError('sport_category');
+                    }
+                }
+            },
+
+            onSportInput() {
+                this.sportDropdownOpen = true;
+                this.sportHighlightIndex = 0;
+                const q = this.sportQuery.trim().toLowerCase();
+                const currentOpt = this.sportOptions.find(o => o.key === this.selectedSport);
+                if (!currentOpt || currentOpt.label.toLowerCase() !== q) {
+                    const exact = this.sportOptions.find(o => o.label.toLowerCase() === q || o.key.toLowerCase() === q);
+                    this.selectedSport = exact ? exact.key : '';
+                    if (exact) this.sportQuery = exact.label;
+                }
+                this.clearError('sport_category');
+            },
+
+            selectSport(opt) {
+                this.selectedSport = opt.key;
+                this.sportQuery = opt.label;
+                this.sportDropdownOpen = false;
+                this.clearError('sport_category');
+            },
+
+            clearSelectedSport() {
+                this.selectedSport = '';
+                this.sportQuery = '';
+                this.sportDropdownOpen = true;
+                this.sportHighlightIndex = 0;
+                this.clearError('sport_category');
+                this.$nextTick(() => {
+                    document.getElementById('reg-sport-category')?.focus();
+                });
+            },
+
+            moveSportHighlight(step) {
+                if (!this.sportDropdownOpen) {
+                    this.openSportDropdown();
+                    return;
+                }
+                const len = this.filteredSports.length;
+                if (len === 0) return;
+                this.sportHighlightIndex = (this.sportHighlightIndex + step + len) % len;
+            },
+
+            selectHighlightedSport() {
+                if (!this.sportDropdownOpen) return;
+                const opt = this.filteredSports[this.sportHighlightIndex];
+                if (opt) this.selectSport(opt);
+            },
+
+            get filteredCitiesList() {
+                const q = this.cityQuery.trim().toLowerCase();
+                if (!q) return this.cities;
+                const starts = [];
+                const contains = [];
+                for (let i = 0; i < this.cities.length; i++) {
+                    const item = this.cities[i];
+                    const lower = item.toLowerCase();
+                    const cityOnly = lower.split(',')[0].replace(/^(kota|kab\.)\s+/, '');
+                    if (cityOnly.startsWith(q) || lower.startsWith(q)) {
+                        starts.push(item);
+                    } else if (lower.includes(q)) {
+                        contains.push(item);
+                    }
+                }
+                return starts.concat(contains);
+            },
+
+            get filteredCitiesCount() {
+                return this.filteredCitiesList.length;
+            },
+
+            get filteredCities() {
+                return this.filteredCitiesList.slice(0, 40);
+            },
+
+            openCityDropdown() {
+                this.cityDropdownOpen = true;
+                this.cityHighlightIndex = 0;
+            },
+
+            closeCityDropdown() {
+                this.cityDropdownOpen = false;
+                const q = this.cityQuery.trim().toLowerCase();
+                if (q && !this.selectedCity) {
+                    const exact = this.cities.find(c => c.toLowerCase() === q);
+                    if (exact) {
+                        this.selectedCity = exact;
+                        this.cityQuery = exact;
+                        this.clearError('kota');
+                    }
+                }
+            },
+
+            onCityInput() {
+                this.cityDropdownOpen = true;
+                this.cityHighlightIndex = 0;
+                const q = this.cityQuery.trim().toLowerCase();
+                if (!this.selectedCity || this.selectedCity.toLowerCase() !== q) {
+                    const exact = this.cities.find(c => c.toLowerCase() === q);
+                    this.selectedCity = exact || '';
+                    if (exact) this.cityQuery = exact;
+                }
+                this.clearError('kota');
+            },
+
+            selectCity(city) {
+                this.selectedCity = city;
+                this.cityQuery = city;
+                this.cityDropdownOpen = false;
+                this.clearError('kota');
+            },
+
+            clearSelectedCity() {
+                this.selectedCity = '';
+                this.cityQuery = '';
+                this.cityDropdownOpen = true;
+                this.cityHighlightIndex = 0;
+                this.clearError('kota');
+                this.$nextTick(() => {
+                    document.getElementById('reg-kota')?.focus();
+                });
+            },
+
+            moveCityHighlight(step) {
+                if (!this.cityDropdownOpen) {
+                    this.openCityDropdown();
+                    return;
+                }
+                const len = this.filteredCities.length;
+                if (len === 0) return;
+                this.cityHighlightIndex = (this.cityHighlightIndex + step + len) % len;
+            },
+
+            selectHighlightedCity() {
+                if (!this.cityDropdownOpen) return;
+                const item = this.filteredCities[this.cityHighlightIndex];
+                if (item) this.selectCity(item);
+            },
+
+            splitCityLabel(label) {
+                const idx = label.indexOf(', ');
+                if (idx === -1) return { name: label, province: '' };
+                return {
+                    name: label.slice(0, idx),
+                    province: label.slice(idx + 2),
+                };
+            },
+
+            init() {
+                const params = new URLSearchParams(window.location.search);
+                if (!this.showRegisterSuccess && !this.hasServerErrors && params.get('mode') === 'login') {
+                    this.mode = 'login';
+                }
+                if (this.showRegisterSuccess) {
+                    this._redirectTimer = setTimeout(() => {
+                        this.completeRegisterRedirect();
+                    }, 2200);
+                }
+            },
+
+            openLegalModal(type) {
+                this.legalModal = type;
+            },
+
+            completeRegisterRedirect() {
+                if (this._redirectTimer) {
+                    clearTimeout(this._redirectTimer);
+                    this._redirectTimer = null;
+                }
+                this.showRegisterSuccess = false;
+                this.postRegisterBanner = true;
+                this.switchTo('login', true);
+            },
+
+            clearError(field) {
+                if (this.errors && Object.prototype.hasOwnProperty.call(this.errors, field)) {
+                    this.errors[field] = '';
+                }
+            },
+
+            blockNonDigitsOnWhatsapp(event) {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                const allowed = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+                if (allowed.includes(event.key)) return;
+                if (!/^[0-9]$/.test(event.key)) {
+                    event.preventDefault();
+                    this.errors.whatsapp = 'Nomor WhatsApp host hanya boleh berisi angka.';
+                    return;
+                }
+                const input = event.target;
+                const hasSelection = input && input.selectionStart !== input.selectionEnd;
+                if (input && input.value.length >= 13 && !hasSelection) {
+                    event.preventDefault();
+                    this.errors.whatsapp = 'Nomor WhatsApp host maksimal 13 digit angka.';
+                }
+            },
+
+            handleWhatsappInput(event) {
+                const raw = event.target.value;
+                const hadNonDigits = /[^0-9]/.test(raw);
+                const digitsOnly = raw.replace(/\D+/g, '');
+                const exceededMax = digitsOnly.length > 13;
+                const sanitized = digitsOnly.slice(0, 13);
+
+                if (raw !== sanitized) {
+                    event.target.value = sanitized;
+                }
+
+                if (hadNonDigits) {
+                    this.errors.whatsapp = 'Nomor WhatsApp host hanya boleh berisi angka.';
+                } else if (exceededMax) {
+                    this.errors.whatsapp = 'Nomor WhatsApp host maksimal 13 digit angka.';
+                } else {
+                    this.clearError('whatsapp');
+                }
+            },
+
+            switchTo(newMode, preserveEmail = false) {
+                if (this.isTransitioning || this.mode === newMode) return;
+                this.mode = newMode;
+                this.isTransitioning = true;
+
+                if (!preserveEmail) {
+                    this.clearLoginForm();
+                } else {
+                    this.loginEmail = this.registeredEmail || '';
+                    this.loginPassword = '';
+                    this.showPassLogin = false;
+                    const emailEl = document.getElementById('login-email');
+                    if (emailEl) emailEl.value = this.loginEmail;
+                    const passEl = document.getElementById('login-password');
+                    if (passEl) {
+                        passEl.value = '';
+                        setTimeout(() => passEl.focus(), 450);
+                    }
+                }
+
+                setTimeout(() => {
+                    this.isTransitioning = false;
+                }, 800);
+
+                const targetUrl = newMode === 'login'
+                    ? '{{ route("auth.penyedia-komunitas.login") }}'
+                    : '{{ route("auth.penyedia-komunitas.register") }}';
+                window.history.pushState({}, '', targetUrl);
+            },
+
+            clearLoginForm() {
+                this.loginEmail = '';
+                this.loginPassword = '';
+                this.showPassLogin = false;
+                this.clearError('login_email');
+                this.clearError('login_password');
+                this.clearError('login_credentials');
+                const formLogin = document.getElementById('form-login');
+                if (formLogin) {
+                    formLogin.reset();
+                    const emailEl = document.getElementById('login-email');
+                    if (emailEl) {
+                        emailEl.value = '';
+                        emailEl.defaultValue = '';
+                    }
+                    const passEl = document.getElementById('login-password');
+                    if (passEl) {
+                        passEl.value = '';
+                        passEl.defaultValue = '';
+                    }
+                    const remEl = formLogin.querySelector('input[name=remember]');
+                    if (remEl) remEl.checked = false;
+                }
+            },
+
+            handleSubmit(event, type) {
+                if (this.isSubmitting || this.isTransitioning) {
+                    event.preventDefault();
+                    return false;
+                }
+
+                if (type === 'register') {
+                    if (!this.selectedSport && this.sportQuery.trim()) {
+                        const sq = this.sportQuery.trim().toLowerCase();
+                        const exactSport = this.sportOptions.find(o => o.label.toLowerCase() === sq || o.key.toLowerCase() === sq);
+                        if (exactSport) {
+                            this.selectedSport = exactSport.key;
+                            this.sportQuery = exactSport.label;
+                        }
+                    }
+
+                    if (!this.selectedCity && this.cityQuery.trim()) {
+                        const q = this.cityQuery.trim().toLowerCase();
+                        const exact = this.cities.find(c => c.toLowerCase() === q);
+                        if (exact) {
+                            this.selectedCity = exact;
+                            this.cityQuery = exact;
+                        }
+                    }
+
+                    const namaKomunitas = (document.getElementById('reg-nama-komunitas')?.value || '').trim();
+                    const sportQueryVal = this.sportQuery.trim();
+                    const sportValid = Boolean(this.selectedSport && this.sportOptions.some(o => o.key === this.selectedSport));
+                    const kotaQuery = this.cityQuery.trim();
+                    const kotaValid = Boolean(this.selectedCity && this.cities.includes(this.selectedCity));
+                    const namaHost = (document.getElementById('reg-nama-host')?.value || '').trim();
+                    const email = (document.getElementById('reg-email')?.value || '').trim();
+                    const whatsapp = (document.getElementById('reg-whatsapp')?.value || '').trim();
+                    const password = document.getElementById('reg-password')?.value || '';
+                    const termsChecked = Boolean(document.getElementById('reg-terms')?.checked);
+
+                    const regErrors = {
+                        nama_komunitas: namaKomunitas ? '' : 'Nama komunitas / klub wajib diisi.',
+                        sport_category: !sportQueryVal
+                            ? 'Cabang olahraga utama wajib dipilih.'
+                            : (!sportValid ? 'Pilih cabang olahraga dari daftar yang tersedia.' : ''),
+                        kota: !kotaQuery
+                            ? 'Kota / wilayah basecamp wajib dipilih.'
+                            : (!kotaValid ? 'Pilih kota atau kabupaten dari daftar resmi wilayah Indonesia.' : ''),
+                        nama_host: namaHost ? '' : 'Nama penanggung jawab / host wajib diisi.',
+                        email: !email
+                            ? 'Email resmi komunitas wajib diisi.'
+                            : (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Format email tidak valid.' : ''),
+                        whatsapp: !whatsapp
+                            ? 'Nomor WhatsApp host wajib diisi.'
+                            : (/[^0-9]/.test(whatsapp)
+                                ? 'Nomor WhatsApp host hanya boleh berisi angka.'
+                                : (whatsapp.length < 8
+                                    ? 'Nomor WhatsApp host minimal 8 digit angka.'
+                                    : (whatsapp.length > 13 ? 'Nomor WhatsApp host maksimal 13 digit angka.' : ''))),
+                        password: !password
+                            ? 'Kata sandi wajib diisi.'
+                            : (password.length < 8 ? 'Kata sandi minimal 8 karakter.' : ''),
+                        terms: termsChecked ? '' : 'Kamu harus menyetujui Pakta Integritas Olahraga Bugar.in.',
+                    };
+
+                    Object.assign(this.errors, regErrors);
+
+                    const fieldOrder = [
+                        ['nama_komunitas', 'reg-nama-komunitas'],
+                        ['sport_category', 'reg-sport-category'],
+                        ['kota', 'reg-kota'],
+                        ['nama_host', 'reg-nama-host'],
+                        ['email', 'reg-email'],
+                        ['whatsapp', 'reg-whatsapp'],
+                        ['password', 'reg-password'],
+                        ['terms', 'reg-terms'],
+                    ];
+                    const firstInvalid = fieldOrder.find(([key]) => Boolean(regErrors[key]));
+                    if (firstInvalid) {
+                        event.preventDefault();
+                        document.getElementById(firstInvalid[1])?.focus();
+                        return false;
+                    }
+                }
+
+                if (type === 'login') {
+                    const emailVal = this.loginEmail.trim();
+                    this.errors.login_email = !emailVal
+                        ? 'Email penyelenggara / host wajib diisi.'
+                        : (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal) ? 'Format email tidak valid.' : '');
+                    this.errors.login_password = this.loginPassword ? '' : 'Kata sandi wajib diisi.';
+                    this.errors.login_credentials = '';
+
+                    if (this.errors.login_email || this.errors.login_password) {
+                        event.preventDefault();
+                        const targetId = this.errors.login_email ? 'login-email' : 'login-password';
+                        document.getElementById(targetId)?.focus();
+                        return false;
+                    }
+                }
+
+                this.isSubmitting = true;
+                return true;
+            }
+        };
+    }
+</script>
 
 </body>
 </html>

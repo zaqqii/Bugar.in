@@ -33,7 +33,7 @@ class SocialAuthController extends Controller
 
     public function redirect(string $audience, string $provider): RedirectResponse
     {
-        abort_unless(isset(self::AUDIENCES[$audience]) && in_array($provider, ['google', 'apple'], true), 404);
+        abort_unless(isset(self::AUDIENCES[$audience]) && $provider === 'google', 404);
 
         if (!$this->isConfigured($provider)) {
             return redirect()->route(self::AUDIENCES[$audience]['login'])
@@ -47,12 +47,6 @@ class SocialAuthController extends Controller
         }
 
         $driver = Socialite::driver($provider);
-
-        if ($provider === 'apple') {
-            $response = $driver->stateless()->cookieNonce()->scopes(['name', 'email'])->redirect();
-
-            return $response->withCookie(cookie('social_auth_audience', $audience, 10, '/', null, true, true, false, 'none'));
-        }
 
         session()->put('social_auth_audience', $audience);
 
@@ -90,13 +84,6 @@ class SocialAuthController extends Controller
         return $this->handleCallback($request, $audience, 'google');
     }
 
-    public function appleCallback(Request $request): RedirectResponse
-    {
-        $audience = (string) $request->cookie('social_auth_audience', '');
-
-        return $this->handleCallback($request, $audience, 'apple');
-    }
-
     private function handleCallback(Request $request, string $audience, string $provider): RedirectResponse
     {
         if (!isset(self::AUDIENCES[$audience])) {
@@ -112,9 +99,7 @@ class SocialAuthController extends Controller
         }
 
         try {
-            $identity = $provider === 'apple'
-                ? Socialite::driver('apple')->stateless()->cookieNonce()->user()
-                : Socialite::driver('google')->user();
+            $identity = Socialite::driver('google')->user();
         } catch (InvalidStateException $exception) {
             Log::notice('Social login rejected an invalid OAuth state or nonce.', [
                 'provider' => $provider,

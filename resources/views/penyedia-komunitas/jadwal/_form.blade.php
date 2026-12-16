@@ -19,32 +19,31 @@
     ];
 
     $isVerified = $community->isVerified();
-    $activeParticipants = $schedule->exists ? $schedule->activeParticipantsCount() : 0;
+    $activeParticipants = $activeParticipantsCount ?? ($schedule->exists ? $schedule->activeParticipantsCount() : 0);
     $isTimeLocked = $schedule->exists && $activeParticipants > 0;
 @endphp
 
-<div x-data="{
-    form: @json($initialForm),
-    capacityType: @json($initialForm['capacity_type']),
-    isVerified: @json($isVerified),
-    isTimeLocked: @json($isTimeLocked)
-}" class="space-y-6">
+<div x-data="{{ \Illuminate\Support\Js::from([
+    'form' => $initialForm,
+    'isVerified' => $isVerified,
+    'isTimeLocked' => $isTimeLocked,
+]) }}" class="space-y-6">
 
     {{-- Kategori Cabor (Otomatis dari Komunitas) --}}
-    <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+    <div class="bg-primary-50/70 border border-primary-200/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.504-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.004 0V5.625c0-.621-.504-1.125-1.125-1.125H9.375c-.621 0-1.125.504-1.125 1.125v8.625" />
                 </svg>
             </div>
             <div>
-                <span class="block text-[11px] font-bold text-blue-600 uppercase tracking-wider">Kategori Olahraga</span>
+                <span class="block text-[11px] font-bold text-primary-600 uppercase tracking-wider">Kategori Olahraga</span>
                 <span class="text-sm font-extrabold text-slate-800">{{ $community->sport_category ?? 'Umum' }}</span>
                 <span class="text-xs text-slate-500 ml-1.5 font-normal">&bull; Mengikuti profil komunitas {{ $community->name }}</span>
             </div>
         </div>
-        <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
+        <span class="px-3 py-1 rounded-full bg-primary-100 text-primary-800 text-xs font-bold shrink-0">
             Terhubung
         </span>
     </div>
@@ -52,9 +51,11 @@
     {{-- Alert jika waktu terkunci --}}
     @if($isTimeLocked)
         <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
-            <span class="text-lg">⚠️</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
             <div>
-                <strong class="font-bold">Tanggal & Waktu Terkunci:</strong>
+                <strong class="font-bold">Tanggal &amp; Waktu Terkunci:</strong>
                 Sesi jadwal ini sudah memiliki <strong>{{ $activeParticipants }} peserta aktif</strong> terdaftar. Tanggal dan jam tidak dapat diubah demi kenyamanan peserta. Jika ingin mengganti jadwal pelaksanaan, silakan batalkan sesi ini dan buat jadwal baru.
             </div>
         </div>
@@ -65,7 +66,7 @@
         <div>
             <div class="flex items-center justify-between mb-1.5">
                 <label for="title" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Judul Jadwal <span class="text-rose-500">*</span>
+                    Judul Jadwal <span class="text-red-500">*</span>
                 </label>
                 <span class="text-[11px] font-semibold"
                       :class="form.title.length > 70 ? 'text-amber-600' : 'text-slate-400'"
@@ -78,9 +79,9 @@
                    maxlength="80"
                    required
                    placeholder="Contoh: Latihan Rutin Basket Sore, Badminton Fun Match Rabu"
-                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('title') border-rose-400 bg-rose-50/30 @enderror">
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('title') border-red-400 bg-red-50/30 @enderror">
             @error('title')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
             <p class="text-[11px] text-slate-400 mt-1">Nama jadwal yang ringkas dan jelas, maksimal 80 karakter.</p>
         </div>
@@ -88,20 +89,20 @@
         {{-- Level / Tingkat Kemahiran --}}
         <div>
             <label for="level" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                Tingkat Kemahiran (Level) <span class="text-rose-500">*</span>
+                Tingkat Kemahiran (Level) <span class="text-red-500">*</span>
             </label>
             <select id="level"
                     name="level"
                     x-model="form.level"
                     required
-                    class="w-full sm:w-72 px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('level') border-rose-400 bg-rose-50/30 @enderror">
+                    class="w-full sm:w-72 px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('level') border-red-400 bg-red-50/30 @enderror">
                 <option value="all_levels">Semua level (Bebas / Terbuka)</option>
                 <option value="beginner">Pemula (Beginner)</option>
                 <option value="intermediate">Menengah (Intermediate)</option>
                 <option value="advanced">Mahir (Advanced)</option>
             </select>
             @error('level')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
             <p class="text-[11px] text-slate-400 mt-1">Membantu calon peserta mengetahui kecocokan level sesi ini.</p>
         </div>
@@ -122,9 +123,9 @@
                       rows="3"
                       maxlength="500"
                       placeholder="Informasi mengenai perlengkapan yang wajib dibawa, instruktur latihan, atau aturan berpakaian..."
-                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('description') border-rose-400 bg-rose-50/30 @enderror"></textarea>
+                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('description') border-red-400 bg-red-50/30 @enderror"></textarea>
             @error('description')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
             <p class="text-[11px] text-slate-400 mt-1">Maksimal 500 karakter.</p>
         </div>
@@ -138,7 +139,7 @@
             {{-- Input Tanggal --}}
             <div>
                 <label for="date" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                    Tanggal Pelaksanaan <span class="text-rose-500">*</span>
+                    Tanggal Pelaksanaan <span class="text-red-500">*</span>
                 </label>
                 @if($isTimeLocked)
                     <input type="date"
@@ -154,17 +155,17 @@
                            min="{{ $todayDate }}"
                            x-model="form.date"
                            required
-                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('date') border-rose-400 bg-rose-50/30 @enderror">
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('date') border-red-400 bg-red-50/30 @enderror">
                 @endif
                 @error('date')
-                    <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                    <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
                 @enderror
             </div>
 
             {{-- Jam Mulai --}}
             <div>
                 <label for="start_time" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                    Jam Mulai ({{ match(config('app.timezone', 'Asia/Jakarta')) { 'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA', 'Asia/Jayapura' => 'WIT', default => 'WIB' } }}) <span class="text-rose-500">*</span>
+                    Jam Mulai ({{ match(config('app.timezone', 'Asia/Jakarta')) { 'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA', 'Asia/Jayapura' => 'WIT', default => 'WIB' } }}) <span class="text-red-500">*</span>
                 </label>
                 @if($isTimeLocked)
                     <input type="time"
@@ -179,17 +180,17 @@
                            name="start_time"
                            x-model="form.start_time"
                            required
-                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('start_time') border-rose-400 bg-rose-50/30 @enderror">
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('start_time') border-red-400 bg-red-50/30 @enderror">
                 @endif
                 @error('start_time')
-                    <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                    <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
                 @enderror
             </div>
 
             {{-- Jam Selesai --}}
             <div>
                 <label for="end_time" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                    Jam Selesai ({{ match(config('app.timezone', 'Asia/Jakarta')) { 'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA', 'Asia/Jayapura' => 'WIT', default => 'WIB' } }}) <span class="text-rose-500">*</span>
+                    Jam Selesai ({{ match(config('app.timezone', 'Asia/Jakarta')) { 'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA', 'Asia/Jayapura' => 'WIT', default => 'WIB' } }}) <span class="text-red-500">*</span>
                 </label>
                 @if($isTimeLocked)
                     <input type="time"
@@ -204,10 +205,10 @@
                            name="end_time"
                            x-model="form.end_time"
                            required
-                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('end_time') border-rose-400 bg-rose-50/30 @enderror">
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('end_time') border-red-400 bg-red-50/30 @enderror">
                 @endif
                 @error('end_time')
-                    <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                    <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
                 @enderror
             </div>
         </div>
@@ -215,15 +216,18 @@
         {{-- Checkbox Ulangi Mingguan Sampai Akhir Bulan (Hanya Form Create) --}}
         @if(!$schedule->exists)
             <div class="pt-3 border-t border-slate-100">
-                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-blue-100 bg-blue-50/50 hover:bg-blue-50 cursor-pointer transition">
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-primary-100 bg-primary-50/50 hover:bg-primary-50 cursor-pointer transition">
                     <input type="checkbox"
                            name="repeat_weekly_monthly"
                            value="1"
                            x-model="form.repeat_weekly_monthly"
-                           class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                           class="mt-0.5 rounded text-primary-600 focus:ring-primary-500">
                     <div>
-                        <span class="block text-xs font-bold text-slate-800">
-                            🔁 Ulangi tiap minggu sampai akhir bulan ini
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                            </svg>
+                            <span>Ulangi tiap minggu sampai akhir bulan ini</span>
                         </span>
                         <span class="text-[11px] text-slate-600 block mt-0.5">
                             Jika dicentang, sistem otomatis membuat satu sesi per minggu pada hari yang sama mulai dari tanggal yang dipilih hingga akhir bulan berjalan (berbagi ID Seri).
@@ -232,8 +236,38 @@
                 </label>
             </div>
         @elseif($schedule->series_id)
-            <div class="pt-2 text-xs text-blue-700 font-semibold flex items-center gap-1.5">
-                <span>🔗</span> Sesi ini merupakan bagian dari jadwal berseri mingguan.
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="text-xs text-primary-700 font-semibold flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    </svg>
+                    Sesi ini merupakan bagian dari jadwal berseri mingguan.
+                </div>
+                @php($selectedEditScope = old('edit_scope', 'single'))
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="radio"
+                               name="edit_scope"
+                               value="single"
+                               {{ $selectedEditScope !== 'upcoming' ? 'checked' : '' }}
+                               class="mt-0.5 text-primary-600 focus:ring-primary-500">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">Hanya sesi ini</span>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Perubahan tidak memengaruhi sesi lain dalam seri.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="radio"
+                               name="edit_scope"
+                               value="upcoming"
+                               {{ $selectedEditScope === 'upcoming' ? 'checked' : '' }}
+                               class="mt-0.5 text-primary-600 focus:ring-primary-500">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">Sesi ini &amp; sesi mendatang</span>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Terapkan perubahan ke sesi ini dan sesi mendatang aktif dalam seri (tanggal tiap sesi tetap).</span>
+                        </div>
+                    </label>
+                </div>
             </div>
         @endif
     </div>
@@ -245,7 +279,7 @@
         <div>
             <div class="flex items-center justify-between mb-1.5">
                 <label for="location" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Nama Tempat / Lapangan <span class="text-rose-500">*</span>
+                    Nama Tempat / Lapangan <span class="text-red-500">*</span>
                 </label>
                 <span class="text-[11px] font-semibold"
                       :class="form.location.length > 100 ? 'text-amber-600' : 'text-slate-400'"
@@ -258,9 +292,9 @@
                    maxlength="120"
                    required
                    placeholder="Contoh: GOR Pertiwi Lapangan 2, Lapangan Rampal Malang"
-                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('location') border-rose-400 bg-rose-50/30 @enderror">
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('location') border-red-400 bg-red-50/30 @enderror">
             @error('location')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
         </div>
 
@@ -274,9 +308,9 @@
                    x-model="form.maps_url"
                    maxlength="255"
                    placeholder="https://maps.google.com/..."
-                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('maps_url') border-rose-400 bg-rose-50/30 @enderror">
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition @error('maps_url') border-red-400 bg-red-50/30 @enderror">
             @error('maps_url')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
             <p class="text-[11px] text-slate-400 mt-1">Membantu peserta menemukan titik lokasi akurat lewat Google Maps.</p>
         </div>
@@ -286,78 +320,53 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Kapasitas Slot Peserta</h3>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition"
-                   :class="capacityType === 'unlimited' ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50'">
-                <input type="radio"
-                       name="capacity_type"
-                       value="unlimited"
-                       x-model="capacityType"
-                       @change="capacityType = 'unlimited'"
-                       class="text-blue-600 focus:ring-blue-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all"
+                   :class="form.capacity_type === 'limited' ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-bold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'">
+                <input type="radio" name="capacity_type" value="limited" x-model="form.capacity_type" class="text-primary-600 focus:ring-primary-500">
                 <div>
-                    <span class="block text-xs font-bold text-slate-800">Tanpa Batas (Bebas)</span>
-                    <span class="text-[11px] text-slate-500">Bebas diikuti seluruh anggota tanpa kuota maksimal</span>
+                    <span class="block text-xs font-bold">Batasi Kuota (Maksimal Peserta)</span>
+                    <span class="text-[11px] font-normal text-slate-500">Tentukan batas kuota maksimal peserta yang dapat bergabung</span>
                 </div>
             </label>
 
-            <label class="flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition"
-                   :class="capacityType === 'limited' ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50'">
-                <input type="radio"
-                       name="capacity_type"
-                       value="limited"
-                       x-model="capacityType"
-                       @change="capacityType = 'limited'"
-                       class="text-blue-600 focus:ring-blue-500">
+            <label class="p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all"
+                   :class="form.capacity_type === 'unlimited' ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-bold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'">
+                <input type="radio" name="capacity_type" value="unlimited" x-model="form.capacity_type" class="text-primary-600 focus:ring-primary-500">
                 <div>
-                    <span class="block text-xs font-bold text-slate-800">Batasi Kuota</span>
-                    <span class="text-[11px] text-slate-500">Tentukan batas kuota maksimal peserta yang dapat bergabung</span>
+                    <span class="block text-xs font-bold">Tidak Terbatas (Unlimited)</span>
+                    <span class="text-[11px] font-normal text-slate-500">Bebas diikuti seluruh anggota tanpa kuota maksimal</span>
                 </div>
             </label>
         </div>
 
-        {{-- Input Jumlah Kuota — selalu ada di DOM, hanya visibility yang berubah --}}
-        <div x-show="capacityType === 'limited'"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             style="display: none;"
-             class="pt-3 border-t border-slate-100">
+        <div x-show="form.capacity_type === 'limited'" x-transition class="pt-3 border-t border-slate-100">
             <label for="capacity" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                Jumlah Slot Peserta <span class="text-rose-500">*</span>
+                Jumlah Slot Peserta <span class="text-red-500">*</span>
             </label>
-            <div class="flex items-center gap-3 max-w-xs">
-                {{-- Tombol kurang --}}
-                <button type="button"
-                        @click="if(parseInt(form.capacity) > {{ max(1, $activeParticipants) }}) form.capacity = parseInt(form.capacity) - 1"
-                        class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-lg flex items-center justify-center transition shrink-0 select-none">
-                    −
-                </button>
+            <div class="relative max-w-xs">
                 <input type="number"
                        id="capacity"
                        name="capacity"
                        x-model="form.capacity"
-                       :required="capacityType === 'limited'"
+                       :disabled="form.capacity_type !== 'limited'"
+                       :required="form.capacity_type === 'limited'"
                        min="{{ max(1, $activeParticipants) }}"
-                       placeholder="{{ max(1, $activeParticipants) > 1 ? $activeParticipants : '15' }}"
-                       class="w-full text-center px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition @error('capacity') border-rose-400 bg-rose-50/30 @enderror">
-                {{-- Tombol tambah --}}
-                <button type="button"
-                        @click="form.capacity = (parseInt(form.capacity) || 0) + 1"
-                        class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-lg flex items-center justify-center transition shrink-0 select-none">
-                    +
-                </button>
+                       max="100000"
+                       placeholder="Contoh : 30"
+                       class="w-full px-4 py-3 pr-16 rounded-xl border border-slate-200 bg-slate-50/40 text-slate-800 text-sm font-semibold focus:bg-white focus:outline-none focus:border-primary-500 @error('capacity') border-red-400 ring-2 ring-red-100 @enderror">
+                <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-xs text-slate-400 font-semibold pointer-events-none">Orang</span>
             </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">
+                Masukkan jumlah angka kuota peserta (minimal <strong>{{ max(1, $activeParticipants) }}</strong> orang).
+            </p>
             @if($activeParticipants > 0)
                 <p class="text-xs text-amber-700 font-medium mt-1.5">
                     Saat ini sudah ada <strong>{{ $activeParticipants }} peserta aktif</strong> terdaftar. Kuota tidak boleh disetel di bawah {{ $activeParticipants }}.
                 </p>
             @endif
             @error('capacity')
-                <p class="text-xs text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-1.5 font-semibold">{{ $message }}</p>
             @enderror
         </div>
     </div>
@@ -372,7 +381,10 @@
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                            <span class="text-amber-500">🔥</span> Fitur Streak Olahraga
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                <path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248zM15.75 14.25a3.75 3.75 0 11-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 011.925-3.545 3.75 3.75 0 013.255 3.717z" clip-rule="evenodd" />
+                            </svg>
+                            Fitur Streak Olahraga
                         </span>
                         @if($isVerified)
                             <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
@@ -391,7 +403,7 @@
                     @if(!$isVerified)
                         <div class="mt-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
                             Fitur streak hanya dapat diaktifkan oleh komunitas yang telah diverifikasi resmi oleh admin.
-                            <a href="{{ route('penyedia-komunitas.akun.index') }}" class="text-blue-600 font-bold hover:underline ml-1">
+                            <a href="{{ route('penyedia-komunitas.akun.index') }}" class="text-primary-600 font-bold hover:underline ml-1">
                                 Verifikasi komunitas di menu Akun &rarr;
                             </a>
                         </div>
@@ -417,7 +429,7 @@
                 </div>
             </div>
             @error('streak_enabled')
-                <p class="text-xs text-rose-600 mt-2 font-semibold">{{ $message }}</p>
+                <p class="text-xs text-red-600 mt-2 font-semibold">{{ $message }}</p>
             @enderror
         </div>
 
@@ -435,9 +447,48 @@
                            value="1"
                            x-model="form.is_active"
                            class="sr-only peer">
-                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
                 </label>
             </div>
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function scheduleForm() {
+        const el = document.getElementById('schedule-form-data');
+        let parsed = {};
+        if (el) {
+            try {
+                parsed = JSON.parse(el.textContent || '{}');
+            } catch (e) {
+                parsed = {};
+            }
+        }
+
+        const initialCapacityType = parsed.capacity_type ?? 'unlimited';
+
+        return {
+            form: {
+                title: parsed.title ?? '',
+                level: parsed.level ?? 'all_levels',
+                description: parsed.description ?? '',
+                location: parsed.location ?? '',
+                maps_url: parsed.maps_url ?? '',
+                date: parsed.date ?? '',
+                start_time: parsed.start_time ?? '07:00',
+                end_time: parsed.end_time ?? '09:00',
+                capacity_type: initialCapacityType,
+                capacity: parsed.capacity ?? '',
+                repeat_weekly_monthly: Boolean(parsed.repeat_weekly_monthly),
+                is_active: parsed.is_active !== undefined ? Boolean(parsed.is_active) : true,
+                streak_enabled: Boolean(parsed.streak_enabled),
+            },
+            capacityType: initialCapacityType,
+            isVerified: @json($isVerified),
+            isTimeLocked: @json($isTimeLocked),
+        };
+    }
+</script>
+@endpush

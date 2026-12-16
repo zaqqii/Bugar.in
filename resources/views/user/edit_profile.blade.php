@@ -164,14 +164,14 @@
                 <!-- Profile Info Bar (Under Banner) -->
                 <div class="px-4 sm:px-8 pb-5 sm:pb-6 pt-3 relative">
                     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 sm:gap-6">
-                        
+
                         <!-- Left: Avatar + Details -->
                         <div class="flex flex-col sm:flex-row items-start sm:items-end gap-3.5 sm:gap-5">
-                            
+
                             <!-- Avatar Overlapping Banner -->
                             <div class="relative -mt-14 sm:-mt-20 flex-shrink-0">
                                 <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-gradient-to-br from-blue-600 to-cyan-500 relative flex items-center justify-center text-white">
-                                    
+
                                     <!-- Dynamic Avatar Image (Shown if user uploaded or selects a file) -->
                                     <template x-if="avatarPreview">
                                         <img :src="avatarPreview"
@@ -244,8 +244,10 @@
                         <div class="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                             <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase sm:mb-1.5">TOTAL POIN</span>
                             <div class="rounded-xl sm:rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 via-orange-50/60 to-amber-50 px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 shadow-2xs">
-                                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center font-bold text-sm">
-                                    ⚡
+                                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    </svg>
                                 </div>
                                 <div>
                                     <div class="flex items-baseline gap-1">
@@ -264,13 +266,20 @@
             </div>
 
             <!-- ==============================================================
-                 3. FORM CONTENT AREA
+                 3. KARTU LEVEL PENGGUNA (UI-RF-07b)
+                 ============================================================== -->
+            <div class="mb-6 sm:mb-8">
+                <x-user.level-badge :progress="$levelProgress ?? []" size="full" />
+            </div>
+
+            <!-- ==============================================================
+                 4. FORM CONTENT AREA
                  ============================================================== -->
             <div class="space-y-6 sm:space-y-8">
-                    
+
                 <!-- CARD 1: INFORMASI AKUN -->
                 <div class="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-7 md:p-8 shadow-xs">
-                    
+
                     <!-- Header -->
                     <div class="flex items-center justify-between pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-slate-100">
                         <div class="flex items-center gap-3 sm:gap-3.5">
@@ -286,264 +295,347 @@
                         </div>
                     </div>
 
-                        <!-- Fields Grid -->
-                        <div class="space-y-5">
-                            
-                            <!-- Row 1: Nama Lengkap & Username Publik -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <!-- Nama Lengkap -->
-                                <div>
-                                    <label for="name" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                            </svg>
-                                        </div>
-                                        <input type="text"
-                                               name="name"
-                                               id="name"
-                                               x-model="form.name"
-                                               required
-                                               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
-                                    </div>
-                                </div>
+                    <!-- Fields Grid -->
+                    <div class="space-y-5">
 
-                                <!-- Username Publik -->
-                                <div>
-                                    <label for="username" class="block text-xs font-bold text-slate-700 mb-1.5">Username Publik</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 font-bold text-sm">
-                                            @
-                                        </div>
-                                        <input type="text"
-                                               name="username"
-                                               id="username"
-                                               x-model="form.username"
-                                               placeholder="username_anda"
-                                               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                        <!-- Row 1: Nama Lengkap & Username Publik -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <!-- Nama Lengkap -->
+                            <div>
+                                <label for="name" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                        </svg>
                                     </div>
+                                    <input type="text"
+                                           name="name"
+                                           id="name"
+                                           x-model="form.name"
+                                           required
+                                           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
                                 </div>
                             </div>
 
-                            <!-- Row 2: Email Akun & Nomor WhatsApp -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <!-- Email Akun -->
-                                <div>
-                                    <div class="flex items-center justify-between mb-1.5">
-                                        <label for="email" class="block text-xs font-bold text-slate-700">Email Akun</label>
-                                        @if($user->email_verified_at)
-                                            <span class="inline-flex items-center gap-1 text-xs font-bold text-cyan-600">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                                                </svg>
-                                                Terverifikasi
-                                            </span>
-                                        @endif
+                            <!-- Username Publik -->
+                            <div>
+                                <label for="username" class="block text-xs font-bold text-slate-700 mb-1.5">Username Publik</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 font-bold text-sm">
+                                        @
                                     </div>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                            </svg>
-                                        </div>
-                                        <input type="email"
-                                               id="email"
-                                               value="{{ $user->email }}"
-                                               readonly
-                                               disabled
-                                               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-semibold text-slate-500 cursor-not-allowed select-none outline-none">
-                                    </div>
-                                    <p class="mt-1 text-[11px] text-slate-400">Email akun bersifat tetap dan tidak dapat diubah.</p>
-                                </div>
-
-                                <!-- Nomor WhatsApp / Telepon -->
-                                <div>
-                                    <label for="phone" class="block text-xs font-bold text-slate-700 mb-1.5">Nomor WhatsApp / Telepon</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                            </svg>
-                                        </div>
-                                        <input type="tel"
-                                               name="phone"
-                                               id="phone"
-                                               x-model="form.phone"
-                                               placeholder="+62 812-xxxx-xxxx"
-                                               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
-                                    </div>
+                                    <input type="text"
+                                           name="username"
+                                           id="username"
+                                           x-model="form.username"
+                                           placeholder="username_anda"
+                                           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Row 3: Bio -->
+                        <!-- Row 2: Email Akun & Nomor WhatsApp -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <!-- Email Akun -->
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <label for="bio" class="block text-xs font-bold text-slate-700">Bio</label>
-                                    <span class="text-xs font-semibold text-slate-400"
-                                          :class="bioCount > 150 ? 'text-amber-600 font-bold' : ''"
-                                          x-text="`${bioCount} / 160 Karakter`">
-                                    </span>
+                                    <label for="email" class="block text-xs font-bold text-slate-700">Email Akun</label>
+                                    @if($user->email_verified_at)
+                                        <span class="inline-flex items-center gap-1 text-xs font-bold text-cyan-600">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                            </svg>
+                                            Terverifikasi
+                                        </span>
+                                    @endif
                                 </div>
-                                <textarea name="bio"
-                                          id="bio"
-                                          x-model="form.bio"
-                                          maxlength="160"
-                                          rows="3"
-                                          class="w-full px-4 py-3 rounded-2xl bg-slate-50/70 border border-slate-200 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none resize-none leading-relaxed"
-                                          placeholder="Tuliskan bio atau deskripsi profil kebugaran Anda..."></textarea>
-                                <p class="text-xs text-blue-600 font-medium mt-1.5 flex items-center gap-1">
-                                    Bio ini tampil pada leaderboard komunitas, tim estafet, dan profil penantang Anda.
-                                </p>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                        </svg>
+                                    </div>
+                                    <input type="email"
+                                           id="email"
+                                           value="{{ $user->email }}"
+                                           readonly
+                                           disabled
+                                           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-semibold text-slate-500 cursor-not-allowed select-none outline-none">
+                                </div>
+                                <p class="mt-1 text-[11px] text-slate-400">Email akun bersifat tetap dan tidak dapat diubah.</p>
                             </div>
 
+                            <!-- Nomor WhatsApp / Telepon -->
+                            <div>
+                                <label for="phone" class="block text-xs font-bold text-slate-700 mb-1.5">Nomor WhatsApp / Telepon</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                        </svg>
+                                    </div>
+                                    <input type="tel"
+                                           name="phone"
+                                           id="phone"
+                                           x-model="form.phone"
+                                           placeholder="+62 812-xxxx-xxxx"
+                                           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Bio -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="bio" class="block text-xs font-bold text-slate-700">Bio</label>
+                                <span class="text-xs font-semibold text-slate-400"
+                                      :class="bioCount > 150 ? 'text-amber-600 font-bold' : ''"
+                                      x-text="`${bioCount} / 160 Karakter`">
+                                </span>
+                            </div>
+                            <textarea name="bio"
+                                      id="bio"
+                                      x-model="form.bio"
+                                      maxlength="160"
+                                      rows="3"
+                                      class="w-full px-4 py-3 rounded-2xl bg-slate-50/70 border border-slate-200 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none resize-none leading-relaxed"
+                                      placeholder="Tuliskan bio atau deskripsi profil kebugaran Anda..."></textarea>
+                            <p class="text-xs text-blue-600 font-medium mt-1.5 flex items-center gap-1">
+                                Bio ini tampil pada leaderboard komunitas, tim estafet, dan profil penantang Anda.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CARD 2: PREFERENSI OLAHRAGA -->
+                <div class="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-7 md:p-8 shadow-xs">
+
+                    <!-- Header -->
+                    <div class="flex items-center justify-between pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3 sm:gap-3.5">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Preferensi Olahraga</h2>
+                                <p class="text-[11px] sm:text-xs text-slate-500">Personalisasi rekomendasi komunitas dan intensitas kegiatan Anda</p>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- CARD 2: PREFERENSI OLAHRAGA -->
-                    <div class="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-7 md:p-8 shadow-xs">
-                        
-                        <!-- Header -->
-                        <div class="flex items-center justify-between pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-slate-100">
-                            <div class="flex items-center gap-3 sm:gap-3.5">
-                                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                    </svg>
-                                </div>
+                    <!-- Content -->
+                    <div class="space-y-6">
+
+                        <!-- Hidden inputs: data preferensi dikirim ke ProfileController@update -->
+                        <input type="hidden" name="preferences_submitted" value="1">
+                        <template x-for="sport in form.sports" :key="sport">
+                            <input type="hidden" name="sports[]" :value="sport">
+                        </template>
+                        <input type="hidden" name="fitness_level" :value="form.fitness_level">
+                        <input type="hidden" name="weekly_target" :value="form.weekly_target">
+                        <input type="hidden" name="sparring_open" value="{{ $user->sparring_open ? 1 : 0 }}">
+
+                        <!-- 1. Cabang Olahraga Favorit (Multi-Select Pills dengan Pilihan Lengkap) -->
+                        <div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                                 <div>
-                                    <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Preferensi Olahraga</h2>
-                                    <p class="text-[11px] sm:text-xs text-slate-500">Personalisasi rekomendasi komunitas dan intensitas kegiatan Anda</p>
+                                    <label class="block text-xs font-bold text-slate-700">
+                                        Cabang Olahraga Favorit <span class="text-slate-400 font-normal">(Bisa pilih lebih dari satu)</span>
+                                    </label>
                                 </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700"
+                                          x-text="`${form.sports.length} cabor dipilih`">
+                                    </span>
+                                    <button type="button"
+                                            x-show="form.sports.length > 0"
+                                            @click="form.sports = []"
+                                            class="text-xs text-rose-500 hover:text-rose-700 font-semibold cursor-pointer">
+                                        Reset
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Category Tabs -->
+                            <div class="flex items-center gap-1 overflow-x-auto pb-2 mb-3 max-w-full no-scrollbar">
+                                <template x-for="cat in sportCategories" :key="cat">
+                                    <button type="button"
+                                            @click="selectedSportCategory = cat"
+                                            :class="selectedSportCategory === cat
+                                                ? 'bg-blue-600 text-white font-bold'
+                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium'"
+                                            class="px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition-colors cursor-pointer">
+                                        <span x-text="cat"></span>
+                                    </button>
+                                </template>
+                            </div>
+
+                            <!-- Sport Pills Grid -->
+                            <div class="flex flex-wrap gap-2 max-h-64 overflow-y-auto p-2 border border-slate-100 rounded-2xl bg-slate-50/40">
+                                <template x-for="sport in filteredSports" :key="sport.id">
+                                    <button type="button"
+                                            @click="toggleSport(sport.id)"
+                                            :class="form.sports.includes(sport.id)
+                                                ? 'bg-blue-600 text-white border-blue-600 shadow-xs shadow-blue-300 font-bold'
+                                                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-600 font-semibold'"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs transition-all duration-150 cursor-pointer select-none active:scale-95">
+                                        <span class="w-3.5 h-3.5 inline-flex items-center justify-center shrink-0"
+                                              aria-hidden="true"
+                                              x-html="sportSvg(sport)"></span>
+                                        <span x-text="sport.label"></span>
+                                        <span x-show="form.sports.includes(sport.id)" class="text-xs font-extrabold ml-0.5">✓</span>
+                                    </button>
+                                </template>
                             </div>
                         </div>
 
-                        <!-- Content -->
-                        <div class="space-y-6">
-                            
-                            <!-- Hidden inputs: data preferensi dikirim ke ProfileController@update -->
-                            <input type="hidden" name="preferences_submitted" value="1">
-                            <template x-for="sport in form.sports" :key="sport">
-                                <input type="hidden" name="sports[]" :value="sport">
-                            </template>
-                            <input type="hidden" name="fitness_level" :value="form.fitness_level">
-                            <input type="hidden" name="weekly_target" :value="form.weekly_target">
-                            <input type="hidden" name="sparring_open" value="{{ $user->sparring_open ? 1 : 0 }}">
+                        <!-- 2. Dropdowns: Level Kebugaran & Target Frekuensi -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-                            <!-- 1. Cabang Olahraga Favorit (Multi-Select Pills dengan Pilihan Lengkap) -->
-                            <div>
-                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                                    <div>
-                                        <label class="block text-xs font-bold text-slate-700">
-                                            Cabang Olahraga Favorit <span class="text-slate-400 font-normal">(Bisa pilih lebih dari satu)</span>
-                                        </label>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700"
-                                              x-text="`${form.sports.length} cabor dipilih`">
+                            <!-- Level Kebugaran Saat Ini -->
+                            <div x-data="{
+                                    open: false,
+                                    options: [
+                                        { value: 'beginner', label: 'Beginner / Pemula' },
+                                        { value: 'intermediate', label: 'Intermediate / Rekreasional Aktif' },
+                                        { value: 'advanced', label: 'Advanced / Kompetitif' },
+                                        { value: 'elite', label: 'Elite / Semi-Pro' }
+                                    ],
+                                    get currentLabel() {
+                                        const found = this.options.find(o => o.value === form.fitness_level);
+                                        return found ? found.label : 'Pilih level kebugaran';
+                                    }
+                                 }"
+                                 @click.outside="open = false">
+                                <label class="block text-xs font-bold text-slate-700 mt-2 mb-2">Level Kebugaran Saat Ini</label>
+
+                                <div class="relative">
+                                    <button type="button"
+                                            @click="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="w-full pl-9 sm:pl-10 pr-8 py-2 sm:py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-white focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none flex items-center justify-between text-left cursor-pointer">
+                                        <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                            </svg>
                                         </span>
-                                        <button type="button"
-                                                x-show="form.sports.length > 0"
-                                                @click="form.sports = []"
-                                                class="text-xs text-rose-500 hover:text-rose-700 font-semibold cursor-pointer">
-                                            Reset
-                                        </button>
-                                    </div>
-                                </div>
+                                        <span class="truncate pr-2" x-text="currentLabel"></span>
+                                        <span class="pointer-events-none absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg"
+                                                 :class="open ? 'rotate-180' : ''"
+                                                 class="w-4 h-4 transition-transform duration-150"
+                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        </span>
+                                    </button>
 
-                                    <!-- Category Tabs -->
-                                    <div class="flex items-center gap-1 overflow-x-auto pb-1 max-w-full no-scrollbar">
-                                        <template x-for="cat in sportCategories" :key="cat">
+                                    <div x-show="open"
+                                         x-cloak
+                                         x-transition:enter="transition ease-out duration-150"
+                                         x-transition:enter-start="opacity-0 scale-95"
+                                         x-transition:enter-end="opacity-100 scale-100"
+                                         class="absolute left-0 right-0 z-30 mt-1.5 rounded-xl bg-white border border-slate-200 shadow-lg py-1 max-h-48 overflow-y-auto">
+                                        <template x-for="opt in options" :key="opt.value">
                                             <button type="button"
-                                                    @click="selectedSportCategory = cat"
-                                                    :class="selectedSportCategory === cat
-                                                        ? 'bg-blue-600 text-white font-bold'
-                                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium'"
-                                                    class="px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition-colors cursor-pointer">
-                                                <span x-text="cat"></span>
+                                                    @click="form.fitness_level = opt.value; open = false;"
+                                                    :class="form.fitness_level === opt.value
+                                                        ? 'bg-blue-50 text-blue-700 font-bold'
+                                                        : 'text-slate-700 hover:bg-slate-50 font-medium'"
+                                                    class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer">
+                                                <span class="truncate" x-text="opt.label"></span>
+                                                <svg x-show="form.fitness_level === opt.value"
+                                                     xmlns="http://www.w3.org/2000/svg"
+                                                     class="w-3.5 h-3.5 text-blue-600 shrink-0"
+                                                     viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                                </svg>
                                             </button>
                                         </template>
                                     </div>
                                 </div>
-
-                                <!-- Sport Pills Grid -->
-                                <div class="flex flex-wrap gap-2 max-h-64 overflow-y-auto p-1 border border-slate-100 rounded-2xl bg-slate-50/40">
-                                    <template x-for="sport in filteredSports" :key="sport.id">
-                                        <button type="button"
-                                                @click="toggleSport(sport.id)"
-                                                :class="form.sports.includes(sport.id)
-                                                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs shadow-blue-300 font-bold'
-                                                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-600 font-semibold'"
-                                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs transition-all duration-150 cursor-pointer select-none active:scale-95">
-                                            <span x-text="sport.icon"></span>
-                                            <span x-text="sport.label"></span>
-                                            <span x-show="form.sports.includes(sport.id)" class="text-xs font-extrabold ml-0.5">✓</span>
-                                        </button>
-                                    </template>
-                                </div>
                             </div>
 
-                            <!-- 2. Dropdowns: Level Kebugaran & Target Frekuensi -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mt-4 mb-2">Level Kebugaran Saat Ini</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                            </svg>
-                                        </div>
-                                        <select x-model="form.fitness_level"
-                                                class="w-full pl-10 pr-8 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none appearance-none cursor-pointer">
-                                            <option value="beginner">Beginner / Pemula</option>
-                                            <option value="intermediate">Intermediate / Rekreasional Aktif</option>
-                                            <option value="advanced">Advanced / Kompetitif</option>
-                                            <option value="elite">Elite / Semi-Pro</option>
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                </div>
+                            <!-- Target Frekuensi Mingguan -->
+                            <div x-data="{
+                                    open: false,
+                                    options: [
+                                        { value: '1-2', label: '1-2 Sesi per minggu (Santai)' },
+                                        { value: '3-4', label: '3-4 Sesi per minggu (Target Reguler)' },
+                                        { value: '5-6', label: '5-6 Sesi per minggu (Disiplin)' },
+                                        { value: '7', label: 'Setiap Hari (High Volume)' }
+                                    ],
+                                    get currentLabel() {
+                                        const found = this.options.find(o => o.value === form.weekly_target);
+                                        return found ? found.label : 'Pilih target mingguan';
+                                    }
+                                 }"
+                                 @click.outside="open = false">
+                                <label class="block text-xs font-bold text-slate-700 mt-2 mb-2">Target Frekuensi Mingguan</label>
 
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mt-4 mb-2">Target Frekuensi Mingguan</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <div class="relative">
+                                    <button type="button"
+                                            @click="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="w-full pl-9 sm:pl-10 pr-8 py-2 sm:py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-white focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none flex items-center justify-between text-left cursor-pointer">
+                                        <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                             </svg>
-                                        </div>
-                                        <select x-model="form.weekly_target"
-                                                class="w-full pl-10 pr-8 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none appearance-none cursor-pointer">
-                                            <option value="1-2">1-2 Sesi per minggu (Santai)</option>
-                                            <option value="3-4">3-4 Sesi per minggu (Target Reguler)</option>
-                                            <option value="5-6">5-6 Sesi per minggu (Disiplin)</option>
-                                            <option value="7">Setiap Hari (High Volume)</option>
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        </span>
+                                        <span class="truncate pr-2" x-text="currentLabel"></span>
+                                        <span class="pointer-events-none absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg"
+                                                 :class="open ? 'rotate-180' : ''"
+                                                 class="w-4 h-4 transition-transform duration-150"
+                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                             </svg>
-                                        </div>
+                                        </span>
+                                    </button>
+
+                                    <div x-show="open"
+                                         x-cloak
+                                         x-transition:enter="transition ease-out duration-150"
+                                         x-transition:enter-start="opacity-0 scale-95"
+                                         x-transition:enter-end="opacity-100 scale-100"
+                                         class="absolute left-0 right-0 z-30 mt-1.5 rounded-xl bg-white border border-slate-200 shadow-lg py-1 max-h-48 overflow-y-auto">
+                                        <template x-for="opt in options" :key="opt.value">
+                                            <button type="button"
+                                                    @click="form.weekly_target = opt.value; open = false;"
+                                                    :class="form.weekly_target === opt.value
+                                                        ? 'bg-blue-50 text-blue-700 font-bold'
+                                                        : 'text-slate-700 hover:bg-slate-50 font-medium'"
+                                                    class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer">
+                                                <span class="truncate" x-text="opt.label"></span>
+                                                <svg x-show="form.weekly_target === opt.value"
+                                                     xmlns="http://www.w3.org/2000/svg"
+                                                     class="w-3.5 h-3.5 text-blue-600 shrink-0"
+                                                     viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                                </svg>
+                                            </button>
+                                        </template>
                                     </div>
                                 </div>
-
                             </div>
 
                         </div>
-                    </div>
 
+                    </div>
                 </div>
+
+            </div>
 
             <!-- ==============================================================
                  3. BOTTOM ACTION BAR
                  ============================================================== -->
             <div class="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mt-6 sm:mt-8">
-                
+
                 <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -639,6 +731,32 @@
 
                 get bioCount() {
                     return (this.form.bio || '').length;
+                },
+
+                sportSvg(sport) {
+                    const id = (sport?.id || '').toLowerCase();
+                    const cat = (sport?.category || '').toLowerCase();
+
+                    const icons = {
+                        lari: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
+                        sepeda: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="17.5" r="3.5" /><circle cx="17.5" cy="17.5" r="3.5" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3.5 7.5M10 6l2.5 7.5h4.5M12.5 13.5l-2 4" /></svg>`,
+                        renang: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 21c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M15 7a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`,
+                        basket: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3v18" /></svg>`,
+                    };
+
+                    if (icons[id]) return icons[id];
+
+                    if (cat.includes('raket')) {
+                        return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6" /><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 14.5L20 20" /></svg>`;
+                    }
+                    if (cat.includes('tim')) {
+                        return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0" /></svg>`;
+                    }
+                    if (cat.includes('strength') || cat.includes('fitness')) {
+                        return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" /></svg>`;
+                    }
+
+                    return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
                 },
 
                 toggleSport(id) {

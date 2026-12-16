@@ -73,10 +73,16 @@ class LandingController extends Controller
         $totalMembersSum = (int) (clone $activeCommunitiesQuery)->sum('members_count');
 
         $stats = [
+<<<<<<< HEAD
             'members'     => $totalMembersSum > 0 ? number_format($totalMembersSum) . '+' : '48,000+',
             'communities' => $totalCommunitiesCount > 0 ? number_format($totalCommunitiesCount) . '+' : '1,250+',
             'events'      => $totalEventsCount > 0 ? number_format($totalEventsCount) . '+' : '320+',
             'rating'      => '4.9',
+=======
+            'members'     => '48,000+',
+            'communities' => '1,250+',
+            'events'      => '320+',
+>>>>>>> main
         ];
 
         $leaderboard = $this->getMiniLeaderboard($dbCommunities);
@@ -183,6 +189,7 @@ class LandingController extends Controller
     {
         return [
             [
+<<<<<<< HEAD
                 'id'          => 1,
                 'name'        => 'Jakarta Sunday Runners',
                 'sport'       => 'Running',
@@ -205,6 +212,58 @@ class LandingController extends Controller
                 'rating'      => '4.9',
                 'cover'       => 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&q=80',
                 'description' => 'Bermain padel bersama, dari beginner sampai advanced level.',
+=======
+                'id'           => 1,
+                'name'         => 'Jakarta Sunday Runners',
+                'sport'        => 'Running',
+                'sport_key'    => 'running',
+                'location'     => 'GBK, Jakarta Pusat',
+                'members'      => '2.1K',
+                'followers'    => '5,200',
+                'schedule'     => 'Minggu, 05:30 WIB',
+                'fee'          => 'Gratis',
+                'cover'        => 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=400&q=80',
+                'description'  => 'Komunitas lari ramah pemula. Fun run setiap minggu pagi di GBK.',
+            ],
+            [
+                'id'           => 2,
+                'name'         => 'Sudirman Padel Society',
+                'sport'        => 'Padel',
+                'sport_key'    => 'padel',
+                'location'     => 'Sudirman, Jakarta',
+                'members'      => '800',
+                'followers'    => '1,800',
+                'schedule'     => 'Sabtu & Rabu, 19:00',
+                'fee'          => 'Rp 50K',
+                'cover'        => 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&q=80',
+                'description'  => 'Bermain padel bersama, dari beginner sampai advanced level.',
+            ],
+            [
+                'id'           => 3,
+                'name'         => 'Bandung Peloton Squad',
+                'sport'        => 'Cycling',
+                'sport_key'    => 'cycling',
+                'location'     => 'Dago, Bandung',
+                'members'      => '960',
+                'followers'    => '3,400',
+                'schedule'     => 'Minggu, 06:00 WIB',
+                'fee'          => 'Gratis',
+                'cover'        => 'https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=400&q=80',
+                'description'  => 'Gowes bareng dari Dago sampai Lembang setiap minggu.',
+            ],
+            [
+                'id'           => 4,
+                'name'         => 'Depok Smashers Club',
+                'sport'        => 'Badminton',
+                'sport_key'    => 'badminton',
+                'location'     => 'Margonda, Depok',
+                'members'      => '1,140',
+                'followers'    => '2,900',
+                'schedule'     => 'Selasa & Jumat, 19:30',
+                'fee'          => 'Rp 35K',
+                'cover'        => 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&q=80',
+                'description'  => 'Komunitas bulutangkis aktif bagi penggemar olahraga raket.',
+>>>>>>> main
             ],
         ];
     }

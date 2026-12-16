@@ -169,7 +169,7 @@
             </div>
 
             {{-- Stats Bar --}}
-            <div class="p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50/50 border-t border-slate-100">
+            <div class="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50/50 border-t border-slate-100">
                 <div class="p-4 rounded-xl bg-white border border-slate-200/80">
                     <span class="text-xs text-slate-500 font-semibold block">Pengikut Komunitas</span>
                     <span class="text-xl font-extrabold text-slate-900 mt-1 block">{{ $community->followers_count ?? 0 }}</span>
@@ -179,15 +179,19 @@
                     <span class="text-xl font-extrabold text-slate-900 mt-1 block">{{ $community->members_count ?? 0 }}</span>
                 </div>
                 <div class="p-4 rounded-xl bg-white border border-slate-200/80">
-                    <span class="text-xs text-slate-500 font-semibold block">Rating Komunitas</span>
-                    <span class="text-xl font-extrabold text-amber-600 mt-1 block flex items-center gap-1">
-                        ★ {{ number_format($community->average_rating ?? 0, 1) }}
-                    </span>
-                </div>
-                <div class="p-4 rounded-xl bg-white border border-slate-200/80">
                     <span class="text-xs text-slate-500 font-semibold block">Status Event Berbayar</span>
-                    <span class="text-sm font-bold {{ $isVerified ? 'text-emerald-600' : 'text-amber-600' }} mt-1 block">
-                        {{ $isVerified ? '✓ Terbuka Penuh' : '🔒 Butuh Verifikasi' }}
+                    <span class="inline-flex items-center gap-1.5 text-sm font-bold {{ $isVerified ? 'text-emerald-600' : 'text-amber-600' }} mt-1">
+                        @if($isVerified)
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Terbuka Penuh</span>
+                        @else
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                            </svg>
+                            <span>Butuh Verifikasi</span>
+                        @endif
                     </span>
                 </div>
             </div>
