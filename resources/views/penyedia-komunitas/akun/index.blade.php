@@ -569,7 +569,8 @@
                     && filled($account['account'] ?? null)
                     && filled($account['name'] ?? null)
                     && !str_starts_with((string) $account['account'], 'ISI_')
-                    && !str_starts_with((string) $account['name'], 'ISI_'));
+                    && !str_starts_with((string) $account['name'], 'ISI_')
+                    && ($key !== 'qris' || filled($account['qris_image'] ?? null)));
         @endphp
 
         {{-- STATUS CURRENT VERIFICATION HERO BANNER --}}

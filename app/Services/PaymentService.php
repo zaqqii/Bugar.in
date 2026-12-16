@@ -173,6 +173,7 @@ class PaymentService
                 || !filled($account['name'] ?? null)
                 || str_starts_with((string) $account['account'], 'ISI_')
                 || str_starts_with((string) $account['name'], 'ISI_')
+                || ($accountKey === 'qris' && !filled($account['qris_image'] ?? null))
             ) {
                 throw ValidationException::withMessages([
                     'accountKey' => 'Data rekening admin belum diatur. Silakan hubungi admin sebelum membuat pembayaran.',

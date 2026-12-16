@@ -291,48 +291,97 @@
                 Ringkasan Jadwal & Event Terbaru
             </h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {{-- Jadwal Terbaru --}}
-                <div>
-                    <h3 class="text-xs font-semibold text-cyan-400 uppercase tracking-wider mb-3">5 Jadwal Terakhir</h3>
+            @php
+                $scheduleItems = $community->schedules->map(fn ($s) => [
+                    'id' => $s->id,
+                    'title' => $s->title,
+                    'date_label' => \Carbon\Carbon::parse($s->date)->translatedFormat('d M Y') . ' • ' . substr((string) $s->start_time, 0, 5),
+                    'status' => strtoupper((string) $s->status),
+                ])->values();
+                $eventItems = $community->events->map(fn ($e) => [
+                    'id' => $e->id,
+                    'title' => $e->title,
+                    'date_label' => $e->event_date ? \Carbon\Carbon::parse($e->event_date)->translatedFormat('d M Y') : 'Tanggal TBA',
+                    'status' => strtoupper((string) $e->status),
+                ])->values();
+            @endphp
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5"
+                 x-data="{
+                    schedulePage: 1,
+                    eventPage: 1,
+                    perPage: 5,
+                    schedules: @js($scheduleItems),
+                    events: @js($eventItems),
+                    paginated(items, page) {
+                        const total = Math.max(1, Math.ceil(items.length / this.perPage));
+                        const safe = Math.min(Math.max(1, page), total);
+                        const start = (safe - 1) * this.perPage;
+                        return items.slice(start, start + this.perPage);
+                    },
+                    totalPages(items) {
+                        return Math.max(1, Math.ceil(items.length / this.perPage));
+                    }
+                 }">
+                {{-- Jadwal Terbaru (Alpine Pagination 5/halaman) --}}
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Daftar Jadwal</h3>
+                        <span class="text-[11px] font-mono text-slate-400" x-text="schedules.length + ' jadwal'"></span>
+                    </div>
                     <div class="space-y-2.5">
-                        @forelse($community->schedules as $schedule)
-                            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-xs font-semibold text-white">{{ $schedule->title }}</div>
-                                    <div class="text-[11px] text-slate-400 mt-0.5">
-                                        {{ \Carbon\Carbon::parse($schedule->date)->translatedFormat('d M Y') }} • {{ substr($schedule->start_time, 0, 5) }}
-                                    </div>
-                                </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300">
-                                    {{ strtoupper($schedule->status) }}
-                                </span>
-                            </div>
-                        @empty
+                        <template x-if="schedules.length === 0">
                             <p class="text-xs text-slate-500 italic">Belum ada jadwal latihan.</p>
-                        @endforelse
+                        </template>
+                        <template x-for="schedule in paginated(schedules, schedulePage)" :key="'sch-' + schedule.id">
+                            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-white truncate" x-text="schedule.title"></div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5" x-text="schedule.date_label"></div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 shrink-0" x-text="schedule.status"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div x-show="totalPages(schedules) > 1" class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span>Hal <strong class="text-white" x-text="schedulePage"></strong> / <span x-text="totalPages(schedules)"></span></span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="if (schedulePage > 1) schedulePage--" :disabled="schedulePage <= 1"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold cursor-pointer">Sebelumnya</button>
+                            <button type="button" @click="if (schedulePage < totalPages(schedules)) schedulePage++" :disabled="schedulePage >= totalPages(schedules)"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold cursor-pointer">Berikutnya</button>
+                        </div>
                     </div>
                 </div>
 
-                {{-- Event Terbaru --}}
-                <div>
-                    <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-3">5 Event Terakhir</h3>
+                {{-- Event Terbaru (Alpine Pagination 5/halaman) --}}
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider">Daftar Event</h3>
+                        <span class="text-[11px] font-mono text-slate-400" x-text="events.length + ' event'"></span>
+                    </div>
                     <div class="space-y-2.5">
-                        @forelse($community->events as $event)
-                            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-xs font-semibold text-white">{{ $event->title }}</div>
-                                    <div class="text-[11px] text-slate-400 mt-0.5">
-                                        {{ $event->event_date ? \Carbon\Carbon::parse($event->event_date)->translatedFormat('d M Y') : 'Tanggal TBA' }}
-                                    </div>
-                                </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300">
-                                    {{ strtoupper($event->status) }}
-                                </span>
-                            </div>
-                        @empty
+                        <template x-if="events.length === 0">
                             <p class="text-xs text-slate-500 italic">Belum ada event diselenggarakan.</p>
-                        @endforelse
+                        </template>
+                        <template x-for="event in paginated(events, eventPage)" :key="'ev-' + event.id">
+                            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-semibold text-white truncate" x-text="event.title"></div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5" x-text="event.date_label"></div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 shrink-0" x-text="event.status"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div x-show="totalPages(events) > 1" class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span>Hal <strong class="text-white" x-text="eventPage"></strong> / <span x-text="totalPages(events)"></span></span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="if (eventPage > 1) eventPage--" :disabled="eventPage <= 1"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold cursor-pointer">Sebelumnya</button>
+                            <button type="button" @click="if (eventPage < totalPages(events)) eventPage++" :disabled="eventPage >= totalPages(events)"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold cursor-pointer">Berikutnya</button>
+                        </div>
                     </div>
                 </div>
             </div>

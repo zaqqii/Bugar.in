@@ -230,15 +230,22 @@ class GoogleAuthController extends Controller
         }
 
         $request->validate([
-            'username' => ['required', 'string', 'max:50', 'unique:users,username', 'regex:/^[a-zA-Z0-9_.]+$/'],
-            'whatsapp' => ['required', 'string', 'max:20'],
-            'terms'    => ['accepted'],
+            'username'      => ['required', 'string', 'max:50', 'unique:users,username', 'regex:/^[a-zA-Z0-9_.]+$/'],
+            'whatsapp'      => ['required', 'string', 'max:20'],
+            'gender'        => ['required', 'in:male,female'],
+            'date_of_birth' => ['required', 'date', 'before:today'],
+            'terms'         => ['accepted'],
         ], [
-            'username.required' => 'Username wajib diisi.',
-            'username.unique'   => 'Username ini sudah digunakan, silakan pilih yang lain.',
-            'username.regex'    => 'Username hanya boleh berisi huruf, angka, underscore (_), dan titik (.).',
-            'whatsapp.required' => 'Nomor WhatsApp wajib diisi untuk tiket & notifikasi jadwal.',
-            'terms.accepted'    => 'Anda harus menyetujui Syarat & Ketentuan Bugar.in.',
+            'username.required'      => 'Username wajib diisi.',
+            'username.unique'        => 'Username ini sudah digunakan, silakan pilih yang lain.',
+            'username.regex'         => 'Username hanya boleh berisi huruf, angka, underscore (_), dan titik (.).',
+            'whatsapp.required'      => 'Nomor WhatsApp wajib diisi untuk tiket & notifikasi jadwal.',
+            'gender.required'        => 'Jenis kelamin wajib dipilih.',
+            'gender.in'              => 'Pilihan jenis kelamin tidak valid.',
+            'date_of_birth.required' => 'Tanggal lahir wajib diisi.',
+            'date_of_birth.date'     => 'Format tanggal lahir tidak valid.',
+            'date_of_birth.before'   => 'Tanggal lahir harus sebelum hari ini.',
+            'terms.accepted'         => 'Anda harus menyetujui Syarat & Ketentuan Bugar.in.',
         ]);
 
         // Cek jika akun sudah terdaftar saat mengisi form
@@ -268,6 +275,8 @@ class GoogleAuthController extends Controller
             'email_verified_at' => now(),
             'password'          => Hash::make(Str::random(32)),
             'phone'             => $request->whatsapp,
+            'gender'            => $request->gender,
+            'date_of_birth'     => $request->date_of_birth,
             'avatar'            => $googleData['avatar'] ?? null,
             'role'              => 'user',
             'total_points'      => 0,

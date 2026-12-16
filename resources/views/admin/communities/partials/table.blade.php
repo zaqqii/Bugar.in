@@ -20,8 +20,8 @@
                                 {{ substr($comm->name, 0, 2) }}
                             </div>
                             <div>
-                                <span class="font-bold text-white block">{{ $comm->name }}</span>
-                                <span class="text-xs text-slate-400">/{{ $comm->slug ?? Str::slug($comm->name) }}</span>
+                                <span class="text-xs font-bold text-white block">{{ $comm->name }}</span>
+                                <span class="text-[11px] text-slate-400">/{{ $comm->slug ?? Str::slug($comm->name) }}</span>
                             </div>
                         </div>
                     </td>
@@ -37,7 +37,6 @@
                     </td>
                     <td class="py-4 px-5 text-xs text-slate-300">
                         <div>Anggota: <span class="font-bold text-white">{{ $comm->members_count ?? 0 }}</span></div>
-                        <div>Pengikut: <span class="font-bold text-white">{{ $comm->followers_count ?? 0 }}</span></div>
                     </td>
                     <td class="py-4 px-5">
                         @if($comm->verification_status === 'verified')
@@ -78,31 +77,9 @@
                     <td class="py-4 px-5 text-right">
                         <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                             <a href="{{ route('admin.communities.show', $comm->id) }}"
-                               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
                                 Detail &rarr;
                             </a>
-
-                            @if($comm->is_active)
-                                <button type="button"
-                                        data-open-suspend-community
-                                        data-suspend-url="{{ route('admin.communities.suspend', $comm) }}"
-                                        data-community-name="{{ $comm->name }}"
-                                        class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition cursor-pointer">
-                                    Tangguhkan
-                                </button>
-                            @else
-                                <form method="POST"
-                                      action="{{ route('admin.communities.activate', $comm) }}"
-                                      class="inline"
-                                      onsubmit="return confirm('Aktifkan kembali komunitas {{ addslashes($comm->name) }}?');">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit"
-                                            class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition cursor-pointer">
-                                        Aktifkan
-                                    </button>
-                                </form>
-                            @endif
                         </div>
                     </td>
                 </tr>

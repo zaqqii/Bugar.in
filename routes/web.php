@@ -18,6 +18,7 @@ use App\Http\Controllers\User\CommunityController;
 use App\Http\Controllers\PenyediaKomunitas\EventController;
 use App\Http\Controllers\Admin\CommunityVerificationController;
 use App\Http\Controllers\Admin\ContentController as AdminContentController;
+use App\Http\Controllers\Admin\PaymentSettingController as AdminPaymentSettingController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\User\EducationController;
 use App\Models\Community;
@@ -97,6 +98,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/verifications', [CommunityVerificationController::class, 'index'])->name('verifications.index');
         Route::patch('/verifications/{community}/approve', [CommunityVerificationController::class, 'approve'])->name('verifications.approve');
         Route::patch('/verifications/{community}/reject', [CommunityVerificationController::class, 'reject'])->name('verifications.reject');
+        Route::get('/pembayaran-verifikasi', [AdminPaymentSettingController::class, 'edit'])->name('payment-settings.edit');
+        Route::put('/pembayaran-verifikasi', [AdminPaymentSettingController::class, 'update'])->name('payment-settings.update');
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
     });
 
