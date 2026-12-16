@@ -160,7 +160,12 @@
         {{-- Box Akun Google Terverifikasi --}}
         <div class="google-verified-box">
             @if(!empty($googleData['avatar']))
-                <img src="{{ $googleData['avatar'] }}" alt="{{ $googleData['name'] }}" class="google-avatar">
+                <img src="{{ $googleData['avatar'] }}"
+                     alt="{{ $googleData['name'] }}"
+                     referrerpolicy="no-referrer"
+                     class="google-avatar"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="google-avatar-fallback" style="display: none;">{{ strtoupper(substr($googleData['name'] ?? 'U', 0, 1)) }}</div>
             @else
                 <div class="google-avatar-fallback">{{ strtoupper(substr($googleData['name'] ?? 'U', 0, 1)) }}</div>
             @endif

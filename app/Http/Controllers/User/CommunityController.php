@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\Participant;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\UserLevelService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -226,13 +227,13 @@ class CommunityController extends Controller
     /**
      * Tampilkan halaman detail komunitas.
      */
-    public function show($id)
+    public function show($id, UserLevelService $levelService)
     {
         $community = Community::where(function ($q) use ($id) {
                 $q->where('id', $id)
                   ->orWhere('slug', $id);
             })
-            ->with(['owner', 'schedules' => function ($q) {
+            ->with(['owner.streaks', 'schedules' => function ($q) {
                 $today = Carbon::now(config('app.timezone', 'Asia/Jakarta'))->toDateString();
                 $q->where('is_active', true)
                   ->whereNull('cancelled_at')
@@ -246,7 +247,7 @@ class CommunityController extends Controller
                   ->notFinished()
                   ->orderBy('event_date', 'asc');
             }, 'members' => function ($q) {
-                $q->where('status', 'active')->with('user');
+                $q->where('status', 'active')->with('user.streaks');
             }])
             ->withCount([
                 'members' => function ($q) {
@@ -306,6 +307,43 @@ class CommunityController extends Controller
                 ->all()
             : [];
 
+        $buildMemberInfo = static function (?User $u, string $roleLabel) use ($levelService): ?array {
+            if (! $u) {
+                return null;
+            }
+            $lvl = $levelService->levelFromPoints((int) ($u->total_points ?? 0));
+            $globalStreak = $u->streaks->firstWhere('sport_category', 'global');
+            $initials = collect(explode(' ', $u->name ?? 'M'))
+                ->filter()
+                ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
+                ->take(2)
+                ->implode('') ?: 'M';
+
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'phone' => $u->phone ?: '-',
+                'role_label' => $roleLabel,
+                'initials' => $initials,
+                'level' => (int) ($lvl['level'] ?? 1),
+                'level_name' => (string) ($lvl['name'] ?? 'Pemula'),
+                'total_points' => (int) ($u->total_points ?? 0),
+                'current_streak' => (int) ($globalStreak?->current_streak ?? 0),
+                'longest_streak' => (int) ($globalStreak?->longest_streak ?? 0),
+            ];
+        };
+
+        $memberProfiles = [];
+        if ($community->owner) {
+            $memberProfiles[$community->owner->id] = $buildMemberInfo($community->owner, 'Founder & Host');
+        }
+        foreach ($community->members as $m) {
+            if ($m->user && ! isset($memberProfiles[$m->user->id])) {
+                $memberProfiles[$m->user->id] = $buildMemberInfo($m->user, 'Anggota Aktif');
+            }
+        }
+
         return view('user.community-detail', compact(
             'community',
             'isMember',
@@ -313,7 +351,8 @@ class CommunityController extends Controller
             'isInactive',
             'isBlocked',
             'similarCommunities',
-            'joinedScheduleIds'
+            'joinedScheduleIds',
+            'memberProfiles'
         ));
     }
 
