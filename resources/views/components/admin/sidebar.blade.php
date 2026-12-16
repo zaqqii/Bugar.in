@@ -56,7 +56,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25a2.25 2.25 0 01-2.25-2.25V6z" />
                             </svg>
                         </span>
-                        <span class="flex-1">Ringkasan Sistem</span>
+                        <span class="flex-1">Dashboard Analitik</span>
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="Sistem Aktif"></span>
                     </a>
 
@@ -97,8 +97,8 @@
                     </a>
 
                     {{-- 5. Event & Kegiatan --}}
-                    <a href="{{ route('admin.dashboard') }}#events"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 transition-all duration-150">
+                    <a href="{{ route('admin.events.index') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 {{ request()->routeIs('admin.events.*') ? 'bg-orange-500/15 text-orange-300 border border-orange-500/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800/60' }}">
                         <span class="text-orange-400">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
@@ -124,7 +124,9 @@
                                 {{ $pendingReportsCount }}
                             </span>
                         @endif
-                    {{-- 6. Kelola Konten Edukasi --}}
+                    </a>
+
+                    {{-- 7. Kelola Konten Edukasi --}}
                     <a href="{{ route('admin.contents.index') }}"
                     class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 {{ request()->routeIs('admin.contents.*') ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'text-slate-300 hover:text-white hover:bg-slate-800/60' }}">
                         <span class="text-cyan-400">
@@ -161,7 +163,7 @@
                         </div>
                         <div class="flex items-center justify-between">
                             <span>Framework</span>
-                            <span class="text-slate-400 font-mono">Laravel 11</span>
+                            <span class="text-slate-400 font-mono">Laravel {{ app()->version() }}</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span>Lingkungan</span>
