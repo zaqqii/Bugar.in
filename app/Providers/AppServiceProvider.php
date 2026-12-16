@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\BrevoTransport;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Apple\Provider as AppleProvider;
@@ -27,6 +29,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Event::listen(function (SocialiteWasCalled $event): void {
             $event->extendSocialite('apple', AppleProvider::class);
+        });
+
+        Mail::extend('brevo', function (array $config = []): BrevoTransport {
+            return new BrevoTransport(
+                (string) ($config['key'] ?? config('services.brevo.key', '')),
+            );
         });
 
         $this->configureRateLimiting();
