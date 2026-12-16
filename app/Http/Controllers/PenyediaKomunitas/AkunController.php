@@ -280,7 +280,8 @@ class AkunController extends Controller
                 && filled($account['account'] ?? null)
                 && filled($account['name'] ?? null)
                 && !str_starts_with((string) $account['account'], 'ISI_')
-                && !str_starts_with((string) $account['name'], 'ISI_');
+                && !str_starts_with((string) $account['name'], 'ISI_')
+                && ($key !== 'qris' || filled($account['qris_image'] ?? null));
         }, ARRAY_FILTER_USE_BOTH));
 
         $validated = $request->validate([
@@ -297,6 +298,7 @@ class AkunController extends Controller
         // Pengajuan paid pending boleh diteruskan untuk menyelesaikan transaksi yang belum sempat dibuat.
         if (
             $community->verification_status === 'pending'
+            && !empty($community->verification_requested_at)
             && ($community->verification_type !== 'paid' || $type !== 'paid')
         ) {
             return redirect()->route('penyedia-komunitas.akun.index', ['tab' => 'verifikasi'])
@@ -341,7 +343,7 @@ class AkunController extends Controller
                         ]);
                     }
 
-                    if ($lockedCommunity->verification_status === 'pending' && $lockedCommunity->verification_type !== 'paid') {
+                    if ($lockedCommunity->verification_status === 'pending' && !empty($lockedCommunity->verification_requested_at) && $lockedCommunity->verification_type !== 'paid') {
                         throw ValidationException::withMessages([
                             'verification_type' => 'Pengajuan gratis yang masih ditinjau tidak dapat diganti menjadi pengajuan berbayar.',
                         ]);

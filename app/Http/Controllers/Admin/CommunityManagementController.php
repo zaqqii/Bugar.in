@@ -67,8 +67,8 @@ class CommunityManagementController extends Controller
     {
         $community->load([
             'owner',
-            'schedules' => fn ($q) => $q->latest('date')->limit(5),
-            'events'    => fn ($q) => $q->latest('event_date')->limit(5),
+            'schedules' => fn ($q) => $q->latest('date')->limit(50),
+            'events'    => fn ($q) => $q->latest('event_date')->limit(50),
         ])->loadCount(['schedules', 'events']);
 
         return view('admin.communities.show', compact('community'));
