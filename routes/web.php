@@ -18,6 +18,7 @@ use App\Http\Controllers\User\CommunityController;
 use App\Http\Controllers\PenyediaKomunitas\EventController;
 use App\Http\Controllers\Admin\CommunityVerificationController;
 use App\Http\Controllers\Admin\ContentController as AdminContentController;
+use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\User\EducationController;
 use App\Models\Community;
 use App\Models\Schedule;
@@ -87,6 +88,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/communities', [CommunityManagementController::class, 'index'])->name('communities.index');
         Route::get('/communities/{community}', [CommunityManagementController::class, 'show'])->name('communities.show');
+        Route::get('/events', [AdminEventController::class, 'index'])->name('events.index');
+        Route::get('/events/{event}', [AdminEventController::class, 'show'])->name('events.show');
         Route::patch('/communities/{community}/toggle-active', [CommunityManagementController::class, 'toggleActive'])->name('communities.toggle-active');
         Route::patch('/communities/{community}/suspend', [CommunityManagementController::class, 'suspend'])->name('communities.suspend');
         Route::patch('/communities/{community}/activate', [CommunityManagementController::class, 'activate'])->name('communities.activate');

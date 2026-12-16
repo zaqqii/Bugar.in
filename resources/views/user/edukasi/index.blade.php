@@ -3,7 +3,7 @@
 @section('title', 'Edukasi & Tips Olahraga - Bugar.in')
 
 @section('content')
-<div class="space-y-6 w-full max-w-7xl">
+<div class="space-y-6 w-full">
     <div class="glass-card rounded-2xl p-5 sm:p-6 border border-blue-100 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-xl font-extrabold text-slate-900">Edukasi &amp; Tips Olahraga</h2>
@@ -45,4 +45,4 @@
         </div>
     @endif
 </div>
-@endsection
+@endsection 

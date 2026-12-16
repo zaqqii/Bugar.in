@@ -1,8 +1,22 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard Console Ops — Bugar.in')
+@section('title', 'Dashboard Analitik — Bugar.in Console Ops')
 
 @section('content')
+@php
+    $totalCommunitiesSafe = max(1, (int) $stats['total_communities']);
+    $verifiedPct = round(($stats['verified_communities'] / $totalCommunitiesSafe) * 100);
+    $pendingPct = round(($stats['pending_verifications'] / $totalCommunitiesSafe) * 100);
+    $rejectedPct = max(0, 100 - $verifiedPct - $pendingPct);
+
+    $activeCommunityPct = round(($stats['active_communities'] / $totalCommunitiesSafe) * 100);
+    $totalUsersSafe = max(1, (int) $stats['total_users']);
+    $activeUsersPct = round(($stats['active_users'] / $totalUsersSafe) * 100);
+
+    $reportsTotalSafe = max(1, (int) $stats['reports_total']);
+    $reportsResolvedPct = round(($stats['reports_resolved'] / $reportsTotalSafe) * 100);
+@endphp
+
 <div class="space-y-8">
 
     {{-- 1. Hero Header Console Banner --}}
@@ -11,25 +25,25 @@
             <div>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold mb-3 shadow-2xs">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Platform Operations &bull; Status Normal</span>
+                    <span>Dashboard Analitik &bull; Platform Operations</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
                     Selamat bertugas, {{ auth()->user()->name ?? 'Administrator' }}
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
-                    Pantau seluruh metrik operasional komunitas olahraga, verifikasi izin penyelenggara, serta pastikan integritas ekosistem Bugar.in berjalan aman.
+                    Pantau tren pertumbuhan pengguna, performa komunitas olahraga, rasio verifikasi, serta jejak audit administratif Bugar.in secara real-time.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-                <a href="#verifikasi" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center gap-2">
+                <a href="{{ route('admin.verifications.index') }}" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Tinjau Verifikasi ({{ $stats['pending_verifications'] }})</span>
+                    <span>Verifikasi ({{ $stats['pending_verifications'] }})</span>
                 </a>
-                <a href="{{ route('landing') }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 transition-all flex items-center gap-2">
-                    <span>Pratinjau Publik &nearr;</span>
+                <a href="{{ route('admin.communities.index') }}" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs border border-slate-700 transition-all flex items-center gap-2">
+                    <span>Kelola Komunitas</span>
                 </a>
             </div>
         </div>
@@ -37,8 +51,8 @@
 
     {{-- 2. KPI / Platform Metrics Tiles --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {{-- Card 1: Total Pengguna --}}
-        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 transition-all">
+        {{-- Card 1: Pengguna Aktif --}}
+        <a href="{{ route('admin.users.index') }}" class="group p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-blue-500/40 transition-all block">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengguna Aktif</span>
                 <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center">
@@ -54,10 +68,10 @@
                 <span class="text-emerald-400 font-bold font-mono">+{{ $stats['new_users_this_month'] }}</span>
                 <span>pendaftar baru bulan ini</span>
             </div>
-        </div>
+        </a>
 
-        {{-- Card 2: Komunitas & Verifikasi --}}
-        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 transition-all">
+        {{-- Card 2: Total Komunitas --}}
+        <a href="{{ route('admin.communities.index') }}" class="group p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-cyan-500/40 transition-all block">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Komunitas</span>
                 <div class="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
@@ -79,10 +93,10 @@
                     <span class="text-slate-400">0 Pending</span>
                 @endif
             </div>
-        </div>
+        </a>
 
-        {{-- Card 3: Event & Kompetisi --}}
-        <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 transition-all">
+        {{-- Card 3: Event Olahraga --}}
+        <a href="{{ route('admin.events.index') }}" class="group p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-orange-500/40 transition-all block">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Event Olahraga</span>
                 <div class="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20 flex items-center justify-center">
@@ -98,9 +112,9 @@
                 <span class="text-orange-400 font-bold font-mono">{{ $stats['active_events'] }}</span>
                 <span>event aktif / terbuka</span>
             </div>
-        </div>
+        </a>
 
-        {{-- Card 4: Sesi & Partisipasi --}}
+        {{-- Card 4: Partisipasi Sesi --}}
         <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:border-slate-700 transition-all">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Partisipasi Sesi</span>
@@ -120,359 +134,185 @@
         </div>
     </div>
 
-    {{-- 3. Antrean Verifikasi Komunitas (#verifikasi) --}}
-    <section id="verifikasi" class="p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+    {{-- 3. Dashboard Analitik: Tren Pertumbuhan 6 Bulan Terakhir (Interactive) --}}
+    <section
+        x-data="{
+            metric: 'users',
+            series: @js($monthlyAnalytics),
+            meta: {
+                users: { label: 'Pengguna Baru', unit: 'akun', barClass: 'from-blue-600 to-cyan-400', textClass: 'text-blue-400' },
+                communities: { label: 'Komunitas Baru', unit: 'klub', barClass: 'from-cyan-600 to-emerald-400', textClass: 'text-cyan-400' },
+                participations: { label: 'Partisipasi Sesi', unit: 'peserta', barClass: 'from-emerald-600 to-teal-400', textClass: 'text-emerald-400' },
+                events: { label: 'Event Dibuat', unit: 'event', barClass: 'from-orange-600 to-amber-400', textClass: 'text-orange-400' }
+            },
+            get maxVal() {
+                const vals = this.series.map(item => Number(item[this.metric] || 0));
+                return Math.max(1, ...vals);
+            },
+            get totalVal() {
+                return this.series.reduce((sum, item) => sum + Number(item[this.metric] || 0), 0);
+            },
+            get latestVal() {
+                return this.series.length ? Number(this.series[this.series.length - 1][this.metric] || 0) : 0;
+            },
+            barHeight(val) {
+                const n = Number(val || 0);
+                if (n <= 0) return 6;
+                return Math.max(14, Math.round((n / this.maxVal) * 100));
+            }
+        }"
+        class="p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-6">
+
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
                 <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full {{ $stats['pending_verifications'] > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400' }}"></span>
-                    <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Antrean Permohonan Verifikasi Komunitas</h2>
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Analitik Pertumbuhan Platform (6 Bulan Terakhir)</h2>
                 </div>
                 <p class="text-xs text-slate-400 mt-1">
-                    Verifikasi memberikan hak bagi penyelenggara komunitas untuk menerbitkan event berbayar dan memperoleh lencana resmi.
+                    Pantau pergerakan bulanan pendaftar baru, pertumbuhan komunitas, event, dan partisipasi peserta.
                 </p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold {{ $stats['pending_verifications'] > 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' }} self-start sm:self-auto">
-                {{ $stats['pending_verifications'] }} Permohonan Perlu Tindakan
-            </span>
+
+            <div class="inline-flex flex-wrap rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs gap-1 self-start lg:self-auto">
+                <button type="button" @click="metric = 'users'"
+                        :class="metric === 'users' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">
+                    Pengguna
+                </button>
+                <button type="button" @click="metric = 'communities'"
+                        :class="metric === 'communities' ? 'bg-cyan-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">
+                    Komunitas
+                </button>
+                <button type="button" @click="metric = 'participations'"
+                        :class="metric === 'participations' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">
+                    Partisipasi
+                </button>
+                <button type="button" @click="metric = 'events'"
+                        :class="metric === 'events' ? 'bg-orange-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">
+                    Event
+                </button>
+            </div>
         </div>
 
-        @if($pendingCommunities->isEmpty())
-            <div class="py-12 px-4 text-center max-w-md mx-auto">
-                <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
+        {{-- Ringkasan Angka Metrik Aktif --}}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Metrik Dipilih</div>
+                <div class="text-base font-extrabold mt-1" :class="meta[metric].textClass" x-text="meta[metric].label"></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total 6 Bulan Terakhir</div>
+                <div class="text-xl font-extrabold text-white mt-0.5 font-mono">
+                    <span x-text="totalVal.toLocaleString('id-ID')"></span>
+                    <span class="text-xs font-sans font-medium text-slate-400" x-text="meta[metric].unit"></span>
                 </div>
-                <h4 class="text-sm font-bold text-white mb-1">Semua Antrean Bersih</h4>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    Tidak ada pengajuan verifikasi komunitas yang sedang menunggu persetujuan saat ini.
-                </p>
             </div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-300">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/40">
-                            <th class="py-3 px-4 rounded-l-xl">Nama Komunitas</th>
-                            <th class="py-3 px-4">Cabor &bull; Kota</th>
-                            <th class="py-3 px-4">Pengelola (Owner)</th>
-                            <th class="py-3 px-4">Skema Verifikasi</th>
-                            <th class="py-3 px-4">Diajukan</th>
-                            <th class="py-3 px-4 text-right rounded-r-xl">Aksi Persetujuan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        @foreach($pendingCommunities as $comm)
-                            <tr class="hover:bg-slate-800/40 transition-colors">
-                                <td class="py-3.5 px-4 font-bold text-white">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                                            {{ strtoupper(substr($comm->name, 0, 1)) }}
-                                        </div>
-                                        <div>
-                                            <span class="block truncate max-w-xs">{{ $comm->name }}</span>
-                                            <span class="text-[10px] text-slate-400 font-normal">{{ $comm->slug }}</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-blue-300 border border-slate-700">
-                                        {{ ucfirst($comm->sport_category ?? 'Umum') }}
-                                    </span>
-                                    <span class="text-slate-400 block text-[11px] mt-0.5">{{ $comm->city ?? 'Indonesia' }}</span>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="font-medium text-slate-200 block">{{ $comm->owner?->name ?? 'User' }}</span>
-                                    <span class="text-slate-400 text-[11px] font-mono">{{ $comm->owner?->email ?? '-' }}</span>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    @if($comm->verification_type === 'paid')
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                            Berbayar &bull; Rp {{ number_format($comm->verification_fee ?? 99000, 0, ',', '.') }}
-                                        </span>
-                                    @else
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                                            Kriteria Followers ({{ $comm->followers_count }} Followers)
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
-                                    {{ $comm->verification_requested_at ? $comm->verification_requested_at->format('d M Y, H:i') : $comm->created_at->format('d M Y') }}
-                                </td>
-                                <td class="py-3.5 px-4 text-right">
-                                    <div class="inline-flex items-center gap-2">
-                                        @if($comm->verification_type === 'free_followers')
-                                            {{-- Aksi langsung hanya untuk pengajuan gratis yang memenuhi kriteria pengikut. --}}
-                                            <form method="POST" action="{{ route('admin.communities.verify', $comm->id) }}" onsubmit="return confirm('Setujui verifikasi untuk komunitas {{ $comm->name }}?');">
-                                                @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors shadow-2xs inline-flex items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                                    </svg>
-                                                    <span>Setujui</span>
-                                                </button>
-                                            </form>
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Capaian Bulan Ini</div>
+                <div class="text-xl font-extrabold text-white mt-0.5 font-mono">
+                    <span x-text="latestVal.toLocaleString('id-ID')"></span>
+                    <span class="text-xs font-sans font-medium text-slate-400" x-text="meta[metric].unit"></span>
+                </div>
+            </div>
+        </div>
 
-                                            <form method="POST" action="{{ route('admin.communities.reject', $comm->id) }}" onsubmit="return confirm('Tolak permohonan verifikasi ini?');">
-                                                @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-slate-700 hover:border-red-500/40 font-bold text-xs transition-colors">
-                                                    Tolak
-                                                </button>
-                                            </form>
-                                        @elseif($comm->verification_type === 'paid')
-                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition-colors">
-                                                Periksa bukti di antrean
-                                            </a>
-                                        @else
-                                            <a href="{{ route('admin.verifications.index') }}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition-colors">
-                                                Tinjau jenis pengajuan
-                                            </a>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        {{-- Bar Chart 6 Bulan --}}
+        <div class="rounded-2xl bg-slate-950/50 border border-slate-800/80 p-5">
+            <div class="grid grid-cols-6 gap-3 sm:gap-5 items-end h-52 pt-6">
+                <template x-for="item in series" :key="item.label">
+                    <div class="flex flex-col items-center h-full justify-end gap-2 group">
+                        <span class="text-xs font-mono font-bold text-slate-300 group-hover:text-white transition-colors"
+                              x-text="Number(item[metric] || 0).toLocaleString('id-ID')"></span>
+                        <div class="w-full max-w-[48px] flex-1 flex items-end bg-slate-900/90 rounded-xl p-1 border border-slate-800/70">
+                            <div class="w-full rounded-lg bg-gradient-to-t transition-all duration-500 ease-out"
+                                 :class="meta[metric].barClass"
+                                 :style="{ height: barHeight(item[metric]) + '%' }"
+                                 :title="item.label + ': ' + (item[metric] || 0) + ' ' + meta[metric].unit"></div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-400 truncate max-w-full" x-text="item.short"></span>
+                    </div>
+                </template>
             </div>
-        @endif
+        </div>
     </section>
 
-    {{-- 4. Grid Dua Kolom: Komunitas Terbaru & Event Terbaru --}}
+    {{-- 4. Grid Dua Kolom Analitik: Kesehatan Platform & Kategori Cabor Terpopuler --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        {{-- Kolom Kiri: Komunitas Terbaru (7 Kolom) --}}
-        <div id="komunitas" class="lg:col-span-7 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
+        {{-- Kolom Kiri: Kesehatan Operasional & Rasio Verifikasi (7 Kolom) --}}
+        <div class="lg:col-span-7 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-5">
             <div class="flex items-center justify-between pb-3 border-b border-slate-800">
                 <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                    <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">Klub &amp; Komunitas Terdaftar Terbaru</h3>
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">Kesehatan Ekosistem &amp; Moderasi</h3>
                 </div>
-                <span class="text-xs font-mono text-slate-400">Total: {{ $stats['total_communities'] }}</span>
+                <span class="text-xs font-mono text-slate-400">Live Ratio</span>
             </div>
 
-            <div class="space-y-3">
-                @forelse($recentCommunities as $rc)
-                    <div class="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 flex items-center justify-center font-bold text-sm flex-shrink-0">
-                                {{ strtoupper(substr($rc->name, 0, 1)) }}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <h4 class="text-xs font-bold text-white truncate">{{ $rc->name }}</h4>
-                                    @if($rc->isVerified())
-                                        <span class="text-blue-400 text-xs inline-flex" title="Terverifikasi">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                            </svg>
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="text-[11px] text-slate-400 truncate mt-0.5">
-                                    {{ ucfirst($rc->sport_category) }} &bull; {{ $rc->city ?? 'Indonesia' }} &bull; Oleh: {{ $rc->owner?->name ?? 'Pengguna' }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2 flex-shrink-0">
-                            <span class="text-[10px] font-mono px-2 py-0.5 rounded {{ $rc->is_active ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20' }}">
-                                {{ $rc->is_active ? 'Aktif' : 'Non-aktif' }}
-                            </span>
-
-                            <form method="POST" action="{{ route('admin.communities.toggle-status', $rc->id) }}">
-                                @csrf
-                                <button type="submit"
-                                        class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                                        title="{{ $rc->is_active ? 'Non-aktifkan komunitas' : 'Aktifkan komunitas' }}">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
-                                    </svg>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                @empty
-                    <div class="p-6 text-center text-xs text-slate-400">Belum ada komunitas terdaftar.</div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Kolom Kanan: Event & Turnamen Terbaru (5 Kolom) --}}
-        <div id="events" class="lg:col-span-5 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-orange-500"></span>
-                    <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">Event &amp; Turnamen Terbaru</h3>
+            {{-- Distribusi Verifikasi Komunitas --}}
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-200">Rasio Verifikasi Komunitas</span>
+                    <a href="{{ route('admin.verifications.index') }}" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-colors">
+                        Buka Verifikasi &rarr;
+                    </a>
                 </div>
-                <span class="text-xs font-mono text-slate-400">Total: {{ $stats['total_events'] }}</span>
-            </div>
-
-            <div class="space-y-3">
-                @forelse($recentEvents as $re)
-                    <div class="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-all space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30">
-                                {{ ucfirst($re->type ?? 'Event') }}
-                            </span>
-                            <span class="text-xs font-bold {{ $re->registration_fee > 0 ? 'text-amber-400' : 'text-emerald-400' }}">
-                                {{ $re->registration_fee > 0 ? 'Rp ' . number_format($re->registration_fee, 0, ',', '.') : 'Gratis' }}
-                            </span>
-                        </div>
-                        <h4 class="text-xs font-bold text-white truncate">{{ $re->title }}</h4>
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                            <span class="truncate">{{ $re->community?->name ?? 'Komunitas' }} &bull; {{ $re->location }}</span>
-                            <span class="font-mono text-slate-400">{{ \Carbon\Carbon::parse($re->event_date)->translatedFormat('d M') }}</span>
-                        </div>
+                <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
+                    <div class="h-full bg-emerald-500" style="width: {{ $verifiedPct }}%" title="Terverifikasi: {{ $stats['verified_communities'] }}"></div>
+                    <div class="h-full bg-amber-400" style="width: {{ $pendingPct }}%" title="Menunggu: {{ $stats['pending_verifications'] }}"></div>
+                    <div class="h-full bg-rose-500" style="width: {{ $rejectedPct }}%" title="Ditolak/Dicabut: {{ $stats['rejected_or_revoked_communities'] }}"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-[11px]">
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Verified: <strong class="text-white font-mono">{{ $stats['verified_communities'] }}</strong></span>
                     </div>
-                @empty
-                    <div class="p-6 text-center text-xs text-slate-400">Belum ada event terdaftar.</div>
-                @endforelse
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Pending: <strong class="text-white font-mono">{{ $stats['pending_verifications'] }}</strong></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        <span>Lainnya: <strong class="text-white font-mono">{{ $stats['rejected_or_revoked_communities'] }}</strong></span>
+                    </div>
+                </div>
             </div>
-        </div>
 
-    </div>
+            {{-- Kartu Metrik Operasional 3 Kolom --}}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Komunitas Aktif</span>
+                    <div class="text-xl font-extrabold text-emerald-400 font-mono">{{ $activeCommunityPct }}%</div>
+                    <p class="text-[11px] text-slate-400">
+                        {{ $stats['active_communities'] }} aktif &bull; {{ $stats['suspended_communities'] }} ditangguhkan
+                    </p>
+                </div>
 
-    {{-- 5. Laporan Pengguna Terbaru (#laporan) --}}
-    <section id="laporan" class="p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-            <div class="flex items-center gap-2.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <a href="{{ route('admin.reports.index') }}" class="group inline-flex items-center gap-2 hover:text-white transition-colors">
-                    <h2 class="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-rose-400 transition-colors">
-                        Laporan pengguna terbaru
-                    </h2>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 group-hover:text-rose-400 group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                    </svg>
+                <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Akun Pengguna Aktif</span>
+                    <div class="text-xl font-extrabold text-blue-400 font-mono">{{ $activeUsersPct }}%</div>
+                    <p class="text-[11px] text-slate-400">
+                        {{ $stats['active_users'] }} aktif &bull; {{ $stats['suspended_users'] }} ditangguhkan
+                    </p>
+                </div>
+
+                <a href="{{ route('admin.reports.index') }}" class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-rose-500/40 transition-all space-y-1 block">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Penyelesaian Laporan</span>
+                    <div class="text-xl font-extrabold {{ $stats['reports_pending'] > 0 ? 'text-amber-400' : 'text-emerald-400' }} font-mono">
+                        {{ $stats['reports_total'] > 0 ? $reportsResolvedPct . '%' : '100%' }}
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        {{ $stats['reports_pending'] }} menunggu &bull; {{ $stats['reports_resolved'] }} selesai
+                    </p>
                 </a>
             </div>
-
-            <a href="{{ route('admin.reports.index') }}"
-               class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-all inline-flex items-center gap-1.5 self-start sm:self-auto">
-                <span>Lihat semua laporan</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
-            </a>
         </div>
 
-        @if($recentReports->isEmpty())
-            <div class="py-8 px-4 text-center max-w-md mx-auto">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto mb-2.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                </div>
-                <h4 class="text-xs font-bold text-white mb-0.5">Tidak ada laporan aktif</h4>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                    Belum ada laporan pelanggaran yang masuk dari pengguna.
-                </p>
-            </div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-300">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-950/40">
-                            <th class="py-3 px-4 rounded-l-xl">ID</th>
-                            <th class="py-3 px-4">Alasan laporan</th>
-                            <th class="py-3 px-4">Terlapor</th>
-                            <th class="py-3 px-4">Pelapor</th>
-                            <th class="py-3 px-4">Status</th>
-                            <th class="py-3 px-4">Waktu</th>
-                            <th class="py-3 px-4 text-right rounded-r-xl">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        @foreach($recentReports as $rep)
-                            @php
-                                $targetName = '-';
-                                $targetType = class_basename($rep->reportable_type);
-                                if ($rep->reportable) {
-                                    $targetName = $rep->reportable->name ?? ($rep->reportable->title ?? ('#' . $rep->reportable_id));
-                                }
-                            @endphp
-                            <tr class="hover:bg-slate-800/40 transition-colors">
-                                <td class="py-3 px-4 font-mono font-bold text-rose-400">
-                                    #{{ $rep->id }}
-                                </td>
-                                <td class="py-3 px-4 max-w-xs">
-                                    <div class="font-bold text-white text-xs truncate">{{ $rep->reason }}</div>
-                                    <div class="text-[11px] text-slate-400 truncate mt-0.5">
-                                        {{ $rep->description ?: 'Tanpa keterangan tambahan' }}
-                                    </div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-slate-800 text-slate-300 mb-0.5 inline-block">
-                                        {{ $targetType === 'Community' ? 'Komunitas' : ($targetType === 'User' ? 'Pengguna' : $targetType) }}
-                                    </span>
-                                    <div class="font-semibold text-white truncate max-w-[130px]">{{ $targetName }}</div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-medium text-slate-200 truncate max-w-[120px]">{{ $rep->reporter->name ?? 'User dihapus' }}</div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $rep->status_badge_class }}">
-                                        {{ $rep->status_label }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4 text-slate-400 font-mono text-[11px]">
-                                    {{ $rep->created_at->diffForHumans() }}
-                                </td>
-                                <td class="py-3 px-4 text-right">
-                                    <a href="{{ route('admin.reports.show', $rep->id) }}"
-                                       class="px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/20 font-bold text-xs transition-all inline-flex items-center gap-1.5 shadow-2xs">
-                                        <span>Periksa</span>
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </a>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </section>
-
-    {{-- 6. Grid Dua Kolom: Pengguna Terbaru & Distribusi Cabang Olahraga --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        {{-- Kolom Kiri: Basis Pengguna Terbaru (#pengguna) --}}
-        <div id="pengguna" class="lg:col-span-7 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
-                    <h3 class="text-sm sm:text-base font-bold text-white tracking-tight">Akun Pengguna Terdaftar Baru</h3>
-                </div>
-                <span class="text-xs font-mono text-slate-400">Total: {{ $stats['total_users'] + $stats['total_community_owners'] }} akun</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                @forelse($recentUsers as $ru)
-                    <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-800 to-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                            {{ strtoupper(substr($ru->name, 0, 1)) }}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-1">
-                                <h4 class="text-xs font-bold text-white truncate">{{ $ru->name }}</h4>
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider {{ $ru->role === 'community_owner' ? 'bg-amber-500/20 text-amber-300' : ($ru->role === 'admin' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300') }}">
-                                    {{ $ru->role === 'community_owner' ? 'Owner' : ($ru->role === 'admin' ? 'Admin' : 'User') }}
-                                </span>
-                            </div>
-                            <p class="text-[10px] text-slate-400 font-mono truncate mt-0.5">{{ $ru->email }}</p>
-                        </div>
-                    </div>
-                @empty
-                    <div class="sm:col-span-2 p-6 text-center text-xs text-slate-400">Belum ada akun pengguna.</div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Kolom Kanan: Distribusi Cabang Olahraga --}}
+        {{-- Kolom Kanan: Kategori Cabor Terpopuler (Dipertahankan — 5 Kolom) --}}
         <div class="lg:col-span-5 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-800">
                 <div class="flex items-center gap-2">
@@ -508,7 +348,7 @@
 
     </div>
 
-    {{-- 6. Audit Log & Recent Activity Panel (AD-07 SPA / AJAX) --}}
+    {{-- 5. Audit Log & Recent Activity Panel (Dipertahankan — AD-07 SPA / AJAX) --}}
     <section id="recent-activity"
              x-data="{
                  filterAction: 'all',

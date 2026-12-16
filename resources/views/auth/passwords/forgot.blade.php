@@ -85,13 +85,16 @@
                             x-model="email"
                             class="auth-host-input auth-host-input--login auth-host-input--pad-left"
                             :class="{ 'is-error': emailError }"
+                            :aria-invalid="Boolean(emailError)"
+                            aria-describedby="forgot-email-error"
                             placeholder="{{ $config['email_placeholder'] }}"
                             value="{{ old('email') }}"
                             autocomplete="email"
+                            autofocus
                             @input="emailError = ''"
                             required>
                     </div>
-                    <p class="auth-host-error-text" x-show="emailError" x-cloak x-text="emailError"></p>
+                    <p id="forgot-email-error" class="auth-host-error-text" x-show="emailError" x-cloak x-text="emailError"></p>
                 </div>
 
                 <button
