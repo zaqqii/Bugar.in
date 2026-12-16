@@ -44,11 +44,12 @@ class ResetPasswordNotification extends Notification
 
         return (new MailMessage)
             ->subject($subject)
-            ->greeting('Halo, ' . ($notifiable->name ?: $fallbackGreeting) . '!')
-            ->line("Kami menerima permintaan untuk mengatur ulang kata sandi akun {$accountLabel} kamu.")
-            ->action('Atur Ulang Kata Sandi', $resetUrl)
-            ->line("Tautan atur ulang kata sandi ini hanya berlaku selama {$expireMinutes} menit.")
-            ->line('Jika kamu tidak pernah meminta pengaturan ulang kata sandi, abaikan email ini. Kata sandi akun kamu tidak akan berubah.')
-            ->salutation("Salam bugar,\nTim Bugar.in");
+            ->view('emails.auth.reset-password', [
+                'subject'       => $subject,
+                'userName'      => $notifiable->name ?: $fallbackGreeting,
+                'accountLabel'  => $accountLabel,
+                'resetUrl'      => $resetUrl,
+                'expireMinutes' => $expireMinutes,
+            ]);
     }
 }

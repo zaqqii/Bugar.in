@@ -31,10 +31,8 @@
             <div class="navbar__inner">
                 {{-- Logo --}}
                 <a href="{{ route('landing') }}" class="navbar__logo" aria-label="Bugar.in home">
-                    <div class="navbar__logo-icon" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-                        </svg>
+                    <div class="navbar__logo-icon" aria-hidden="true" style="background:#ffffff; border:1px solid #e2e8f0; padding:3px; box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+                        <img src="{{ asset('images/brand/logo.png') }}" alt="" style="width:100%; height:100%; object-fit:contain; display:block;">
                     </div>
                     Bugar.in
                 </a>
@@ -83,10 +81,8 @@
             <button class="mobile-nav__close" @click="mobileOpen = false" aria-label="Close menu">✕</button>
 
             <a href="{{ route('landing') }}" class="navbar__logo" style="margin-bottom: 1rem;">
-                <div class="navbar__logo-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-                    </svg>
+                <div class="navbar__logo-icon" aria-hidden="true" style="background:#ffffff; border:1px solid #e2e8f0; padding:3px;">
+                    <img src="{{ asset('images/brand/logo.png') }}" alt="" style="width:100%; height:100%; object-fit:contain; display:block;">
                 </div>
                 Bugar.in
             </a>
@@ -117,9 +113,9 @@
         <div class="container">
             <div class="footer__inner">
                 <div class="footer__brand">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-                    </svg>
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:6px; background:#ffffff; border:1px solid #e2e8f0; padding:2px;">
+                        <img src="{{ asset('images/brand/logo.png') }}" alt="" style="width:100%; height:100%; object-fit:contain; display:block;">
+                    </span>
                     Bugar.in
                 </div>
 

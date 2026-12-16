@@ -73,10 +73,8 @@
                     <!-- Logo & Nav Links -->
                     <div class="flex items-center gap-8">
                         <a href="{{ route('landing') }}" class="flex items-center gap-2.5 group">
-                            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform duration-200">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
-                                    <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/>
-                                </svg>
+                            <div class="w-10 h-10 rounded-2xl bg-white border border-blue-100 flex items-center justify-center p-1.5 shadow-sm shadow-blue-500/10 group-hover:scale-105 transition-transform duration-200">
+                                <img src="{{ asset('images/brand/logo.png') }}" alt="Bugar.in" class="w-full h-full object-contain">
                             </div>
                             <span class="font-extrabold text-xl text-slate-900 tracking-tight">
                                 Bugar<span class="text-blue-600">.in</span>
@@ -680,6 +678,9 @@
             <footer class="bg-white/80 backdrop-blur-md border-t border-slate-200/80 py-6 mt-16 text-xs text-slate-500">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-0.5 shrink-0">
+                            <img src="{{ asset('images/brand/logo.png') }}" alt="Bugar.in" class="w-full h-full object-contain">
+                        </span>
                         <span class="font-extrabold text-slate-900">Bugar<span class="text-blue-600">.in</span></span>
                         <span>© 2026 Platform Komunitas Olahraga Lokal Indonesia.</span>
                     </div>

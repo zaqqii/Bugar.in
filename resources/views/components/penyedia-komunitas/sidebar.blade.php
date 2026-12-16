@@ -64,10 +64,8 @@
         <div class="px-6 py-5 border-b border-gray-100">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5 font-extrabold text-xl text-primary-600 tracking-tight">
-                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-white">
-                            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-                        </svg>
+                    <div class="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center p-1 shadow-xs">
+                        <img src="{{ asset('images/brand/logo.png') }}" alt="Bugar.in" class="w-full h-full object-contain">
                     </div>
                     <span>Bugar.in</span>
                 </div>
