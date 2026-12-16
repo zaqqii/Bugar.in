@@ -3,7 +3,7 @@
 @section('title', 'Kelola Klub & Komunitas — Console Ops')
 
 @section('content')
-<div class="min-h-screen bg-[#0B1120] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6 font-sans">
+<div class="space-y-6">
 
     {{-- Validasi Alert --}}
     @if($errors->any())

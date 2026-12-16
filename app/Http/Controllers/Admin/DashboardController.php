@@ -23,69 +23,66 @@ class DashboardController extends Controller
         // 1. Agregasi Metrik & KPI Platform
         $stats = [
             'total_users' => User::where('role', 'user')->count(),
+            'active_users' => User::where('role', 'user')->where('is_active', true)->count(),
+            'suspended_users' => User::where('role', 'user')->where('is_active', false)->count(),
             'new_users_this_month' => User::where('role', 'user')
                 ->where('created_at', '>=', now()->startOfMonth())
                 ->count(),
             'total_community_owners' => User::where('role', 'community_owner')->count(),
             'total_communities' => Community::count(),
+            'active_communities' => Community::where('is_active', true)->count(),
+            'suspended_communities' => Community::where('is_active', false)->count(),
             'verified_communities' => Community::where('verification_status', 'verified')->count(),
             'pending_verifications' => Community::where('verification_status', 'pending')->count(),
+            'rejected_or_revoked_communities' => Community::whereIn('verification_status', ['rejected', 'suspended'])->count(),
             'total_events' => Event::count(),
             'active_events' => Event::whereIn('status', ['published', 'ongoing'])->count(),
             'total_schedules' => Schedule::count(),
             'total_participations' => Participant::count(),
+            'reports_total' => Report::count(),
+            'reports_pending' => Report::where('status', 'pending')->count(),
+            'reports_reviewed' => Report::where('status', 'reviewed')->count(),
+            'reports_resolved' => Report::whereIn('status', ['resolved', 'dismissed'])->count(),
         ];
 
-        // 2. Daftar Permohonan Verifikasi Komunitas Tertunda (Pending Queue)
-        $pendingCommunities = Community::where('verification_status', 'pending')
-            ->with('owner')
-            ->orderBy('created_at', 'desc')
-            ->take(8)
-            ->get();
+        // 2. Tren Pertumbuhan 6 Bulan Terakhir (Pengguna, Komunitas, Partisipasi)
+        $monthlyAnalytics = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $monthStart = now()->startOfMonth()->subMonths($i);
+            $monthEnd = $monthStart->copy()->endOfMonth();
 
-        // 3. Komunitas Terbaru
-        $recentCommunities = Community::with('owner')
-            ->latest()
-            ->take(6)
-            ->get();
+            $monthlyAnalytics[] = [
+                'label' => $monthStart->translatedFormat('M Y'),
+                'short' => $monthStart->translatedFormat('M'),
+                'users' => User::where('role', 'user')
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count(),
+                'communities' => Community::whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count(),
+                'participations' => Participant::whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count(),
+                'events' => Event::whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count(),
+            ];
+        }
 
-        // 4. Event Terbaru & Terjadwal
-        $recentEvents = Event::with('community')
-            ->latest()
-            ->take(6)
-            ->get();
-
-        // 5. Pendaftar Akun Pengguna Terbaru
-        $recentUsers = User::latest()
-            ->take(8)
-            ->get();
-
-        // 6. Distribusi Cabang Olahraga Terpopuler
+        // 3. Distribusi Cabang Olahraga Terpopuler
         $sportDistribution = Community::selectRaw('sport_category, count(*) as count')
             ->groupBy('sport_category')
             ->orderByDesc('count')
             ->take(6)
             ->get();
 
-        // 7. Audit Log / Recent Activity Awal
+        // 4. Audit Log / Recent Activity Awal
         $auditLogs = AuditLog::with(['user', 'auditable'])
             ->latest()
             ->paginate(6);
-        // 7. Laporan Pengguna Terbaru (List Laporan Terbaru Dashboard)
-        $recentReports = Report::with(['reporter', 'reportable'])
-            ->latest()
-            ->take(5)
-            ->get();
 
         return view('admin.dashboard', compact(
             'stats',
-            'pendingCommunities',
-            'recentCommunities',
-            'recentEvents',
-            'recentUsers',
+            'monthlyAnalytics',
             'sportDistribution',
-            'auditLogs',
-            'recentReports'
+            'auditLogs'
         ));
     }
 
