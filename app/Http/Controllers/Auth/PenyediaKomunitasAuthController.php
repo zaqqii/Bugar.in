@@ -63,7 +63,7 @@ class PenyediaKomunitasAuthController extends Controller
             'kota'              => ['required', 'string', Rule::in(IndonesiaCities::all())],
             'nama_host'         => ['required', 'string', 'max:255'],
             'email'             => ['required', 'email', 'max:255', 'unique:users,email'],
-            'whatsapp'          => ['required', 'string', 'regex:/^[0-9]+$/', 'min:8', 'max:13'],
+            'whatsapp'          => ['required', 'string', 'regex:/^[0-9]+$/', 'min:9', 'max:13'],
             'password'          => ['required', Password::min(8)],
             'terms'             => ['accepted'],
         ], [
@@ -78,7 +78,7 @@ class PenyediaKomunitasAuthController extends Controller
             'email.email'               => 'Format email tidak valid.',
             'whatsapp.required'         => 'Nomor WhatsApp host wajib diisi.',
             'whatsapp.regex'            => 'Nomor WhatsApp host hanya boleh berisi angka.',
-            'whatsapp.min'              => 'Nomor WhatsApp host minimal 8 digit angka.',
+            'whatsapp.min'              => 'Nomor WhatsApp host minimal 9 digit angka.',
             'whatsapp.max'              => 'Nomor WhatsApp host maksimal 13 digit angka.',
             'password.required'         => 'Kata sandi wajib diisi.',
             'password.min'              => 'Kata sandi minimal 8 karakter.',

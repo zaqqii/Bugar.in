@@ -159,9 +159,17 @@
 
             {{-- Status Filter Cluster (Priority tabs + secondary dropdown, no horizontal scroll) --}}
             <div class="flex flex-wrap items-center gap-2">
+                {{-- Tab: Event Aktif (Default: Pendaftaran Dibuka & Ditutup yang belum selesai) --}}
+                <a href="{{ route('penyedia-komunitas.events.index', array_merge(request()->except(['page', 'status']), ['status' => 'active'])) }}"
+                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 {{ $selectedStatus === 'active' ? 'bg-primary-600 text-white shadow-sm shadow-primary-500/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $selectedStatus === 'active' ? 'bg-white' : 'bg-primary-500' }}"></span>
+                    <span>Aktif</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $selectedStatus === 'active' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600' }}">{{ $counts['active'] ?? ($counts['published'] + $counts['registration_closed'] + $counts['ongoing']) }}</span>
+                </a>
+
                 {{-- Tab: Semua --}}
                 <a href="{{ route('penyedia-komunitas.events.index', array_merge(request()->except(['page', 'status']), ['status' => 'all'])) }}"
-                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 {{ $selectedStatus === 'all' ? 'bg-primary-600 text-white shadow-sm shadow-primary-500/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60' }}">
+                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 {{ $selectedStatus === 'all' ? 'bg-slate-800 text-white shadow-sm shadow-slate-700/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60' }}">
                     <span>Semua</span>
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $selectedStatus === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600' }}">{{ $counts['total'] }}</span>
                 </a>
@@ -328,9 +336,7 @@
 
             {{-- Search Bar --}}
             <form method="GET" action="{{ route('penyedia-komunitas.events.index') }}" class="flex items-center gap-2 m-0 w-full sm:w-auto">
-                @if($selectedStatus !== 'all')
-                    <input type="hidden" name="status" value="{{ $selectedStatus }}">
-                @endif
+                <input type="hidden" name="status" value="{{ $selectedStatus }}">
                 <div class="relative w-full sm:w-64 md:w-72">
                     <input type="text"
                            name="q"

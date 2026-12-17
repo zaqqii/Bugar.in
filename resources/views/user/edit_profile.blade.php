@@ -169,6 +169,7 @@
                                     <!-- Dynamic Avatar Image (Shown if user uploaded or selects a file) -->
                                     <template x-if="avatarPreview">
                                         <img :src="avatarPreview"
+                                             referrerpolicy="no-referrer"
                                              alt="Foto Profil"
                                              class="w-full h-full object-cover"
                                              x-on:error="avatarPreview = null">
@@ -372,8 +373,13 @@
                                     <input type="tel"
                                            name="phone"
                                            id="phone"
+                                           inputmode="numeric"
+                                           minlength="9"
+                                           maxlength="13"
+                                           pattern="[0-9]{9,13}"
                                            x-model="form.phone"
-                                           placeholder="+62 812-xxxx-xxxx"
+                                           @input="form.phone = $event.target.value.replace(/\D/g, '').slice(0, 13)"
+                                           placeholder="081234567890"
                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
                                 </div>
                             </div>

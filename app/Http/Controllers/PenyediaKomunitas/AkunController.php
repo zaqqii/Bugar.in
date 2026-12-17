@@ -7,6 +7,7 @@ use App\Models\Community;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\PaymentService;
+use App\Support\IndonesiaCities;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,7 @@ class AkunController extends Controller
             'user' => $user,
             'community' => $community,
             'sportCategories' => self::SPORT_CATEGORIES,
+            'indonesiaCities' => IndonesiaCities::all(),
             'followersCount' => $followersCount,
             'followersTarget' => $followersTarget,
             'followersProgress' => $followersProgress,
@@ -80,14 +82,12 @@ class AkunController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:25'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9,13}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'name.required' => 'Nama penanggung jawab wajib diisi.',
             'phone.required' => 'Nomor WhatsApp / telepon penanggung jawab wajib diisi.',
-            'email.required' => 'Alamat email wajib diisi.',
-            'email.unique' => 'Alamat email ini sudah digunakan oleh akun lain.',
+            'phone.regex' => 'Nomor WhatsApp / telepon harus berupa 9–13 digit angka.',
             'avatar.image' => 'File avatar harus berupa gambar (JPG, PNG, atau WEBP).',
             'avatar.max' => 'Ukuran avatar maksimal 2MB.',
         ]);
@@ -95,7 +95,7 @@ class AkunController extends Controller
         $disk = config('filesystems.default');
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar && Storage::disk($disk)->exists($user->avatar)) {
+            if ($user->avatar && !str_starts_with($user->avatar, 'http') && Storage::disk($disk)->exists($user->avatar)) {
                 Storage::disk($disk)->delete($user->avatar);
             }
             $avatarPath = $request->file('avatar')->store('users/avatars', $disk);
@@ -105,7 +105,6 @@ class AkunController extends Controller
         $user->update([
             'name' => $validated['name'],
             'phone' => $validated['phone'],
-            'email' => $validated['email'],
             'avatar' => $validated['avatar'] ?? $user->avatar,
         ]);
 
@@ -134,10 +133,10 @@ class AkunController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'sport_category' => ['required', 'string', Rule::in(array_keys(self::SPORT_CATEGORIES))],
-            'city' => ['required', 'string', 'max:100'],
+            'city' => ['required', 'string', Rule::in(IndonesiaCities::all())],
             'location' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1500'],
-            'contact_phone' => ['required', 'string', 'max:25'],
+            'contact_phone' => ['required', 'string', 'regex:/^[0-9]{9,13}$/'],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'instagram' => ['nullable', 'string', 'max:100'],
             'website' => ['nullable', 'url', 'max:255'],
@@ -147,7 +146,9 @@ class AkunController extends Controller
             'name.required' => 'Nama komunitas wajib diisi.',
             'sport_category.required' => 'Kategori olahraga wajib dipilih.',
             'city.required' => 'Kota basecamp komunitas wajib diisi.',
+            'city.in' => 'Pilih kota atau kabupaten dari daftar resmi wilayah Indonesia.',
             'contact_phone.required' => 'Nomor telepon / WhatsApp kontak komunitas wajib diisi.',
+            'contact_phone.regex' => 'Nomor telepon / WhatsApp kontak komunitas harus berupa 9–13 digit angka.',
             'contact_email.email' => 'Format email kontak tidak valid.',
             'cover_image.image' => 'Cover komunitas harus berupa gambar (JPG, PNG, atau WEBP).',
             'cover_image.max' => 'Ukuran banner cover maksimal 3MB.',

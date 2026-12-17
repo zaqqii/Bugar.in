@@ -171,12 +171,16 @@
                                             type="tel"
                                             id="reg-wa"
                                             name="whatsapp"
+                                            inputmode="numeric"
+                                            minlength="9"
+                                            maxlength="13"
+                                            pattern="[0-9]{9,13}"
                                             class="auth-field-input"
                                             :class="{ 'is-error': errors.whatsapp }"
-                                            placeholder="+62 812-xxxx-xxxx"
+                                            placeholder="081234567890"
                                             autocomplete="tel"
-                                            value="{{ old('whatsapp') }}"
-                                            @input="clearError('whatsapp')"
+                                            value="{{ preg_replace('/\D+/', '', old('whatsapp', '')) }}"
+                                            @input="$el.value = $el.value.replace(/\D/g, '').slice(0, 13); clearError('whatsapp')"
                                             required>
                                     </div>
                                     <p class="auth-field-error" x-show="errors.whatsapp" x-cloak x-text="errors.whatsapp"></p>
@@ -870,8 +874,12 @@
 
                     if (!whatsapp) {
                         regErrors.whatsapp = 'Nomor WhatsApp wajib diisi.';
-                    } else if (whatsapp.replace(/\D/g, '').length < 8) {
-                        regErrors.whatsapp = 'Nomor WhatsApp minimal 8 digit angka.';
+                    } else if (!/^[0-9]+$/.test(whatsapp)) {
+                        regErrors.whatsapp = 'Nomor WhatsApp hanya boleh berisi angka.';
+                    } else if (whatsapp.length < 9) {
+                        regErrors.whatsapp = 'Nomor WhatsApp minimal 9 digit angka.';
+                    } else if (whatsapp.length > 13) {
+                        regErrors.whatsapp = 'Nomor WhatsApp maksimal 13 digit angka.';
                     }
 
                     if (!gender) {

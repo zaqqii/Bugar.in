@@ -229,9 +229,14 @@
                         type="tel"
                         id="comp-wa"
                         name="whatsapp"
+                        inputmode="numeric"
+                        minlength="9"
+                        maxlength="13"
+                        pattern="[0-9]{9,13}"
+                        oninput="this.value = this.value.replace(/\D/g, '').slice(0, 13)"
                         class="auth-field-input {{ $errors->has('whatsapp') ? 'is-error' : '' }}"
-                        placeholder="+62 812-xxxx-xxxx"
-                        value="{{ old('whatsapp') }}"
+                        placeholder="081234567890"
+                        value="{{ preg_replace('/\D+/', '', old('whatsapp', '')) }}"
                         required>
                 </div>
                 <span class="auth-field-hint" style="margin-top: 4px; display: block;">Digunakan untuk konfirmasi tiket dan reminder sesi olahraga.</span>

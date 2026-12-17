@@ -37,6 +37,7 @@ class EventController extends Controller
                 'events' => collect(),
                 'counts' => [
                     'total' => 0,
+                    'active' => 0,
                     'published' => 0,
                     'registration_closed' => 0,
                     'ongoing' => 0,
@@ -45,14 +46,17 @@ class EventController extends Controller
                     'cancelled' => 0,
                     'total_participants' => 0,
                 ],
-                'selectedStatus' => 'all',
+                'selectedStatus' => 'active',
                 'search' => '',
             ]);
         }
 
+        Event::syncLifecycleForCommunity((int) $community->id);
+
         $allEvents = $community->events()->get();
         $counts = [
             'total' => $allEvents->count(),
+            'active' => $allEvents->whereIn('status', ['published', 'registration_closed', 'ongoing'])->count(),
             'published' => $allEvents->where('status', 'published')->count(),
             'registration_closed' => $allEvents->where('status', 'registration_closed')->count(),
             'ongoing' => $allEvents->where('status', 'ongoing')->count(),
@@ -64,8 +68,15 @@ class EventController extends Controller
 
         $query = $community->events();
 
-        $selectedStatus = $request->query('status', 'all');
-        if ($selectedStatus && $selectedStatus !== 'all') {
+        $allowedStatuses = ['active', 'all', 'published', 'registration_closed', 'ongoing', 'completed', 'draft', 'cancelled'];
+        $selectedStatus = $request->query('status', 'active');
+        if (!in_array($selectedStatus, $allowedStatuses, true)) {
+            $selectedStatus = 'active';
+        }
+
+        if ($selectedStatus === 'active') {
+            $query->whereIn('status', ['published', 'registration_closed', 'ongoing']);
+        } elseif ($selectedStatus !== 'all') {
             $query->where('status', $selectedStatus);
         }
 
@@ -923,6 +934,7 @@ class EventController extends Controller
     {
         $levelService ??= app(UserLevelService::class);
         $this->authorizeEventOwnership($event);
+        $event->syncLifecycleStatus();
 
         if ((float) $event->registration_fee > 0) {
             DB::transaction(function () use ($event): void {

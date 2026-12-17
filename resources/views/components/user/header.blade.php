@@ -59,7 +59,8 @@
            id="header-profile-link">
             <div class="w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold text-xs shadow-xs flex-shrink-0">
                 @if($authUser?->avatar_url)
-                    <img src="{{ $authUser->avatar_url }}" alt="{{ $authUser->name }}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+                    <img src="{{ $authUser->avatar_url }}" referrerpolicy="no-referrer" alt="{{ $authUser->name }}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                    <span style="display: none;">{{ $initials }}</span>
                 @else
                     {{ $initials }}
                 @endif
