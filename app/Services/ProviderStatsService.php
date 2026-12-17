@@ -66,14 +66,11 @@ class ProviderStatsService
             throw new InvalidArgumentException('Pendapatan kotor tidak boleh bernilai negatif.');
         }
 
-        $platformShare = (int) round($grossRevenue * self::PLATFORM_FEE_RATE, 0, PHP_ROUND_HALF_UP);
-        $providerShare = $grossRevenue - $platformShare;
-
         return [
             'gross_revenue' => $grossRevenue,
-            'platform_fee_rate' => self::PLATFORM_FEE_RATE,
-            'platform_share' => $platformShare,
-            'provider_share' => $providerShare,
+            'platform_fee_rate' => 0.0,
+            'platform_share' => 0,
+            'provider_share' => $grossRevenue,
         ];
     }
 

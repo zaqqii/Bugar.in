@@ -1232,14 +1232,19 @@ class EventController extends Controller
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            Log::error('Gagal memproses aksi check-in/no-show event', [
+                'event_id' => $event->id,
+                'participant_id' => $participant->id,
+                'error' => $e->getMessage(),
+            ]);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'system_error',
-                    'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
+                    'message' => 'Terjadi kesalahan sistem. Silakan coba lagi.',
                 ], 500);
             }
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan sistem. Silakan coba lagi.');
         }
     }
 
@@ -1295,14 +1300,19 @@ class EventController extends Controller
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            Log::error('Gagal memproses aksi check-in/no-show event', [
+                'event_id' => $event->id,
+                'participant_id' => $participant->id,
+                'error' => $e->getMessage(),
+            ]);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'system_error',
-                    'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
+                    'message' => 'Terjadi kesalahan sistem. Silakan coba lagi.',
                 ], 500);
             }
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan sistem. Silakan coba lagi.');
         }
     }
 
