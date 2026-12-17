@@ -432,4 +432,40 @@ class CommunityController extends Controller
             return back()->with('success', 'Berhasil bergabung dengan komunitas!');
         });
     }
+
+    public function leave($id)
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            abort(403);
+        }
+
+        $community = Community::where(function ($q) use ($id) {
+            $q->where('id', $id)
+              ->orWhere('slug', $id);
+        })->firstOrFail();
+
+        return DB::transaction(function () use ($community, $user) {
+            $lockedCommunity = Community::where('id', $community->id)->lockForUpdate()->firstOrFail();
+
+            $member = CommunityMember::where('user_id', $user->id)
+                ->where('community_id', $lockedCommunity->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $member) {
+                return back()->with('info', 'Kamu bukan anggota aktif komunitas ini.');
+            }
+
+            $member->status = 'left';
+            $member->left_at = now();
+            $member->save();
+
+            $lockedCommunity->syncMembersCount();
+
+            return back()->with('success', 'Kamu telah keluar dari komunitas.');
+        });
+    }
 }

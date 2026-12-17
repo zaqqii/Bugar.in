@@ -138,6 +138,10 @@ class ProfileController extends Controller
             'sparring_open' => 'nullable',
         ], [
             'phone.regex' => 'Nomor telepon harus berupa 9–13 digit angka.',
+            'avatar.uploaded' => 'Ukuran foto profil terlalu besar atau gagal diunggah. Maksimal ukuran file adalah 2 MB.',
+            'avatar.max' => 'Ukuran foto profil terlalu besar. Maksimal 2 MB.',
+            'avatar.image' => 'File foto profil harus berupa gambar.',
+            'avatar.mimes' => 'Format foto profil harus jpeg, png, jpg, webp, atau gif.',
         ]);
 
         if ($request->hasFile('avatar')) {
