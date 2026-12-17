@@ -126,9 +126,9 @@
                 <span class="footer__copy">© 2026 Platform Komunitas Olahraga Indonesia</span>
 
                 <nav class="footer__links" aria-label="Footer navigation">
-                    <a href="#">Privacy</a>
-                    <a href="#">Ketentuan</a>
-                    <a href="#">Fasilitasi Kami</a>
+                    <a href="{{ route('legal.privacy') }}">Kebijakan Privasi</a>
+                    <a href="{{ route('legal.terms') }}">Ketentuan Layanan</a>
+                    <a href="{{ route('auth.selection') }}">Masuk / Daftar</a>
                 </nav>
             </div>
         </div>
