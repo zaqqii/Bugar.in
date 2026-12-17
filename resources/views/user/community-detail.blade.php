@@ -1009,7 +1009,7 @@
                     </div>
                 </div>
 
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 text-xs">
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 text-xs space-y-3">
                     <div class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center flex-shrink-0 mt-0.5">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1017,11 +1017,31 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                             </svg>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah / Kota</span>
                             <span class="font-bold text-slate-800 text-xs sm:text-sm">
                                 {{ $community->city ?: '-' }}{{ $community->province ? ', ' . $community->province : '' }}
                             </span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/70 flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Venue / Basecamp Rutin</span>
+                            @if(!empty(trim((string) $community->location)))
+                                <span class="font-bold text-slate-800 text-xs sm:text-sm break-words">
+                                    {{ $community->location }}
+                                </span>
+                            @else
+                                <span class="font-medium italic text-slate-400 text-xs sm:text-sm">
+                                    Belum diisi
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>

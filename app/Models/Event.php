@@ -308,4 +308,90 @@ public function getQrisUrlAttribute()  { return $this->mediaUrl($this->qris_imag
             'timezone' => $tz,
         ];
     }
+
+    /**
+     * Batas waktu penutupan pendaftaran event.
+     * Jika tersimpan sebagai tanggal (00:00:00), pendaftaran tetap terbuka sampai 23:59:59 pada tanggal tersebut.
+     */
+    public function registrationDeadline(): ?Carbon
+    {
+        if (! $this->registration_close_at) {
+            return null;
+        }
+
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $closeAt = $this->registration_close_at->copy()->timezone($tz);
+
+        return $closeAt->format('H:i:s') === '00:00:00'
+            ? $closeAt->endOfDay()
+            : $closeAt;
+    }
+
+    /**
+     * Menentukan apakah pendaftaran event sudah ditutup (baik manual, melewati batas waktu, maupun event sudah berakhir).
+     */
+    public function isRegistrationClosed(): bool
+    {
+        if (in_array($this->status, ['registration_closed', 'ongoing', 'completed', 'cancelled'], true)) {
+            return true;
+        }
+
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        if ($this->isFinished()) {
+            return true;
+        }
+
+        $deadline = $this->registrationDeadline();
+        if (! $deadline) {
+            return false;
+        }
+
+        return Carbon::now(config('app.timezone', 'Asia/Jakarta'))->gt($deadline);
+    }
+
+    /**
+     * Sinkronkan status lifecycle event secara otomatis:
+     * - Lewat waktu selesai event -> 'completed'
+     * - Lewat batas pendaftaran (dan belum selesai) -> 'registration_closed'
+     */
+    public function syncLifecycleStatus(): bool
+    {
+        if (! in_array($this->status, ['published', 'registration_closed', 'ongoing'], true)) {
+            return false;
+        }
+
+        $targetStatus = null;
+
+        if ($this->isFinished()) {
+            $targetStatus = 'completed';
+        } elseif ($this->status === 'published' && $this->isRegistrationClosed()) {
+            $targetStatus = 'registration_closed';
+        }
+
+        if ($targetStatus === null || $targetStatus === $this->status) {
+            return false;
+        }
+
+        $this->status = $targetStatus;
+        $this->saveQuietly();
+
+        return true;
+    }
+
+    /**
+     * Sinkronkan status lifecycle seluruh event aktif milik satu komunitas.
+     */
+    public static function syncLifecycleForCommunity(int $communityId): void
+    {
+        static::query()
+            ->where('community_id', $communityId)
+            ->whereIn('status', ['published', 'registration_closed', 'ongoing'])
+            ->get()
+            ->each(function (self $event): void {
+                $event->syncLifecycleStatus();
+            });
+    }
 }

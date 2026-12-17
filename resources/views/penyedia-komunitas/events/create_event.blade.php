@@ -67,6 +67,8 @@
 
         @if(!$isEdit || $event->status === 'draft')
             <button type="button"
+                    x-show="step < 3"
+                    x-cloak
                     @click="submitWithAction('draft')"
                     :disabled="isSubmitting"
                     class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-sm inline-flex items-center gap-2 disabled:opacity-50">
