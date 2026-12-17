@@ -19,6 +19,15 @@
             display: none;
         }
     }
+    .hero__editorial-actions { display:flex; align-items:center; flex-wrap:wrap; gap: .75rem; margin: 0 0 1.25rem; }
+    .hero__editorial-actions .btn { min-height: 44px; }
+    .hero__feature-list { display:flex; flex-wrap:wrap; gap:.55rem; margin:0 0 1.5rem; padding:0; list-style:none; }
+    .hero__feature-list li { display:inline-flex; align-items:center; gap:.4rem; border:1px solid rgba(15,118,128,.16); border-radius:999px; padding:.4rem .7rem; background:rgba(255,255,255,.7); color:#315b66; font-size:.8rem; }
+    .hero__feature-list svg { width:15px; height:15px; flex:none; color:#0f9fa8; }
+    @media (max-width: 480px) {
+        .hero__editorial-actions { align-items:stretch; }
+        .hero__editorial-actions .btn { flex:1 1 100%; justify-content:center; }
+    }
 </style>
 @endpush
 
@@ -53,71 +62,21 @@
             di sekitarmu. Ikuti event seru, lacak streak, dan raih poin kebebasan.
         </p>
 
-        {{-- Search Box (Alpine-powered) --}}
-        <div class="hero__search-box"
-             x-data="{ olahraga: '', lokasi: '', level: '' }"
-             role="search"
-             aria-label="Cari komunitas olahraga">
-
-            {{-- Field: Olahraga --}}
-            <div class="hero__search-field">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input
-                    id="hero-search-olahraga"
-                    type="text"
-                    x-model="olahraga"
-                    placeholder="Cari olahraga (Lari, Padel, dll.)"
-                    aria-label="Cari jenis olahraga">
-            </div>
-
-            <div class="hero__search-divider" aria-hidden="true"></div>
-
-            {{-- Field: Lokasi --}}
-            <div class="hero__search-field">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <input
-                    id="hero-search-lokasi"
-                    type="text"
-                    x-model="lokasi"
-                    placeholder="Jakarta Selatan"
-                    aria-label="Masukkan lokasi">
-            </div>
-
-            <div class="hero__search-divider" aria-hidden="true"></div>
-
-            {{-- Select: Level --}}
-            <div class="hero__search-field" style="cursor:pointer;" aria-label="Pilih level kemampuan">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"/>
-                </svg>
-                <select x-model="level" aria-label="Level kemampuan" style="border:none;outline:none;background:transparent;font-family:inherit;font-size:0.875rem;color:#64748b;width:100%;cursor:pointer;">
-                    <option value="">Semua Level</option>
-                    <option value="beginner">Pemula</option>
-                    <option value="intermediate">Menengah</option>
-                    <option value="advanced">Mahir</option>
-                </select>
-            </div>
-
-            {{-- Search Button --}}
-            <button class="hero__search-btn" id="hero-search-btn" aria-label="Cari komunitas">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                Cari
-            </button>
+        <div class="hero__editorial-actions" aria-label="Aksi utama">
+            <a href="{{ route('auth.selection') }}" class="btn btn--primary">
+                Gabung Gratis <span aria-hidden="true">→</span>
+            </a>
+            <a href="#events" class="btn btn--outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17"/></svg>
+                Lihat Event Terdekat
+            </a>
         </div>
-
-        {{-- Quick Tags --}}
-        <div class="hero__tags" role="list" aria-label="Filter cepat olahraga">
-            @foreach(['🏃 Lari', '🏸 Badminton', '🚴 Bersepeda', '🎾 Padel', '🏀 Basket', '⚽ Futsal'] as $tag)
-                <button class="hero__tag" role="listitem" aria-label="Cari {{ $tag }}">{{ $tag }}</button>
-            @endforeach
-        </div>
+        <ul class="hero__feature-list" aria-label="Fitur Bugar.in">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M18 18v2M14 18h2v2"/></svg>Presensi QR</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M12 21s7-3.5 7-10V5l-7-3-7 3v6c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg>Streak Mingguan</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 20h16M6 20v-5h4v5M10 20V8h4v12M14 20v-8h4v8"/></svg>Leaderboard</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Kalkulator BMI</li>
+        </ul>
 
         {{-- Stats Bar --}}
         <div class="hero__stats" role="region" aria-label="Statistik platform">
