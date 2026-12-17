@@ -11,10 +11,10 @@
     {{-- Left: Toggle + Page Context --}}
     <div class="flex items-center gap-3.5">
         <button @click="sidebarOpen = !sidebarOpen" id="btn-sidebar-toggle"
-            class="flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all duration-150 cursor-pointer shadow-xs active:scale-95"
+            class="flex shrink-0 items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 hover:border-blue-200 transition-all duration-150 cursor-pointer shadow-xs active:scale-95"
             aria-label="Toggle sidebar"
             title="Buka / Tutup Menu">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
             </svg>
         </button>
