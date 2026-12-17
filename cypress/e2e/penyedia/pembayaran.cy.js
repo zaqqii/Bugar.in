@@ -1,39 +1,36 @@
 
-import './support';
-
 describe('Pengujian Penyedia - Pembayaran', () => {
 
     beforeEach(() => {
         cy.loginOrganizer();
     });
 
-    it('Menu Pembayaran tersedia pada sidebar', () => {
+    it('Menu Pembayaran tersedia di sidebar', () => {
         cy.visitPenyediaPage('/penyedia-komunitas/dashboard');
 
-        cy.contains(
-            'aside[aria-label="Sidebar Navigation"] a',
-            'Pembayaran'
-        )
-            .should('be.visible')
-            .and(
-                'have.attr',
-                'href',
-                '/penyedia-komunitas/pembayaran'
-            );
+        cy.get('aside[aria-label="Sidebar Navigation"]')
+            .contains('Pembayaran')
+            .closest('a')
+            .should('be.visible');
     });
 
-    it('URL tujuan menu Pembayaran sesuai', () => {
+    it('Menu Pembayaran mengarah ke halaman Pembayaran', () => {
         cy.visitPenyediaPage('/penyedia-komunitas/dashboard');
 
-        cy.get(
-            'aside[aria-label="Sidebar Navigation"] a'
-        )
+        cy.get('aside[aria-label="Sidebar Navigation"]')
             .contains('Pembayaran')
+            .closest('a')
             .should('have.attr', 'href')
-            .and(
-                'include',
-                '/penyedia-komunitas/pembayaran'
-            );
+            .then((href) => {
+                const actualPath = new URL(
+                    href,
+                    Cypress.config('baseUrl')
+                ).pathname;
+
+                expect(actualPath).to.eq(
+                    '/penyedia-komunitas/pembayaran'
+                );
+            });
     });
 
 });
