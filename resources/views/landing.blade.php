@@ -19,6 +19,15 @@
             display: none;
         }
     }
+    .hero__editorial-actions { display:flex; align-items:center; flex-wrap:wrap; gap: .75rem; margin: 0 0 1.25rem; }
+    .hero__editorial-actions .btn { min-height: 44px; }
+    .hero__feature-list { display:flex; flex-wrap:wrap; gap:.55rem; margin:0 0 1.5rem; padding:0; list-style:none; }
+    .hero__feature-list li { display:inline-flex; align-items:center; gap:.4rem; border:1px solid rgba(15,118,128,.16); border-radius:999px; padding:.4rem .7rem; background:rgba(255,255,255,.7); color:#315b66; font-size:.8rem; }
+    .hero__feature-list svg { width:15px; height:15px; flex:none; color:#0f9fa8; }
+    @media (max-width: 480px) {
+        .hero__editorial-actions { align-items:stretch; }
+        .hero__editorial-actions .btn { flex:1 1 100%; justify-content:center; }
+    }
 </style>
 @endpush
 
@@ -53,71 +62,21 @@
             di sekitarmu. Ikuti event seru, lacak streak, dan raih poin kebebasan.
         </p>
 
-        {{-- Search Box (Alpine-powered) --}}
-        <div class="hero__search-box"
-             x-data="{ olahraga: '', lokasi: '', level: '' }"
-             role="search"
-             aria-label="Cari komunitas olahraga">
-
-            {{-- Field: Olahraga --}}
-            <div class="hero__search-field">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input
-                    id="hero-search-olahraga"
-                    type="text"
-                    x-model="olahraga"
-                    placeholder="Cari olahraga (Lari, Padel, dll.)"
-                    aria-label="Cari jenis olahraga">
-            </div>
-
-            <div class="hero__search-divider" aria-hidden="true"></div>
-
-            {{-- Field: Lokasi --}}
-            <div class="hero__search-field">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <input
-                    id="hero-search-lokasi"
-                    type="text"
-                    x-model="lokasi"
-                    placeholder="Jakarta Selatan"
-                    aria-label="Masukkan lokasi">
-            </div>
-
-            <div class="hero__search-divider" aria-hidden="true"></div>
-
-            {{-- Select: Level --}}
-            <div class="hero__search-field" style="cursor:pointer;" aria-label="Pilih level kemampuan">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"/>
-                </svg>
-                <select x-model="level" aria-label="Level kemampuan" style="border:none;outline:none;background:transparent;font-family:inherit;font-size:0.875rem;color:#64748b;width:100%;cursor:pointer;">
-                    <option value="">Semua Level</option>
-                    <option value="beginner">Pemula</option>
-                    <option value="intermediate">Menengah</option>
-                    <option value="advanced">Mahir</option>
-                </select>
-            </div>
-
-            {{-- Search Button --}}
-            <button class="hero__search-btn" id="hero-search-btn" aria-label="Cari komunitas">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                Cari
-            </button>
+        <div class="hero__editorial-actions" aria-label="Aksi utama">
+            <a href="{{ route('auth.selection') }}" class="btn btn--primary">
+                Gabung Gratis <span aria-hidden="true">→</span>
+            </a>
+            <a href="#events" class="btn btn--outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17"/></svg>
+                Lihat Event Terdekat
+            </a>
         </div>
-
-        {{-- Quick Tags --}}
-        <div class="hero__tags" role="list" aria-label="Filter cepat olahraga">
-            @foreach(['🏃 Lari', '🏸 Badminton', '🚴 Bersepeda', '🎾 Padel', '🏀 Basket', '⚽ Futsal'] as $tag)
-                <button class="hero__tag" role="listitem" aria-label="Cari {{ $tag }}">{{ $tag }}</button>
-            @endforeach
-        </div>
+        <ul class="hero__feature-list" aria-label="Fitur Bugar.in">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M18 18v2M14 18h2v2"/></svg>Presensi QR</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M12 21s7-3.5 7-10V5l-7-3-7 3v6c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg>Streak Mingguan</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="M4 20h16M6 20v-5h4v5M10 20V8h4v12M14 20v-8h4v8"/></svg>Leaderboard</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Kalkulator BMI</li>
+        </ul>
 
         {{-- Stats Bar --}}
         <div class="hero__stats" role="region" aria-label="Statistik platform">
@@ -359,7 +318,14 @@
 
                 <div class="gamification-features">
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--qr" aria-hidden="true">📱</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--qr" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="4" y="4" width="6" height="6" rx="1" />
+                                <rect x="14" y="4" width="6" height="6" rx="1" />
+                                <rect x="4" y="14" width="6" height="6" rx="1" />
+                                <path d="M14 14h2v2h-2zM18 14h2M18 18v2M14 18h2v2" />
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Check-in Presesi Digital</div>
                             <p class="gamification-feature__desc">
@@ -368,7 +334,12 @@
                         </div>
                     </div>
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--streak" aria-hidden="true">🔥</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--leaderboard" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M4 20h16M6 20v-5h4v5M10 20V8h4v12M14 20v-8h4v8" />
+                                <path d="m12 3 .9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3L12 3Z" />
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Leaderboard Aktif Komunitas</div>
                             <p class="gamification-feature__desc">
@@ -377,7 +348,12 @@
                         </div>
                     </div>
                     <div class="gamification-feature">
-                        <div class="gamification-feature__icon gamification-feature__icon--community" aria-hidden="true">🏆</div>
+                        <div class="gamification-feature__icon gamification-feature__icon--bmi" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="4" y="3.5" width="16" height="17" rx="2" />
+                                <path d="M9 8a3 3 0 0 1 6 0M12 8l1.5-1.2M8 13h8M8 16h8" />
+                            </svg>
+                        </div>
                         <div>
                             <div class="gamification-feature__title">Kalkulator BMI Terintegrasi</div>
                             <p class="gamification-feature__desc">
@@ -393,10 +369,19 @@
 
                 {{-- Active Streak Widget --}}
                 <div class="streak-widget" x-data="{ weeks: 4 }" role="region" aria-label="Streak aktivitas">
+                    <svg class="streak-widget__watermark" xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M12 21a7 7 0 0 0 7-7c0-3.2-2-5.1-4.5-8-.2 2.2-1.2 3.3-2.3 4.1C11.8 7.4 10.2 5.4 8 3c.3 3.7-3 6.3-3 11a7 7 0 0 0 7 7Z" />
+                        <path d="M12 21a3.5 3.5 0 0 0 3.5-3.5c0-1.5-.9-2.5-2.1-3.9-.2 1.1-.8 1.7-1.5 2.1-.2-1.2-.9-2.1-1.9-3.2.1 2-1.5 3.2-1.5 5A3.5 3.5 0 0 0 12 21Z" />
+                    </svg>
                     <div class="streak-widget__label">Active Streak</div>
                     <div class="streak-widget__number">
                         <div class="streak-widget__count">4</div>
-                        <div class="streak-widget__unit">Minggu Berturut-turut 🔥</div>
+                        <div class="streak-widget__unit">Minggu Berturut-turut
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align: -0.2em; margin-left: 0.2rem;">
+                                <path d="M12 21a7 7 0 0 0 7-7c0-3.2-2-5.1-4.5-8-.2 2.2-1.2 3.3-2.3 4.1C11.8 7.4 10.2 5.4 8 3c.3 3.7-3 6.3-3 11a7 7 0 0 0 7 7Z" />
+                                <path d="M12 21a3.5 3.5 0 0 0 3.5-3.5c0-1.5-.9-2.5-2.1-3.9-.2 1.1-.8 1.7-1.5 2.1-.2-1.2-.9-2.1-1.9-3.2.1 2-1.5 3.2-1.5 5A3.5 3.5 0 0 0 12 21Z" />
+                            </svg>
+                        </div>
                     </div>
                     <div class="streak-widget__dots" role="list" aria-label="Minggu streak">
                         <div class="streak-dot streak-dot--active" role="listitem" aria-label="Minggu 1 - aktif">M1</div>
@@ -447,9 +432,12 @@
                                 {{ $item['rank'] }}
                             </div>
                             <div class="leaderboard-item__avatar"
-                                 style="background: linear-gradient(135deg, #e0f7fa, #00bcd0); display:flex; align-items:center; justify-content:center; font-size:14px;"
+                                 style="background: linear-gradient(135deg, #e0f7fa, #00bcd0); display:flex; align-items:center; justify-content:center;"
                                  aria-hidden="true">
-                                {{ $item['rank'] === 1 ? '🏃' : '🏓' }}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                    <circle cx="16.5" cy="4.5" r="2" />
+                                    <path d="m12.5 9 3-1.5 2.2 2.2 3.3.5M12.5 9l-2.8 3.4 2.7 2.1 3-2.3 1.3 3.7 3.4 1.1M9.7 12.4l-2.8 1.3-2.4-1.2M12.4 14.5l-2.2 4.2-3.1 1.1M16.7 16.1l-1 3.2 2.1 1.2" />
+                                </svg>
                             </div>
                             <div class="leaderboard-item__info">
                                 <div class="leaderboard-item__name">{{ $item['name'] }}</div>
@@ -475,7 +463,10 @@
         <div class="cta-inner">
             <div>
                 <div class="cta-badge" aria-hidden="true">
-                    ✦ Untuk Kelola Komunitas
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+                    </svg>
+                    Untuk Kelola Komunitas
                 </div>
                 <h2 class="cta-title" id="cta-heading">
                     Kelola Komunitas Olahragamu<br>Tanpa Ribet
@@ -496,21 +487,38 @@
 
             <div class="cta-features">
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">📱</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="4" y="4" width="6" height="6" rx="1" />
+                            <rect x="14" y="4" width="6" height="6" rx="1" />
+                            <rect x="4" y="14" width="6" height="6" rx="1" />
+                            <path d="M14 14h2v2h-2zM18 14h2M18 18v2M14 18h2v2" />
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Check-in QR di Lokasi</div>
                         <div class="cta-feature-desc">Scan QR unik anggota untuk absensi instan</div>
                     </div>
                 </div>
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">📊</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
+                            <path d="M7.5 16.5v-3M12 16.5V9M16.5 16.5v-5M6 18.5h12" />
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Dashboard Analitik</div>
                         <div class="cta-feature-desc">Statistik anggota, keaktifan, dan event real-time</div>
                     </div>
                 </div>
                 <div class="cta-feature-item">
-                    <div class="cta-feature-icon" aria-hidden="true">🏆</div>
+                    <div class="cta-feature-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+                            <path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M12 11.5l.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.8-1.6.8.3-1.8-1.3-1.2 1.8-.3.8-1.6Z" />
+                        </svg>
+                    </div>
                     <div>
                         <div class="cta-feature-text">Kelola Event & Turnamen</div>
                         <div class="cta-feature-desc">Buat fun match, turnamen, dan jadwal latihan</div>

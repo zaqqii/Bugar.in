@@ -1152,14 +1152,14 @@ ul, ol {
     color: var(--color-primary-700);
 }
 
-.gamification-feature__icon--streak {
-    background: linear-gradient(135deg, #fff3e0, #ffe0b2);
-    color: #f57c00;
+.gamification-feature__icon--leaderboard {
+    background: linear-gradient(135deg, #fff8e1, #ffecb3);
+    color: #b45309;
 }
 
-.gamification-feature__icon--community {
+.gamification-feature__icon--bmi {
     background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
-    color: #388e3c;
+    color: #047857;
 }
 
 .gamification-feature__title {
@@ -1191,14 +1191,14 @@ ul, ol {
     overflow: hidden;
 }
 
-.streak-widget::before {
-    content: '🔥';
+.streak-widget__watermark {
     position: absolute;
     right: -10px;
     top: -10px;
-    font-size: 80px;
+    color: #ff9800;
     opacity: 0.1;
     transform: rotate(15deg);
+    pointer-events: none;
 }
 
 .streak-widget__label {

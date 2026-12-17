@@ -33,7 +33,7 @@
                 <a href="{{ route('landing') }}" class="navbar__logo" aria-label="Bugar.in home">
                     <div class="navbar__logo-icon" aria-hidden="true">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
+                            <path d="M12.2 3.2a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2ZM9.4 9.2l3.3-1.1 2.1 1.5 2.7-.1 2.1 1.2-1 1.7-3-1.1-2-.4-1.3 2.2 2.1 1.4 2 3.5-1.8 1-2.4-3.1-3.2-1.7-2.4 2.5-3.1 1.1-.7-1.8 2.7-1.5 2.8-4-2.5.5-2.1 2-1.4-1.5 2.3-2.6 2.8-1.1Z"/>
                         </svg>
                     </div>
                     Bugar.in
@@ -85,7 +85,7 @@
             <a href="{{ route('landing') }}" class="navbar__logo" style="margin-bottom: 1rem;">
                 <div class="navbar__logo-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
+                        <path d="M12.2 3.2a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2ZM9.4 9.2l3.3-1.1 2.1 1.5 2.7-.1 2.1 1.2-1 1.7-3-1.1-2-.4-1.3 2.2 2.1 1.4 2 3.5-1.8 1-2.4-3.1-3.2-1.7-2.4 2.5-3.1 1.1-.7-1.8 2.7-1.5 2.8-4-2.5.5-2.1 2-1.4-1.5 2.3-2.6 2.8-1.1Z"/>
                     </svg>
                 </div>
                 Bugar.in
@@ -118,7 +118,7 @@
             <div class="footer__inner">
                 <div class="footer__brand">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
+                        <path d="M12.2 3.2a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2ZM9.4 9.2l3.3-1.1 2.1 1.5 2.7-.1 2.1 1.2-1 1.7-3-1.1-2-.4-1.3 2.2 2.1 1.4 2 3.5-1.8 1-2.4-3.1-3.2-1.7-2.4 2.5-3.1 1.1-.7-1.8 2.7-1.5 2.8-4-2.5.5-2.1 2-1.4-1.5 2.3-2.6 2.8-1.1Z"/>
                     </svg>
                     Bugar.in
                 </div>
