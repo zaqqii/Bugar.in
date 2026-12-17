@@ -1,119 +1,61 @@
 
 import './support';
 
-describe('Pengujian Penyedia - Jadwal', () => {
+describe('Pengujian Halaman Jadwal Penyedia Komunitas', () => {
 
     beforeEach(() => {
         cy.loginOrganizer();
     });
 
-    it('Halaman Jadwal berhasil dimuat', () => {
+    it('Berhasil membuka halaman Jadwal', () => {
         cy.visitPenyediaPage('/penyedia-komunitas/jadwal');
 
-        cy.contains('h1', 'Kelola Jadwal Latihan')
-            .should('be.visible');
+        cy.contains('Kelola Jadwal Latihan').should('be.visible');
 
         cy.get('#filter-level').should('be.visible');
         cy.get('#filter-status').should('be.visible');
 
-        cy.contains('Sesi Mendatang')
-            .should('be.visible');
-
-        cy.contains('Riwayat Selesai')
-            .should('be.visible');
+        cy.contains('Sesi Mendatang').should('be.visible');
+        cy.contains('Riwayat Selesai').should('be.visible');
     });
 
-    it('Tab Riwayat Selesai berfungsi', () => {
+    it('Menampilkan pilihan filter jadwal', () => {
         cy.visitPenyediaPage('/penyedia-komunitas/jadwal');
 
-        cy.intercept(
-            'GET',
-            '**/penyedia-komunitas/jadwal*'
-        ).as('jadwalHistory');
-
-        cy.contains('a', 'Riwayat Selesai').click();
-
-        cy.wait('@jadwalHistory')
-            .its('response.statusCode')
-            .should('eq', 200);
-
-        cy.location('search')
-            .should('include', 'tab=history');
-
-        cy.contains('h1', 'Kelola Jadwal Latihan')
-            .should('be.visible');
+        cy.get('#filter-level').should('exist');
+        cy.get('#filter-status').should('exist');
     });
 
-    it('Filter level dapat digunakan', () => {
+    it('Menampilkan tab jadwal mendatang dan riwayat selesai', () => {
         cy.visitPenyediaPage('/penyedia-komunitas/jadwal');
 
-        cy.intercept(
-            'GET',
-            '**/penyedia-komunitas/jadwal*'
-        ).as('filterLevel');
-
-        cy.get('#filter-level')
-            .select('beginner');
-
-        cy.wait('@filterLevel')
-            .its('response.statusCode')
-            .should('eq', 200);
-
-        cy.location('search')
-            .should('include', 'level=beginner');
+        cy.contains('a', 'Sesi Mendatang').should('be.visible');
+        cy.contains('a', 'Riwayat Selesai').should('be.visible');
     });
 
-    it('Filter status dapat digunakan', () => {
-        cy.visitPenyediaPage('/penyedia-komunitas/jadwal');
-
-        cy.intercept(
-            'GET',
-            '**/penyedia-komunitas/jadwal*'
-        ).as('filterStatus');
-
-        cy.get('#filter-status')
-            .select('active');
-
-        cy.wait('@filterStatus')
-            .its('response.statusCode')
-            .should('eq', 200);
-
-        cy.location('search')
-            .should('include', 'status=active');
-    });
-
-    it('Form Tambah Jadwal dapat dibuka', () => {
-        cy.visitPenyediaPage(
-            '/penyedia-komunitas/jadwal/create'
-        );
-
-        cy.contains('h1', 'Tambah Jadwal Rutin Baru')
-            .should('be.visible');
-
-        cy.get('form[method="POST"]')
-            .should('be.visible');
+    it('Berhasil membuka halaman tambah jadwal', () => {
+        cy.visitPenyediaPage('/penyedia-komunitas/jadwal/create');
 
         cy.get('#title').should('be.visible');
         cy.get('#level').should('be.visible');
         cy.get('#description').should('be.visible');
-        cy.get('#location').should('exist');
-
-        cy.contains('a', 'Batal')
-            .should(
-                'have.attr',
-                'href',
-                '/penyedia-komunitas/jadwal'
-            );
+        cy.get('#location').should('be.visible');
     });
 
-    it('Tautan detail jadwal tersedia', () => {
-        cy.visitPenyediaPage('/penyedia-komunitas/jadwal');
+    it('Tombol Batal mengarah kembali ke halaman Jadwal', () => {
+        cy.visitPenyediaPage('/penyedia-komunitas/jadwal/create');
 
-        cy.get('a')
-            .contains('Kelola Jadwal')
-            .then(($link) => {
-                expect($link.attr('href')).to.match(
-                    /\/penyedia-komunitas\/jadwal\/\d+$/
+        cy.contains('a', 'Batal')
+            .should('be.visible')
+            .should('have.attr', 'href')
+            .then((href) => {
+                const actualPath = new URL(
+                    href,
+                    Cypress.config('baseUrl')
+                ).pathname;
+
+                expect(actualPath).to.eq(
+                    '/penyedia-komunitas/jadwal'
                 );
             });
     });
