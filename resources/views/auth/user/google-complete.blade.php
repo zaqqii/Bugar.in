@@ -285,7 +285,7 @@
                             </svg>
                         </div>
                     </div>
-                    <span>Saya menyetujui <a href="#" class="auth-link">Syarat &amp; Ketentuan</a> serta Kebijakan Privasi Bugar.in.</span>
+                    <span>Saya menyetujui <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="auth-link">Syarat &amp; Ketentuan</a> serta <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="auth-link">Kebijakan Privasi</a> Bugar.in.</span>
                 </label>
             </div>
 

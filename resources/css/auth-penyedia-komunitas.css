@@ -1127,6 +1127,8 @@
     grid-template-columns: 1fr;
     gap: 0.625rem;
     margin-bottom: 0.25rem;
+    position: relative;
+    z-index: 5;
 }
 
 /* Individual social button */
@@ -1145,6 +1147,9 @@
     color: #0f172a;
     cursor: pointer;
     text-decoration: none;
+    position: relative;
+    z-index: 5;
+    pointer-events: auto;
     transition: border-color 150ms, background 150ms, box-shadow 150ms;
 }
 

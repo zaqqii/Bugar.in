@@ -641,7 +641,14 @@
                 <li>Bugar.in tidak menjual atau membagikan data pribadi pengguna kepada pihak ketiga tanpa izin.</li>
             </ul>
 
-            <button type="button" class="auth-modal-btn" @click="legalModal = null">Mengerti</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-top:1rem;">
+                <a :href="legalModal === 'privacy' ? '{{ route('legal.privacy') }}' : '{{ route('legal.terms') }}'"
+                   target="_blank" rel="noopener noreferrer"
+                   class="auth-link" style="font-size:0.8rem; font-weight:600;">
+                    Baca selengkapnya &rarr;
+                </a>
+                <button type="button" class="auth-modal-btn" style="margin-top:0; width:auto; padding:0.6rem 1.25rem;" @click="legalModal = null">Mengerti</button>
+            </div>
         </div>
     </div>
 
