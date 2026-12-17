@@ -288,12 +288,23 @@
                                 <span>Bergabung Dibatasi</span>
                             </button>
                         @elseif($isMemberUser)
-                            <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-bold shadow-2xs">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                                </svg>
-                                <span>Anggota Aktif</span>
-                            </span>
+                            <div class="inline-flex items-center gap-2">
+                                <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-bold shadow-2xs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Anggota Aktif</span>
+                                </span>
+                                <form method="POST" action="{{ route('user.communities.leave', $community->id ?? 1) }}" class="m-0" onsubmit="return confirm('Apakah kamu yakin ingin keluar dari komunitas ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            title="Keluar dari komunitas"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white text-rose-600 border border-rose-200 text-xs font-bold hover:bg-rose-50 hover:border-rose-300 transition-all cursor-pointer active:scale-95">
+                                        <span>Keluar</span>
+                                    </button>
+                                </form>
+                            </div>
                         @elseif($isPublic)
                             <form method="POST" action="{{ route('user.communities.join', $community->id ?? 1) }}" class="m-0">
                                 @csrf

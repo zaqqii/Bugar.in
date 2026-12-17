@@ -35,6 +35,8 @@
         agendaTypeFilter: 'all',
         agendaCommunityFilter: 'all',
         agendaScheduleFilter: 'all', // 'all' | 'popular' | 'mine'
+        agendaSearchQuery: '',
+        eventSearchQuery: '',
         agendaMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
         agendaSelectedDate: new Date().toLocaleDateString('sv-SE'),
         agendaSelectedId: null,
@@ -54,6 +56,11 @@
             });
         },
         agendaMatchesFilters(item) {
+            if (this.agendaSearchQuery && this.agendaSearchQuery.trim() !== '') {
+                const q = this.agendaSearchQuery.trim().toLowerCase();
+                const hay = `${item.title || ''} ${item.community || ''} ${item.location || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
             if (this.agendaTypeFilter !== 'all' && item.type !== this.agendaTypeFilter) return false;
             if (this.agendaCommunityFilter !== 'all' && item.community !== this.agendaCommunityFilter) return false;
             if (this.agendaScheduleFilter === 'mine') {
@@ -857,6 +864,10 @@
                         <p class="mt-2 max-w-2xl text-sm sm:text-base text-slate-600">Temukan sesi latihan rutin, fun match, dan turnamen dari komunitas yang kamu ikuti.</p>
                     </div>
                     <div class="grid gap-2 sm:grid-cols-2">
+                        <label class="sr-only" for="agenda-search-input">Cari agenda</label>
+                        <input id="agenda-search-input" type="search" x-model.debounce.200ms="agendaSearchQuery"
+                               placeholder="Cari nama agenda, komunitas, atau lokasi..."
+                               class="glass-input rounded-xl px-4 py-3 text-sm text-slate-700 sm:col-span-2">
                         <label class="sr-only" for="agenda-community-filter">Filter komunitas</label>
                         <select id="agenda-community-filter" x-model="agendaCommunityFilter" class="glass-input rounded-xl px-4 py-3 text-sm text-slate-700">
                             <option value="all">Semua Komunitas</option>
@@ -1671,7 +1682,7 @@
                     <div class="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div class="space-y-2 min-w-0">
                             <div class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider border {{ $currentStreakWeeks > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-blue-50 border-blue-200 text-blue-700' }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 {{ $currentStreakWeeks > 0 ? 'text-[#10B981]' : 'text-blue-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 {{ $currentStreakWeeks > 0 ? 'text-orange-500' : 'text-blue-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
                                 </svg>
                                 <span>Weekly Streak</span>
@@ -1700,8 +1711,8 @@
                         </div>
 
                         {{-- Flame & Week Counter Pill --}}
-                        <div class="flex items-center gap-3 self-start rounded-2xl border {{ $currentStreakWeeks > 0 ? 'border-emerald-200 bg-white/95' : 'border-slate-200/80 bg-white/90' }} px-4 py-3 shadow-2xs shrink-0">
-                            <div class="w-12 h-12 rounded-xl {{ $currentStreakWeeks > 0 ? 'bg-emerald-50 text-[#10B981]' : 'bg-slate-100 text-slate-400' }} flex items-center justify-center">
+                        <div class="flex items-center gap-3 self-start rounded-2xl border {{ $currentStreakWeeks > 0 ? 'border-orange-200 bg-white/95' : 'border-slate-200/80 bg-white/90' }} px-4 py-3 shadow-2xs shrink-0">
+                            <div class="w-12 h-12 rounded-xl {{ $currentStreakWeeks > 0 ? 'bg-gradient-to-b from-amber-100 via-orange-100/80 to-orange-50 text-orange-500' : 'bg-slate-100 text-slate-400' }} flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <path d="M17.66 11.2c-.23-.3-.51-.56-.77-.82c-.67-.6-1.43-1.03-2.07-1.66C13.33 7.26 13 4.85 13.95 3c-.95.23-1.78.75-2.49 1.32c-2.59 2.08-3.61 5.75-2.39 8.9c.04.1.08.2.08.33c0 .22-.15.42-.35.5c-.23.1-.47.04-.66-.12a.6.6 0 0 1-.14-.17c-1.13-1.43-1.31-3.48-.55-5.12C5.78 10 4.87 12.3 5 14.47c.06.5.12 1 .29 1.5c.14.6.41 1.2.71 1.73c1.08 1.73 2.95 2.97 4.96 3.22c2.14.27 4.43-.12 6.07-1.6c1.83-1.66 2.47-4.32 1.53-6.6l-.13-.26c-.21-.46-.77-1.26-.77-1.26"/>
                                 </svg>
@@ -3076,9 +3087,15 @@
                     <h3 class="text-lg font-bold text-slate-900 tracking-tight">Eksplorasi Event Mendatang</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Turnamen, fun run, gathering olahraga, dan kompetisi yang akan diselenggarakan</p>
                 </div>
-                <span class="badge badge--orange self-start sm:self-auto">
-                    {{ $events->count() }} Event Tersedia
-                </span>
+                <div class="flex flex-wrap items-center gap-3 self-start sm:self-auto w-full sm:w-auto">
+                    <label class="sr-only" for="event-search-input">Cari event</label>
+                    <input id="event-search-input" type="search" x-model.debounce.200ms="eventSearchQuery"
+                           placeholder="Cari nama event..."
+                           class="glass-input rounded-xl px-4 py-2 text-sm text-slate-700 w-full sm:w-64">
+                    <span class="badge badge--orange shrink-0">
+                        {{ $events->count() }} Event Tersedia
+                    </span>
+                </div>
             </div>
 
             @if($events->isEmpty())
@@ -3096,7 +3113,9 @@
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach($events as $event)
-                        <div class="event-card">
+                        <div class="event-card cursor-pointer transition-transform hover:-translate-y-0.5"
+                             x-show="!eventSearchQuery || {{ \Illuminate\Support\Js::from(strtolower($event->title . ' ' . ($event->community?->name ?? '') . ' ' . ($event->location ?? ''))) }}.includes(eventSearchQuery.trim().toLowerCase())"
+                             @click="const found = agendaItems.find(i => i.id === 'event-{{ $event->id }}'); if (found) { openScheduleModal(found); }">
                             {{-- Cover area dengan orange gradient --}}
                             <div class="event-card__cover">
                                 @if($event->cover_image ?? false)
@@ -3130,7 +3149,7 @@
                                 </div>
                             </div>
 
-                            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+                            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between" @click.stop>
                                 <span class="text-[11px] text-slate-400">Kuota: {{ $event->capacity ?? 'Bebas' }} peserta</span>
                                 @php
                                     $morphKey = \App\Models\Event::class . '-' . $event->id;
