@@ -95,6 +95,7 @@ class PasswordResetController extends Controller
             ->whereRaw('LOWER(email) = ?', [$email])
             ->where('role', $config['role'])
             ->where('is_active', true)
+            ->whereNull('google_id')
             ->first();
 
         if ($user) {
@@ -157,9 +158,10 @@ class PasswordResetController extends Controller
             ->whereRaw('LOWER(email) = ?', [$email])
             ->where('role', $config['role'])
             ->where('is_active', true)
+            ->whereNull('google_id')
             ->first();
 
-        if (! $user) {
+        if (! $user || ! empty($user->google_id)) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['token' => 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.']);

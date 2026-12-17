@@ -11,7 +11,6 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\PenyediaKomunitas\ReportController as PenyediaReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\PenyediaKomunitas\DashboardController as PenyediaDashboardController;
 use App\Http\Controllers\User\CommunityController;
@@ -53,11 +52,6 @@ Route::get('/auth/selection', function () {
     return view('auth.selection');
 })->name('auth.selection');
 
-Route::get('/auth/{audience}/social/{provider}/redirect', [SocialAuthController::class, 'redirect'])
-    ->where(['audience' => 'user|penyedia-komunitas', 'provider' => 'google'])
-    ->name('auth.social.redirect');
-Route::get('/auth/social/google/callback', [SocialAuthController::class, 'googleCallback'])
-    ->name('auth.social.google.callback');
 
 // ============================================================
 // ADMIN AUTH & CONSOLE ROUTES

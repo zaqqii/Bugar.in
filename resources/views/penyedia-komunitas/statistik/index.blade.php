@@ -16,7 +16,7 @@
                 Statistik Komunitas
             </h1>
             <p class="text-slate-500 text-sm mt-1">
-                Pantau kehadiran peserta, laporan terhadap komunitas, serta rincian pendapatan dan simulasi bagi hasil 10%/90%.
+                Pantau kehadiran peserta, laporan terhadap komunitas, serta rincian pendapatan dari pembayaran event yang telah terkonfirmasi.
             </p>
         </div>
 
@@ -146,7 +146,7 @@
             {{-- Editorial Asymmetric Summary Grid (design.md 4.2 + Rose K10) --}}
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-                {{-- Hero Card: Pendapatan & Bagi Hasil 10%/90% --}}
+                {{-- Hero Card: Pendapatan Event Terkonfirmasi --}}
                 <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-rose-600 via-rose-600 to-rose-700 text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-5">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
@@ -180,7 +180,7 @@
 
                         <div class="rounded-xl bg-slate-950/20 backdrop-blur-xs p-3.5 border border-white/15">
                             <div class="text-[11px] font-bold uppercase tracking-wider text-rose-100">
-                                Bagian Platform (10%)
+                                Pendapatan Bersih Penyedia (100%)
                             </div>
                             <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">
                                 Rp {{ number_format($stats['summary']['platform_share'], 0, ',', '.') }}
@@ -190,7 +190,7 @@
                     </div>
 
                     <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs text-rose-50 leading-relaxed">
-                        <strong>Catatan Bagi Hasil:</strong> {{ $stats['summary']['revenue_note'] }} Pembayar mentransfer langsung ke rekening/QRIS penyedia, sehingga penagihan bagian platform 10% dilakukan di luar sistem.
+                        <strong>Catatan Pendapatan:</strong> {{ $stats['summary']['revenue_note'] }} Seluruh pembayaran event yang telah dikonfirmasi masuk 100% ke pendapatan penyedia.
                     </div>
                 </div>
 

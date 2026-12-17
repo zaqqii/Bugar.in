@@ -222,7 +222,7 @@
                 title="Pendapatan Penyedia (90%)"
                 value="Rp {{ number_format($stats['provider_share'], 0, ',', '.') }}"
                 subvalue="kotor Rp {{ number_format($stats['gross_revenue'], 0, ',', '.') }}"
-                badgeText="{{ number_format($stats['approved_payments_count']) }} transaksi &bull; Platform 10%: Rp {{ number_format($stats['platform_share'], 0, ',', '.') }}"
+                badgeText="{{ number_format($stats['approved_payments_count']) }} transaksi terkonfirmasi"
                 badgeType="success"
                 iconBgClass="bg-emerald-100 text-emerald-600">
                 <x-slot name="icon">

@@ -51,8 +51,15 @@ class GoogleAuthController extends Controller
             $role = 'user';
         }
 
-        // Encode role ke dalam state Google agar tersedia di callback tanpa session
-        $state = base64_encode(json_encode(['role' => $role, 'ts' => time()]));
+        $nonce = bin2hex(random_bytes(32));
+        session([
+            'google_oauth_state' => [
+                'nonce' => $nonce,
+                'role' => $role,
+            ],
+        ]);
+
+        $state = base64_encode(json_encode(['nonce' => $nonce, 'role' => $role]));
 
         $redirectUri = $this->resolveRedirectUri($request);
 
@@ -92,24 +99,23 @@ class GoogleAuthController extends Controller
      */
     public function callback(Request $request)
     {
-        // Ambil role dari state Google (prioritas) atau fallback ke session lama
-        $targetRole = 'user';
-        $rawState = $request->query('state', '');
-        if ($rawState) {
-            $decoded = json_decode(base64_decode($rawState), true);
-            if (is_array($decoded) && isset($decoded['role'])) {
-                $targetRole = in_array($decoded['role'], ['user', 'community_owner'])
-                    ? $decoded['role']
-                    : 'user';
-            }
+        $expectedState = session()->pull('google_oauth_state');
+        $rawState = (string) $request->query('state', '');
+        $decodedState = $rawState !== '' ? json_decode(base64_decode($rawState, true) ?: '', true) : null;
+
+        if (
+            !is_array($expectedState) ||
+            empty($expectedState['nonce']) ||
+            !is_array($decodedState) ||
+            empty($decodedState['nonce']) ||
+            !hash_equals((string) $expectedState['nonce'], (string) $decodedState['nonce'])
+        ) {
+            return $this->redirectOnError('user', 'Sesi login Google tidak valid atau telah kedaluwarsa. Silakan coba lagi.');
         }
-        // Fallback ke session jika state tidak ada / tidak terbaca
-        if ($targetRole === 'user') {
-            $sessionRole = session('google_target_role', 'user');
-            if ($sessionRole === 'community_owner') {
-                $targetRole = 'community_owner';
-            }
-        }
+
+        $targetRole = in_array($expectedState['role'] ?? 'user', ['user', 'community_owner'], true)
+            ? $expectedState['role']
+            : 'user';
 
         $redirectUri = $this->resolveRedirectUri($request);
 
@@ -131,37 +137,29 @@ class GoogleAuthController extends Controller
             return $this->redirectOnError($targetRole, 'Tidak dapat membaca email dari akun Google kamu. Pastikan izin profil diberikan.');
         }
 
-        // 1. Cek apakah user sudah terdaftar berdasarkan google_id atau email
+        $normalizedEmail = strtolower(trim((string) $googleUser->getEmail()));
         $hasGoogleIdColumn = Schema::hasColumn('users', 'google_id');
 
+        // 1. Cari berdasarkan google_id
         $user = null;
         if ($hasGoogleIdColumn && $googleUser->getId()) {
             $user = User::where('google_id', $googleUser->getId())->first();
         }
 
-        if (!$user && $googleUser->getEmail()) {
-            $user = User::where('email', $googleUser->getEmail())->first();
-        }
-
-        // KASUS A: Akun SUDAH ADA di database -> Langsung login
+        // KASUS A: Akun dengan google_id cocok -> Izinkan login (kecuali admin/suspended)
         if ($user) {
+            if ($user->role === 'admin') {
+                return $this->redirectOnError($targetRole, 'Akun admin tidak dapat masuk menggunakan Google Login.');
+            }
+
             if (! $user->is_active) {
-                $message = 'Akun Anda sedang ditangguhkan.' . ($user->suspended_reason ? ' Alasan: ' . $user->suspended_reason : '');
-                $roleForRedirect = $user->role === 'community_owner' ? 'community_owner' : $targetRole;
-
-                return $this->redirectOnError($roleForRedirect, $message);
+                session()->forget(['google_target_role', 'google_auth_pending']);
+                return redirect()->route('account.suspended')
+                    ->with('suspended_reason', $user->suspended_reason);
             }
 
-            // Update data avatar dan google_id jika belum terhubung
-            $updates = [];
-            if ($hasGoogleIdColumn && empty($user->google_id)) {
-                $updates['google_id'] = $googleUser->getId();
-            }
             if (empty($user->avatar) && $googleUser->getAvatar()) {
-                $updates['avatar'] = $googleUser->getAvatar();
-            }
-            if (!empty($updates)) {
-                $user->update($updates);
+                $user->update(['avatar' => $googleUser->getAvatar()]);
             }
 
             Auth::login($user, remember: true);
@@ -175,6 +173,26 @@ class GoogleAuthController extends Controller
 
             return redirect()->route('user.dashboard')
                 ->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+        }
+
+        // 2. Cek apakah email sudah dimiliki akun lain (case-insensitive)
+        $emailOwner = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+        if ($emailOwner) {
+            if ($emailOwner->role === 'admin') {
+                return $this->redirectOnError($targetRole, 'Akun admin tidak dapat masuk menggunakan Google Login.');
+            }
+
+            if (empty($emailOwner->google_id)) {
+                return $this->redirectOnError(
+                    $targetRole,
+                    'Email ini terdaftar dengan login manual. Silakan masuk memakai email dan password.'
+                );
+            }
+
+            return $this->redirectOnError(
+                $targetRole,
+                'Email ini sudah terhubung dengan akun Google lain.'
+            );
         }
 
         // KASUS B: Akun BARU -> Simpan data Google di session dan arahkan ke Onboarding
@@ -252,31 +270,32 @@ class GoogleAuthController extends Controller
         ]);
 
         // Cek jika akun sudah terdaftar saat mengisi form
-        $existingUser = User::where('email', $googleData['email'])->first();
+        $normalizedEmail = strtolower(trim((string) $googleData['email']));
+        $existingUser = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->when(Schema::hasColumn('users', 'google_id') && !empty($googleData['google_id']), function ($q) use ($googleData) {
+                $q->orWhere('google_id', $googleData['google_id']);
+            })
+            ->first();
         if ($existingUser) {
-            if (! $existingUser->is_active) {
-                $message = 'Akun Anda sedang ditangguhkan.' . ($existingUser->suspended_reason ? ' Alasan: ' . $existingUser->suspended_reason : '');
-                session()->forget(['google_auth_pending', 'google_target_role']);
-
-                return redirect()->route('auth.user.login')->with('error', $message);
-            }
-
-            if (Schema::hasColumn('users', 'google_id') && empty($existingUser->google_id)) {
-                $existingUser->update(['google_id' => $googleData['google_id']]);
-            }
-            Auth::login($existingUser, remember: true);
-            $request->session()->regenerate();
             session()->forget(['google_auth_pending', 'google_target_role']);
-            return redirect()->route('user.dashboard')
-                ->with('success', 'Selamat datang di Bugar.in, ' . $existingUser->name . '!');
+            if ($existingUser->role === 'admin') {
+                return redirect()->route('auth.user.login')
+                    ->with('error', 'Akun admin tidak dapat masuk menggunakan Google Login.');
+            }
+            if (empty($existingUser->google_id)) {
+                return redirect()->route('auth.user.login')
+                    ->with('error', 'Email ini terdaftar dengan login manual. Silakan masuk memakai email dan password.');
+            }
+            return redirect()->route('auth.user.login')
+                ->with('error', 'Akun Google ini sudah terdaftar. Silakan masuk kembali.');
         }
 
         $userData = [
-            'name'              => $googleData['name'] ?? explode('@', $googleData['email'])[0],
+            'name'              => $googleData['name'] ?? explode('@', $normalizedEmail)[0],
             'username'          => strtolower($request->username),
-            'email'             => $googleData['email'],
+            'email'             => $normalizedEmail,
             'email_verified_at' => now(),
-            'password'          => Hash::make(Str::random(32)),
+            'password'          => null,
             'phone'             => $request->whatsapp,
             'gender'            => $request->gender,
             'date_of_birth'     => $request->date_of_birth,
@@ -359,28 +378,29 @@ class GoogleAuthController extends Controller
         ]);
 
         // Cek jika akun sudah terdaftar saat mengisi form
-        $existingUser = User::where('email', $googleData['email'])->first();
+        $normalizedEmail = strtolower(trim((string) $googleData['email']));
+        $existingUser = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->when(Schema::hasColumn('users', 'google_id') && !empty($googleData['google_id']), function ($q) use ($googleData) {
+                $q->orWhere('google_id', $googleData['google_id']);
+            })
+            ->first();
         if ($existingUser) {
-            if (! $existingUser->is_active) {
-                $message = 'Akun Anda sedang ditangguhkan.' . ($existingUser->suspended_reason ? ' Alasan: ' . $existingUser->suspended_reason : '');
-                session()->forget(['google_auth_pending', 'google_target_role']);
-
-                return redirect()->route('auth.penyedia-komunitas.login')->with('error', $message);
-            }
-
-            if (Schema::hasColumn('users', 'google_id') && empty($existingUser->google_id)) {
-                $existingUser->update(['google_id' => $googleData['google_id']]);
-            }
-            Auth::login($existingUser, remember: true);
-            $request->session()->regenerate();
             session()->forget(['google_auth_pending', 'google_target_role']);
-            return redirect()->route('penyedia-komunitas.dashboard')
-                ->with('success', 'Selamat datang kembali di Portal Komunitas!');
+            if ($existingUser->role === 'admin') {
+                return redirect()->route('auth.penyedia-komunitas.login')
+                    ->with('error', 'Akun admin tidak dapat masuk menggunakan Google Login.');
+            }
+            if (empty($existingUser->google_id)) {
+                return redirect()->route('auth.penyedia-komunitas.login')
+                    ->with('error', 'Email ini terdaftar dengan login manual. Silakan masuk memakai email dan password.');
+            }
+            return redirect()->route('auth.penyedia-komunitas.login')
+                ->with('error', 'Akun Google ini sudah terdaftar. Silakan masuk kembali.');
         }
 
-        $user = DB::transaction(function () use ($request, $googleData) {
+        $user = DB::transaction(function () use ($request, $googleData, $normalizedEmail) {
             // Generate username unik untuk host jika belum ada
-            $baseUsername = Str::slug($googleData['name'] ?? explode('@', $googleData['email'])[0], '_');
+            $baseUsername = Str::slug($googleData['name'] ?? explode('@', $normalizedEmail)[0], '_');
             $hostUsername = $baseUsername;
             $counter = 1;
             while (User::where('username', $hostUsername)->exists()) {
@@ -390,9 +410,9 @@ class GoogleAuthController extends Controller
             $userData = [
                 'name'              => $googleData['name'] ?? 'Host ' . $request->nama_komunitas,
                 'username'          => $hostUsername,
-                'email'             => $googleData['email'],
+                'email'             => $normalizedEmail,
                 'email_verified_at' => now(),
-                'password'          => Hash::make(Str::random(32)),
+                'password'          => null,
                 'phone'             => $request->whatsapp,
                 'avatar'            => $googleData['avatar'] ?? null,
                 'role'              => 'community_owner',
