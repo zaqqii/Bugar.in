@@ -25,18 +25,18 @@
                 Bugar.in berkomitmen melindungi privasi dan data pribadi seluruh Anggota (Member) serta Penyelenggara Komunitas (Host) yang menggunakan platform Bugar.in. Dokumen ini menjelaskan bagaimana kami mengumpulkan, menggunakan, menyimpan, dan menjaga keamanan informasi Anda.
             </p>
 
-            <div class="mt-5 flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100">
-                <a href="{{ route('legal.terms') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition">
+            <div class="mt-5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-4 border-t border-slate-100">
+                <a href="{{ route('legal.terms') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100 transition">
                     Baca Ketentuan Layanan &rarr;
                 </a>
-                <a href="{{ route('landing') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
+                <a href="{{ route('landing') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
                     Kembali ke Beranda
                 </a>
             </div>
         </div>
 
         {{-- Main Content --}}
-        <div class="space-y-5">
+        <div class="space-y-4 sm:space-y-5 break-words">
             <article class="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs">
                 <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">1. Informasi yang Kami Kumpulkan</h2>
                 <p class="mt-2.5 text-sm leading-relaxed text-slate-600">

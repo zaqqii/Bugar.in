@@ -57,6 +57,10 @@ class PenyediaKomunitasAuthController extends Controller
      */
     public function register(Request $request)
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $request->validate([
             'nama_komunitas'    => ['required', 'string', 'max:255'],
             'sport_category'    => ['required', 'string', 'in:' . implode(',', array_keys(self::SPORT_CATEGORIES))],
@@ -74,7 +78,7 @@ class PenyediaKomunitasAuthController extends Controller
             'kota.in'                   => 'Pilih kota atau kabupaten dari daftar resmi wilayah Indonesia.',
             'nama_host.required'        => 'Nama penanggung jawab / host wajib diisi.',
             'email.required'            => 'Email resmi komunitas wajib diisi.',
-            'email.unique'              => 'Email ini sudah terdaftar, silakan masuk.',
+            'email.unique'              => 'Email sudah digunakan.',
             'email.email'               => 'Format email tidak valid.',
             'whatsapp.required'         => 'Nomor WhatsApp host wajib diisi.',
             'whatsapp.regex'            => 'Nomor WhatsApp host hanya boleh berisi angka.',
@@ -136,8 +140,17 @@ class PenyediaKomunitasAuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        $normalizedEmail = strtolower(trim((string) $request->email));
+        $candidate = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+
+        if ($candidate && (!empty($candidate->google_id) || is_null($candidate->password))) {
+            return back()->withErrors([
+                'email' => 'Email atau password salah.',
+            ])->withInput($request->only('email', 'form_type'));
+        }
+
         $credentials = [
-            'email'    => $request->email,
+            'email'    => $candidate ? $candidate->email : $normalizedEmail,
             'password' => $request->password,
         ];
 
@@ -160,11 +173,8 @@ class PenyediaKomunitasAuthController extends Controller
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                $message = 'Akun Anda sedang ditangguhkan.' . ($reason ? ' Alasan: ' . $reason : '');
-
-                return back()->withErrors([
-                    'email' => $message,
-                ])->withInput($request->only('email', 'form_type'));
+                return redirect()->route('account.suspended')
+                    ->with('suspended_reason', $reason);
             }
 
             return redirect()->intended(route('penyedia-komunitas.dashboard'))
@@ -172,7 +182,7 @@ class PenyediaKomunitasAuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Email atau kata sandi yang kamu masukkan salah.',
+            'email' => 'Email atau password salah.',
         ])->withInput($request->only('email', 'form_type'));
     }
 

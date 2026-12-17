@@ -29,6 +29,10 @@ class UserAuthController extends Controller
      */
     public function register(Request $request)
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $request->validate([
             'nama'      => ['required', 'string', 'max:255', 'regex:/^[^\d]+$/', 'unique:users,name'],
             'username'  => ['required', 'string', 'max:50', 'unique:users,username', 'regex:/^[a-zA-Z0-9_.]+$/'],
@@ -47,7 +51,7 @@ class UserAuthController extends Controller
             'username.regex'     => 'Username hanya boleh berisi huruf, angka, garis bawah (_), dan titik (.).',
             'email.required'     => 'Alamat email wajib diisi.',
             'email.email'        => 'Format alamat email tidak valid.',
-            'email.unique'       => 'Email ini sudah terdaftar, silakan masuk.',
+            'email.unique'       => 'Email sudah digunakan.',
             'whatsapp.required'      => 'Nomor WhatsApp wajib diisi.',
             'whatsapp.regex'         => 'Nomor WhatsApp hanya boleh berisi angka.',
             'whatsapp.min'           => 'Nomor WhatsApp minimal 9 digit angka.',
@@ -92,11 +96,19 @@ class UserAuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        // Cek apakah input berupa email atau username
-        $loginField = filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $loginInput = trim((string) $request->login);
+        $loginField = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $normalizedLogin = strtolower($loginInput);
+
+        $candidate = User::whereRaw("LOWER({$loginField}) = ?", [$normalizedLogin])->first();
+        if ($candidate && (!empty($candidate->google_id) || is_null($candidate->password))) {
+            return back()->withErrors([
+                'login' => 'Email atau password salah.',
+            ])->withInput($request->only('login', 'form_type'));
+        }
 
         $credentials = [
-            $loginField => $request->login,
+            $loginField => $candidate ? $candidate->{$loginField} : $normalizedLogin,
             'password'  => $request->password,
         ];
 
@@ -119,11 +131,8 @@ class UserAuthController extends Controller
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                $message = 'Akun Anda sedang ditangguhkan.' . ($reason ? ' Alasan: ' . $reason : '');
-
-                return back()->withErrors([
-                    'login' => $message,
-                ])->withInput($request->only('login', 'form_type'));
+                return redirect()->route('account.suspended')
+                    ->with('suspended_reason', $reason);
             }
 
             return redirect()->intended(route('user.dashboard'))
@@ -131,7 +140,7 @@ class UserAuthController extends Controller
         }
 
         return back()->withErrors([
-            'login' => 'Email/Username atau kata sandi yang kamu masukkan salah.',
+            'login' => 'Email atau password salah.',
         ])->withInput($request->only('login', 'form_type'));
     }
 

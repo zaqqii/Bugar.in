@@ -1259,10 +1259,14 @@ class JadwalController extends Controller
                 'message' => $e->getMessage(),
             ], 400);
         } catch (\Throwable $e) {
+            Log::error('Gagal memproses QR check-in jadwal', [
+                'schedule_id' => $schedule->id,
+                'error' => $e->getMessage(),
+            ]);
             return response()->json([
                 'success' => false,
                 'error_code' => 'system_error',
-                'message' => 'Terjadi kesalahan sistem saat memproses check-in: ' . $e->getMessage(),
+                'message' => 'Terjadi kesalahan sistem saat memproses check-in. Silakan coba lagi.',
             ], 500);
         } finally {
             optional($lock)->release();
@@ -1334,14 +1338,19 @@ class JadwalController extends Controller
             }
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            Log::error('Gagal memproses aksi check-in/no-show jadwal', [
+                'schedule_id' => $schedule->id,
+                'participant_id' => $participant->id,
+                'error' => $e->getMessage(),
+            ]);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error_code' => 'system_error',
-                    'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
+                    'message' => 'Terjadi kesalahan sistem. Silakan coba lagi.',
                 ], 500);
             }
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan sistem. Silakan coba lagi.');
         }
     }
 
