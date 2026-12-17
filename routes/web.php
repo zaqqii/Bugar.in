@@ -38,6 +38,10 @@ Route::put('/penyedia-komunitas/akun/pembayaran', [\App\Http\Controllers\Penyedi
     ->middleware(['auth', 'active_user', 'community_owner'])
     ->name('penyedia-komunitas.akun.update-payment-settings');
 
+// Halaman Legal (Kebijakan Privasi & Ketentuan Layanan)
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('legal.privacy');
+Route::view('/ketentuan-layanan', 'legal.terms')->name('legal.terms');
+
 // Halaman Akun Ditangguhkan (AKN-01)
 Route::view('/akun-ditangguhkan', 'auth.account-suspended')->name('account.suspended');
 

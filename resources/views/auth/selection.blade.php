@@ -339,9 +339,9 @@
     <footer class="auth-footer">
         <div>© 2026 Bugar.in. Seluruh hak cipta dilindungi undang-undang.</div>
         <div class="auth-footer-links">
-            <a href="#">Kebijakan Privasi</a>
-            <a href="#">Ketentuan Layanan</a>
-            <a href="#">Bantuan</a>
+            <a href="{{ route('legal.privacy') }}">Kebijakan Privasi</a>
+            <a href="{{ route('legal.terms') }}">Ketentuan Layanan</a>
+            <a href="{{ route('landing') }}">Beranda</a>
         </div>
     </footer>
 

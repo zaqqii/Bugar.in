@@ -440,8 +440,8 @@
                     checked>
                 <label class="auth-host-checkbox-label" for="comp-terms">
                     Saya menyatakan komunitas ini beroperasi aktif dan menyetujui
-                    <a href="#">Pakta Integritas Olahraga Bugar.in</a>
-                    serta Kebijakan Privasi Penyelenggara.
+                    <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer">Pakta Integritas Olahraga Bugar.in</a>
+                    serta <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer">Kebijakan Privasi Penyelenggara</a>.
                 </label>
             </div>
 
