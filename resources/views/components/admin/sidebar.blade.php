@@ -69,6 +69,17 @@
                         <span class="flex-1">Verifikasi Komunitas</span>
                     </a>
 
+                    {{-- 2b. Pengaturan Pembayaran Verifikasi --}}
+                    <a href="{{ route('admin.payment-settings.edit') }}"
+                        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 {{ request()->routeIs('admin.payment-settings.*') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:text-white hover:bg-slate-800/60' }}">
+                        <span class="text-emerald-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M3.75 5.25h16.5a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5V6.75a1.5 1.5 0 011.5-1.5z" />
+                            </svg>
+                        </span>
+                        <span class="flex-1">Rekening &amp; QRIS</span>
+                    </a>
+
                     {{-- 3. Monitoring Komunitas --}}
                     <a href="{{ route('admin.communities.index') }}"
                        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 {{ request()->routeIs('admin.communities.*') ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30 shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800/60' }}">

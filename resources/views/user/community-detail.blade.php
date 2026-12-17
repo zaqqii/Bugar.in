@@ -60,6 +60,15 @@
     copiedShare: false,
     scheduleModalOpen: false,
     modalSchedule: null,
+    memberModalOpen: false,
+    selectedMember: null,
+    memberProfiles: @js($memberProfiles ?? []),
+    openMemberModal(userId) {
+        const info = this.memberProfiles[userId];
+        if (!info) return;
+        this.selectedMember = info;
+        this.memberModalOpen = true;
+    },
     openScheduleModal(data) {
         this.modalSchedule = data;
         this.scheduleModalOpen = true;
@@ -890,7 +899,8 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                     {{-- Koordinator / Owner --}}
-                    <div class="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200/80 flex items-center justify-between gap-3">
+                    <div @if($owner) @click="openMemberModal({{ $owner->id }})" @endif
+                         class="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200/80 hover:border-blue-400 transition-colors flex items-center justify-between gap-3 {{ $owner ? 'cursor-pointer' : '' }}">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-10 h-10 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
                                 {{ $ownerInitials }}
@@ -901,7 +911,9 @@
                             </div>
                         </div>
                         @if(auth()->check() && $owner && auth()->id() !== $owner->id)
-                            <a href="{{ route('user.reports.user.create', ['user' => $owner->id, 'community_id' => $community->id]) }}" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex-shrink-0">
+                            <a href="{{ route('user.reports.user.create', ['user' => $owner->id, 'community_id' => $community->id]) }}"
+                               @click.stop
+                               class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex-shrink-0">
                                 Laporkan
                             </a>
                         @endif
@@ -914,19 +926,25 @@
                                 $mInitials = collect(explode(' ', $member->user->name ?? 'Member'))
                                     ->map(fn($w) => strtoupper(substr($w, 0, 1)))
                                     ->take(2)->implode('');
+                                $mInfo = $memberProfiles[$member->user->id] ?? null;
                             @endphp
-                            <div class="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-center justify-between gap-3">
+                            <div @click="openMemberModal({{ $member->user->id }})"
+                                 class="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-100 hover:border-blue-300 hover:bg-blue-50/30 transition-all flex items-center justify-between gap-3 cursor-pointer">
                                 <div class="flex items-center gap-3 min-w-0">
                                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
                                         {{ $mInitials }}
                                     </div>
                                     <div class="truncate">
                                         <div class="text-xs font-bold text-slate-900 truncate">{{ $member->user->name }}</div>
-                                        <div class="text-[10px] text-slate-400 font-medium">Anggota Aktif</div>
+                                        <div class="text-[10px] text-slate-500 font-medium">
+                                            Lv. {{ $mInfo['level'] ?? 1 }} &bull; {{ $mInfo['current_streak'] ?? 0 }}m streak
+                                        </div>
                                     </div>
                                 </div>
                                 @if(auth()->check() && auth()->id() !== $member->user->id)
-                                    <a href="{{ route('user.reports.user.create', ['user' => $member->user->id, 'community_id' => $community->id]) }}" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex-shrink-0">
+                                    <a href="{{ route('user.reports.user.create', ['user' => $member->user->id, 'community_id' => $community->id]) }}"
+                                       @click.stop
+                                       class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex-shrink-0">
                                         Laporkan
                                     </a>
                                 @endif
@@ -979,76 +997,54 @@
 
             </div>
 
-            {{-- WIDGET 2: LOKASI & BASECAMP (Teks Berikon Sesuai Instruksi, Tanpa Maps) --}}
+            {{-- WIDGET 2: WILAYAH KOMUNITAS (Sesuai kota yang dimasukkan penyedia, tanpa lokasi dummy/maps) --}}
             <div class="rounded-3xl bg-white border border-slate-200/80 p-6 shadow-xs space-y-4">
-                
+
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
                         <span class="w-1.5 h-5 rounded-full bg-blue-600"></span>
                         <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">
-                            Lokasi &amp; Basecamp
+                            Lokasi Komunitas
                         </h3>
                     </div>
-                    <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                        {{ $community->city ?? 'Jakarta' }}
-                    </span>
                 </div>
 
-                {{-- Teks Berikon untuk Lokasi, Kota, dan Provinsi --}}
-                <div class="space-y-3 p-4 rounded-2xl bg-slate-50/70 border border-slate-100 text-xs">
-                    
-                    {{-- Titik Basecamp --}}
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 text-xs space-y-3">
                     <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Basecamp Utama</span>
-                            <span class="font-bold text-slate-800 text-xs sm:text-sm">
-                                {{ $community->location ?? 'Gate 7 Gelora Bung Karno' }}
-                            </span>
-                        </div>
-                    </div>
-
-                    {{-- Kota & Provinsi --}}
-                    <div class="flex items-start gap-3 pt-2.5 border-t border-slate-200/60">
                         <div class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center flex-shrink-0 mt-0.5">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                             </svg>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah / Kota</span>
-                            <span class="font-semibold text-slate-700">
-                                {{ $community->city ?? '-' }}{{ $community->province ? ', ' . $community->province : '' }}
+                            <span class="font-bold text-slate-800 text-xs sm:text-sm">
+                                {{ $community->city ?: '-' }}{{ $community->province ? ', ' . $community->province : '' }}
                             </span>
                         </div>
                     </div>
 
-                    {{-- Panduan Arah --}}
-                    @if($community->location)
-                    <div class="pt-2 text-[11px] text-slate-500 leading-relaxed border-t border-slate-200/60">
-                        Titik kumpul di {{ $community->location }}{{ $community->city ? ', ' . $community->city : '' }}.
+                    <div class="pt-3 border-t border-slate-200/70 flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Venue / Basecamp Rutin</span>
+                            @if(!empty(trim((string) $community->location)))
+                                <span class="font-bold text-slate-800 text-xs sm:text-sm break-words">
+                                    {{ $community->location }}
+                                </span>
+                            @else
+                                <span class="font-medium italic text-slate-400 text-xs sm:text-sm">
+                                    Belum diisi
+                                </span>
+                            @endif
+                        </div>
                     </div>
-                    @endif
                 </div>
-
-                {{-- Action Link Petunjuk Arah --}}
-                @php
-                    $mapsQuery = urlencode(($community->location ?? $community->city ?? $community->name ?? '') . ' ' . ($community->city ?? ''));
-                @endphp
-                <a href="https://www.google.com/maps/search/?api=1&query={{ $mapsQuery }}"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 font-bold text-xs shadow-2xs transition-all active:scale-95">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                    <span>Buka Petunjuk Arah di Maps</span>
-                </a>
 
             </div>
 
@@ -1080,14 +1076,18 @@
                                         ->map(fn($w) => strtoupper(substr($w,0,1)))->take(2)->implode('');
                                     $gradients = ['from-blue-600 to-cyan-500','from-teal-500 to-emerald-600','from-purple-500 to-indigo-600','from-orange-500 to-amber-600','from-pink-500 to-rose-600'];
                                     $g = $gradients[$i % count($gradients)];
+                                    $wInfo = $memberProfiles[$member->user->id] ?? null;
                                 @endphp
-                                <div class="p-2.5 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-center gap-3">
+                                <div @click="openMemberModal({{ $member->user->id }})"
+                                     class="p-2.5 rounded-2xl bg-slate-50/70 border border-slate-100 hover:border-blue-300 hover:bg-blue-50/30 transition-all flex items-center gap-3 cursor-pointer">
                                     <div class="w-8 h-8 rounded-lg bg-gradient-to-br {{ $g }} text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
                                         {{ $mInit }}
                                     </div>
                                     <div class="truncate">
                                         <div class="text-xs font-bold text-slate-900 truncate">{{ $member->user->name }}</div>
-                                        <div class="text-[10px] text-slate-400 font-medium">Anggota Aktif</div>
+                                        <div class="text-[10px] text-slate-500 font-medium">
+                                            Lv. {{ $wInfo['level'] ?? 1 }} &bull; {{ $wInfo['current_streak'] ?? 0 }}m streak
+                                        </div>
                                     </div>
                                 </div>
                             @endif
@@ -1289,6 +1289,70 @@
                     </div>
                 </div>
 
+            </div>
+        </template>
+    </div>
+
+    {{-- MODAL DETAIL ANGGOTA KOMUNITAS (Klik langsung kartu anggota) --}}
+    <div x-show="memberModalOpen"
+         x-cloak
+         class="fixed inset-0 z-[70] !mt-0 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+         @keydown.escape.window="memberModalOpen = false">
+        <template x-if="selectedMember">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative space-y-5"
+                 @click.away="memberModalOpen = false">
+                <button type="button" @click="memberModalOpen = false"
+                        class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+                        aria-label="Tutup detail anggota">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+
+                <div class="flex items-center gap-3.5 pr-8">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0"
+                         x-text="selectedMember.initials"></div>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-bold"
+                              x-text="selectedMember.role_label"></span>
+                        <h3 class="text-base font-extrabold text-slate-900 truncate mt-1" x-text="selectedMember.name"></h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-blue-700">Level</span>
+                        <strong class="text-sm font-extrabold text-slate-900 mt-0.5 block" x-text="'Level ' + selectedMember.level + ' · ' + selectedMember.level_name"></strong>
+                        <span class="text-[11px] text-slate-500" x-text="selectedMember.total_points.toLocaleString('id-ID') + ' Poin Gerak'"></span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">Weekly Streak</span>
+                        <strong class="text-sm font-extrabold text-slate-900 mt-0.5 block" x-text="selectedMember.current_streak + ' Minggu'"></strong>
+                        <span class="text-[11px] text-slate-500" x-text="'Rekor: ' + selectedMember.longest_streak + ' minggu'"></span>
+                    </div>
+                </div>
+
+                <dl class="rounded-2xl bg-slate-50 border border-slate-100 p-4 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-500 font-medium">Nama</dt>
+                        <dd class="text-slate-900 font-bold text-right truncate" x-text="selectedMember.name"></dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+                        <dt class="text-slate-500 font-medium">Email</dt>
+                        <dd class="text-slate-800 font-semibold text-right break-all" x-text="selectedMember.email"></dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+                        <dt class="text-slate-500 font-medium">Nomor Telepon</dt>
+                        <dd class="text-slate-800 font-mono font-semibold text-right" x-text="selectedMember.phone"></dd>
+                    </div>
+                </dl>
+
+                <div class="flex justify-end">
+                    <button type="button" @click="memberModalOpen = false"
+                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
             </div>
         </template>
     </div>

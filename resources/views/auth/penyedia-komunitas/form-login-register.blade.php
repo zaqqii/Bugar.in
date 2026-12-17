@@ -1181,8 +1181,8 @@
                             ? 'Nomor WhatsApp host wajib diisi.'
                             : (/[^0-9]/.test(whatsapp)
                                 ? 'Nomor WhatsApp host hanya boleh berisi angka.'
-                                : (whatsapp.length < 8
-                                    ? 'Nomor WhatsApp host minimal 8 digit angka.'
+                                : (whatsapp.length < 9
+                                    ? 'Nomor WhatsApp host minimal 9 digit angka.'
                                     : (whatsapp.length > 13 ? 'Nomor WhatsApp host maksimal 13 digit angka.' : ''))),
                         password: !password
                             ? 'Kata sandi wajib diisi.'

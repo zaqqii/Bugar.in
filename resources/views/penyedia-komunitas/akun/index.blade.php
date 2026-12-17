@@ -64,6 +64,91 @@
     coverPreview: @js($coverUrl),
     logoPreview: @js($logoUrl),
     avatarPreview: @js($avatarUrl),
+    cities: @js($indonesiaCities ?? []),
+    selectedCity: @js(old('city', $community?->city ?? '')),
+    cityQuery: @js(old('city', $community?->city ?? '')),
+    cityDropdownOpen: false,
+    cityHighlightIndex: 0,
+    get filteredCitiesList() {
+        const q = this.cityQuery.trim().toLowerCase();
+        if (!q) return this.cities;
+        const starts = [];
+        const contains = [];
+        for (let i = 0; i < this.cities.length; i++) {
+            const c = this.cities[i];
+            const low = c.toLowerCase();
+            if (low.startsWith(q)) starts.push(c);
+            else if (low.includes(q)) contains.push(c);
+        }
+        return starts.concat(contains);
+    },
+    get filteredCitiesCount() {
+        return this.filteredCitiesList.length;
+    },
+    get filteredCities() {
+        return this.filteredCitiesList.slice(0, 40);
+    },
+    openCityDropdown() {
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+    },
+    closeCityDropdown() {
+        this.cityDropdownOpen = false;
+        const q = this.cityQuery.trim().toLowerCase();
+        if (q && !this.selectedCity) {
+            const exact = this.cities.find(c => c.toLowerCase() === q);
+            if (exact) {
+                this.selectedCity = exact;
+                this.cityQuery = exact;
+            }
+        }
+    },
+    onCityInput() {
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+        const q = this.cityQuery.trim().toLowerCase();
+        if (!this.selectedCity || this.selectedCity.toLowerCase() !== q) {
+            const exact = this.cities.find(c => c.toLowerCase() === q);
+            this.selectedCity = exact || '';
+            if (exact) this.cityQuery = exact;
+        }
+    },
+    selectCity(city) {
+        this.selectedCity = city;
+        this.cityQuery = city;
+        this.cityDropdownOpen = false;
+    },
+    clearSelectedCity() {
+        this.selectedCity = '';
+        this.cityQuery = '';
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+        this.$nextTick(() => {
+            document.getElementById('city')?.focus();
+        });
+    },
+    moveCityHighlight(step) {
+        if (!this.cityDropdownOpen) {
+            this.openCityDropdown();
+            return;
+        }
+        const len = this.filteredCities.length;
+        if (len === 0) return;
+        this.cityHighlightIndex = (this.cityHighlightIndex + step + len) % len;
+    },
+    selectHighlightedCity() {
+        if (!this.cityDropdownOpen) return;
+        const item = this.filteredCities[this.cityHighlightIndex];
+        if (item) this.selectCity(item);
+    },
+    splitCityLabel(label) {
+        const idx = label.indexOf(', ');
+        if (idx === -1) return { name: label, province: '' };
+        return {
+            name: label.slice(0, idx),
+            province: label.slice(idx + 2),
+        };
+    },
     handleCoverChange(event) {
         const file = event.target.files[0];
         if (file) {
@@ -382,14 +467,80 @@
                             </select>
                         </div>
 
-                        {{-- Kota Basecamp --}}
+                        {{-- Kota Basecamp (Searchable 514 Kota/Kabupaten Indonesia) --}}
                         <div>
                             <label for="city" class="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Kota / Wilayah Basecamp <span class="text-red-500">*</span>
                             </label>
-                            <input type="text" id="city" name="city" value="{{ old('city', $community->city) }}"
-                                   placeholder="Contoh: Bandung, Jakarta Selatan" required
-                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition">
+                            <div class="relative" @click.outside="closeCityDropdown()">
+                                <input type="hidden" name="city" :value="selectedCity">
+                                <input type="text"
+                                       id="city"
+                                       x-model="cityQuery"
+                                       placeholder="Cari kota / kabupaten (514 wilayah)..."
+                                       autocomplete="off"
+                                       role="combobox"
+                                       :aria-expanded="cityDropdownOpen"
+                                       aria-autocomplete="list"
+                                       @focus="openCityDropdown()"
+                                       @input="onCityInput()"
+                                       @keydown.arrow-down.prevent="moveCityHighlight(1)"
+                                       @keydown.arrow-up.prevent="moveCityHighlight(-1)"
+                                       @keydown.enter.prevent="selectHighlightedCity()"
+                                       @keydown.escape="closeCityDropdown()"
+                                       required
+                                       class="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition">
+
+                                <button type="button"
+                                        x-show="cityQuery.trim().length > 0"
+                                        x-cloak
+                                        @click="clearSelectedCity()"
+                                        aria-label="Hapus pilihan kota"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+
+                                <span x-show="cityQuery.trim().length === 0" aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </span>
+
+                                <div x-show="cityDropdownOpen"
+                                     x-cloak
+                                     role="listbox"
+                                     class="absolute left-0 right-0 mt-1.5 z-40 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                                    <div class="sticky top-0 bg-slate-50 border-b border-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-500"
+                                         x-text="cityQuery.trim() ? ('Ditemukan ' + filteredCitiesCount + ' wilayah (pilih salah satu)') : 'Ketik nama kota, kabupaten, atau provinsi (514 wilayah)'"></div>
+
+                                    <template x-for="(item, idx) in filteredCities" :key="item">
+                                        <button type="button"
+                                                @mousedown.prevent="selectCity(item)"
+                                                @mouseenter="cityHighlightIndex = idx"
+                                                role="option"
+                                                :aria-selected="selectedCity === item"
+                                                :class="{
+                                                    'bg-primary-50 text-primary-900': idx === cityHighlightIndex || selectedCity === item,
+                                                    'text-slate-700 hover:bg-slate-50': idx !== cityHighlightIndex && selectedCity !== item
+                                                }"
+                                                class="w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 text-sm transition-colors">
+                                            <span class="min-w-0">
+                                                <span class="font-semibold block truncate" x-text="splitCityLabel(item).name"></span>
+                                                <span class="text-[11px] text-slate-400 block truncate" x-text="splitCityLabel(item).province"></span>
+                                            </span>
+                                            <svg x-show="selectedCity === item" class="w-4 h-4 text-primary-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+                                    </template>
+
+                                    <div x-show="filteredCities.length === 0" class="px-3.5 py-3 text-xs text-slate-500">
+                                        Wilayah tidak ditemukan. Coba kata kunci lain (mis. Bandung, Sleman, Jawa Timur).
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         {{-- Nomor Penanggung Jawab / WhatsApp (HIGHLIGHTED FITUR) --}}
@@ -409,8 +560,10 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
                                     </svg>
                                 </span>
-                                <input type="text" id="contact_phone" name="contact_phone" value="{{ old('contact_phone', $community->contact_phone) }}"
-                                       placeholder="Contoh: 081234567890" required
+                                <input type="tel" id="contact_phone" name="contact_phone" value="{{ preg_replace('/\D+/', '', old('contact_phone', $community->contact_phone ?? '')) }}"
+                                       inputmode="numeric" minlength="9" maxlength="13" pattern="[0-9]{9,13}"
+                                       oninput="this.value = this.value.replace(/\D/g, '').slice(0, 13)"
+                                       placeholder="081234567890" required
                                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-primary-300 bg-white text-slate-800 text-sm font-semibold focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary-500/15 transition shadow-2xs">
                             </div>
                         </div>
@@ -569,7 +722,8 @@
                     && filled($account['account'] ?? null)
                     && filled($account['name'] ?? null)
                     && !str_starts_with((string) $account['account'], 'ISI_')
-                    && !str_starts_with((string) $account['name'], 'ISI_'));
+                    && !str_starts_with((string) $account['name'], 'ISI_')
+                    && ($key !== 'qris' || filled($account['qris_image'] ?? null)));
         @endphp
 
         {{-- STATUS CURRENT VERIFICATION HERO BANNER --}}
@@ -741,19 +895,52 @@
                 @endif
 
                 @if(in_array($verificationPayment->status, [\App\Models\Payment::STATUS_AWAITING_PROOF, \App\Models\Payment::STATUS_REJECTED], true) && (int) $verificationPayment->proof_attempts < (int) config('payment.max_proof_attempts', 3))
-                    <form action="{{ route('penyedia-komunitas.akun.verification-proof', $verificationPayment) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+                    <form action="{{ route('penyedia-komunitas.akun.verification-proof', $verificationPayment) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-5">
                         @csrf
-                        <label class="text-xs font-semibold text-slate-700">Nama pengirim
-                            <input name="sender_name" required maxlength="255" value="{{ old('sender_name') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm" autocomplete="name">
-                        </label>
-                        <label class="text-xs font-semibold text-slate-700">Waktu transfer
-                            <input name="transferred_at" type="datetime-local" required value="{{ old('transferred_at') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
-                        </label>
-                        <label class="sm:col-span-2 text-xs font-semibold text-slate-700">Bukti transfer (JPG, PNG, WEBP; maks. 2 MB)
-                            <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" required class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
-                        </label>
-                        <p class="sm:col-span-2 text-xs text-slate-500">Sisa kesempatan unggah: {{ max(0, (int) config('payment.max_proof_attempts', 3) - (int) $verificationPayment->proof_attempts) }}</p>
-                        <button type="submit" class="sm:col-span-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white hover:bg-primary-700">Kirim bukti untuk diperiksa admin</button>
+                        <div>
+                            <label for="verif_sender_name" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Nama Pengirim Rekening / E-Wallet <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="verif_sender_name"
+                                   name="sender_name"
+                                   type="text"
+                                   required
+                                   maxlength="255"
+                                   value="{{ old('sender_name') }}"
+                                   placeholder="Contoh: Budi Santoso"
+                                   autocomplete="name"
+                                   class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition">
+                        </div>
+                        <div>
+                            <label for="verif_transferred_at" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Tanggal &amp; Waktu Transfer <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="verif_transferred_at"
+                                   name="transferred_at"
+                                   type="datetime-local"
+                                   required
+                                   value="{{ old('transferred_at') }}"
+                                   class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="verif_proof_file" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Lampirkan Bukti Transfer (JPG, PNG, WEBP &bull; Maks. 2 MB) <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="verif_proof_file"
+                                   name="proof"
+                                   type="file"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   required
+                                   class="block w-full rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-2.5 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-primary-700 hover:file:bg-primary-100 focus:border-primary-500 focus:outline-none transition cursor-pointer">
+                        </div>
+                        <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+                            <p class="text-xs text-slate-500">
+                                Sisa kesempatan unggah: <span class="font-bold text-slate-700">{{ max(0, (int) config('payment.max_proof_attempts', 3) - (int) $verificationPayment->proof_attempts) }}x</span>
+                            </p>
+                            <button type="submit" class="w-full sm:w-auto rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-700 transition cursor-pointer">
+                                Kirim Bukti untuk Diperiksa Admin
+                            </button>
+                        </div>
                     </form>
                 @elseif($verificationPayment->status !== \App\Models\Payment::STATUS_PROOF_UPLOADED)
                     <p class="text-sm text-rose-700">Kesempatan unggah bukti sudah habis. Hubungi admin untuk bantuan.</p>
@@ -1019,7 +1206,7 @@
                 <div class="flex items-center gap-5 pt-2">
                     <div class="relative w-16 h-16 rounded-full border-2 border-slate-200 overflow-hidden bg-slate-100 group shrink-0">
                         <template x-if="avatarPreview">
-                            <img :src="avatarPreview" alt="Avatar Host" class="w-full h-full object-cover">
+                            <img :src="avatarPreview" referrerpolicy="no-referrer" x-on:error="avatarPreview = null" alt="Avatar Host" class="w-full h-full object-cover">
                         </template>
                         <template x-if="!avatarPreview">
                             <div class="w-full h-full flex items-center justify-center font-bold text-lg text-primary-700 bg-primary-50">
@@ -1059,20 +1246,23 @@
                         <label for="pic_phone" class="block text-sm font-semibold text-slate-700 mb-1.5">
                             Nomor WhatsApp / HP Penanggung Jawab <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" id="pic_phone" name="phone" value="{{ old('phone', $user->phone) }}"
-                               required placeholder="Contoh: 081234567890"
+                        <input type="tel" id="pic_phone" name="phone" value="{{ preg_replace('/\D+/', '', old('phone', $user->phone ?? '')) }}"
+                               inputmode="numeric" minlength="9" maxlength="13" pattern="[0-9]{9,13}"
+                               oninput="this.value = this.value.replace(/\D/g, '').slice(0, 13)"
+                               required placeholder="081234567890"
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition">
-                        <p class="text-[11px] text-slate-400 mt-1">Nomor ini juga otomatis terhubung dengan kontak komunitas Anda.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Hanya angka 9–13 digit. Nomor ini juga otomatis terhubung dengan kontak komunitas Anda.</p>
                     </div>
 
                     {{-- Email Akun Host --}}
                     <div class="md:col-span-2">
                         <label for="pic_email" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                            Alamat Email Akun Host <span class="text-red-500">*</span>
+                            Alamat Email Akun Host
                         </label>
-                        <input type="email" id="pic_email" name="email" value="{{ old('email', $user->email) }}"
-                               required
-                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition">
+                        <input type="email" id="pic_email" value="{{ $user->email }}"
+                               readonly disabled
+                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm font-medium cursor-not-allowed">
+                        <p class="text-[11px] text-slate-400 mt-1">Email akun host terikat dengan kredensial masuk dan tidak dapat diubah.</p>
                     </div>
                 </div>
 

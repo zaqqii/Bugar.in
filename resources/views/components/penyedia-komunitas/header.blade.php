@@ -131,10 +131,17 @@
            class="admin-header__profile block hover:opacity-90 transition-opacity"
            title="Pengaturan Akun ({{ $authUser?->name }})"
            aria-label="Pengaturan Akun">
-            @if($authUser?->avatar)
-                <img src="{{ \Illuminate\Support\Str::startsWith($authUser->avatar, ['http://', 'https://']) ? $authUser->avatar : \Illuminate\Support\Facades\Storage::url($authUser->avatar) }}" alt="{{ $authUser->name }}"
+            @if($authUser?->avatar_url)
+                <img src="{{ $authUser->avatar_url }}" alt="{{ $authUser->name }}"
+                    referrerpolicy="no-referrer"
                     class="admin-header__avatar"
-                    onerror="this.style.display='none'">
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="items-center justify-center w-full h-full
+                                 bg-gradient-to-br from-primary-500 to-primary-700
+                                 text-white text-xs font-bold rounded-full"
+                      style="display: none;">
+                    {{ $userInitials }}
+                </span>
             @else
                 <span class="flex items-center justify-center w-full h-full
                                  bg-gradient-to-br from-primary-500 to-primary-700

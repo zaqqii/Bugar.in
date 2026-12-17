@@ -126,7 +126,9 @@ class ProfileController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'nullable|string|max:255|unique:users,username,' . $user->id,
-            'phone' => 'nullable|string|max:25',
+            'phone' => ['nullable', 'string', 'regex:/^[0-9]{9,13}$/'],
+            'gender' => 'nullable|in:male,female',
+            'date_of_birth' => 'nullable|date|before:today',
             'bio' => 'nullable|string|max:160',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
             'sports' => 'nullable|array',
@@ -134,6 +136,8 @@ class ProfileController extends Controller
             'fitness_level' => 'nullable|string|in:beginner,intermediate,advanced,elite',
             'weekly_target' => 'nullable|string|in:1-2,3-4,5-6,7',
             'sparring_open' => 'nullable',
+        ], [
+            'phone.regex' => 'Nomor telepon harus berupa 9–13 digit angka.',
         ]);
 
         if ($request->hasFile('avatar')) {
@@ -160,6 +164,8 @@ class ProfileController extends Controller
             'name' => $validated['name'],
             'username' => $validated['username'] ?? null,
             'phone' => $validated['phone'] ?? null,
+            'gender' => array_key_exists('gender', $validated) ? ($validated['gender'] ?: null) : $user->gender,
+            'date_of_birth' => array_key_exists('date_of_birth', $validated) ? ($validated['date_of_birth'] ?: null) : $user->date_of_birth,
             'bio' => $validated['bio'] ?? null,
             'avatar' => $validated['avatar'] ?? $user->avatar,
             'sports' => $newSports,

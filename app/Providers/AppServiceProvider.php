@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mail\Transport\BrevoTransport;
+use App\Services\AdminPaymentSettingService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        AdminPaymentSettingService::bootIntoConfig();
+
         Event::listen(function (SocialiteWasCalled $event): void {
             $event->extendSocialite('apple', AppleProvider::class);
         });

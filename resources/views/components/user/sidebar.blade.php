@@ -1,5 +1,5 @@
 <aside id="user-sidebar"
-    class="sidebar-glass fixed top-0 bottom-0 left-0 z-40 flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar transition-all duration-300 ease-in-out w-[260px]"
+    class="sidebar-glass !bg-white lg:!bg-transparent fixed top-0 bottom-0 left-0 z-40 flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar transition-all duration-300 ease-in-out w-[260px]"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
     aria-label="Sidebar Navigasi Pengguna">
 

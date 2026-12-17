@@ -158,7 +158,12 @@
         {{-- Box Akun Google Terverifikasi --}}
         <div class="google-verified-box">
             @if(!empty($googleData['avatar']))
-                <img src="{{ $googleData['avatar'] }}" alt="{{ $googleData['name'] }}" class="google-avatar">
+                <img src="{{ $googleData['avatar'] }}"
+                     alt="{{ $googleData['name'] }}"
+                     referrerpolicy="no-referrer"
+                     class="google-avatar"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="google-avatar-fallback" style="display: none;">{{ strtoupper(substr($googleData['name'] ?? 'U', 0, 1)) }}</div>
             @else
                 <div class="google-avatar-fallback">{{ strtoupper(substr($googleData['name'] ?? 'U', 0, 1)) }}</div>
             @endif
@@ -222,12 +227,51 @@
                         type="tel"
                         id="comp-wa"
                         name="whatsapp"
+                        inputmode="numeric"
+                        minlength="9"
+                        maxlength="13"
+                        pattern="[0-9]{9,13}"
+                        oninput="this.value = this.value.replace(/\D/g, '').slice(0, 13)"
                         class="auth-field-input {{ $errors->has('whatsapp') ? 'is-error' : '' }}"
-                        placeholder="+62 812-xxxx-xxxx"
-                        value="{{ old('whatsapp') }}"
+                        placeholder="081234567890"
+                        value="{{ preg_replace('/\D+/', '', old('whatsapp', '')) }}"
                         required>
                 </div>
                 <span class="auth-field-hint" style="margin-top: 4px; display: block;">Digunakan untuk konfirmasi tiket dan reminder sesi olahraga.</span>
+            </div>
+
+            {{-- Jenis Kelamin & Tanggal Lahir --}}
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+                <div class="auth-field" style="margin-bottom: 0;">
+                    <label class="auth-field-label" for="comp-gender">Jenis Kelamin</label>
+                    <div class="auth-field-wrap">
+                        <svg class="auth-field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        <select id="comp-gender" name="gender" class="auth-field-input {{ $errors->has('gender') ? 'is-error' : '' }}" required>
+                            <option value="">Pilih jenis kelamin</option>
+                            <option value="male" @selected(old('gender') === 'male')>Laki-laki</option>
+                            <option value="female" @selected(old('gender') === 'female')>Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="auth-field" style="margin-bottom: 0;">
+                    <label class="auth-field-label" for="comp-dob">Tanggal Lahir</label>
+                    <div class="auth-field-wrap">
+                        <svg class="auth-field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <input
+                            type="date"
+                            id="comp-dob"
+                            name="date_of_birth"
+                            max="{{ now()->subDay()->toDateString() }}"
+                            class="auth-field-input {{ $errors->has('date_of_birth') ? 'is-error' : '' }}"
+                            value="{{ old('date_of_birth') }}"
+                            required>
+                    </div>
+                </div>
             </div>
 
             {{-- Terms & Conditions --}}

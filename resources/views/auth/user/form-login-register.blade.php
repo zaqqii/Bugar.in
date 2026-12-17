@@ -169,15 +169,63 @@
                                             type="tel"
                                             id="reg-wa"
                                             name="whatsapp"
+                                            inputmode="numeric"
+                                            minlength="9"
+                                            maxlength="13"
+                                            pattern="[0-9]{9,13}"
                                             class="auth-field-input"
                                             :class="{ 'is-error': errors.whatsapp }"
-                                            placeholder="+62 812-xxxx-xxxx"
+                                            placeholder="081234567890"
                                             autocomplete="tel"
-                                            value="{{ old('whatsapp') }}"
-                                            @input="clearError('whatsapp')"
+                                            value="{{ preg_replace('/\D+/', '', old('whatsapp', '')) }}"
+                                            @input="$el.value = $el.value.replace(/\D/g, '').slice(0, 13); clearError('whatsapp')"
                                             required>
                                     </div>
                                     <p class="auth-field-error" x-show="errors.whatsapp" x-cloak x-text="errors.whatsapp"></p>
+                                </div>
+                            </div>
+
+                            {{-- Row 2b: Jenis Kelamin & Tanggal Lahir --}}
+                            <div class="auth-form-row">
+                                <div class="auth-field">
+                                    <label class="auth-field-label" for="reg-gender">Jenis Kelamin</label>
+                                    <div class="auth-field-wrap">
+                                        <svg class="auth-field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                        </svg>
+                                        <select
+                                            id="reg-gender"
+                                            name="gender"
+                                            class="auth-field-input"
+                                            :class="{ 'is-error': errors.gender }"
+                                            @change="clearError('gender')"
+                                            required>
+                                            <option value="">Pilih jenis kelamin</option>
+                                            <option value="male" @selected(old('gender') === 'male')>Laki-laki</option>
+                                            <option value="female" @selected(old('gender') === 'female')>Perempuan</option>
+                                        </select>
+                                    </div>
+                                    <p class="auth-field-error" x-show="errors.gender" x-cloak x-text="errors.gender"></p>
+                                </div>
+
+                                <div class="auth-field">
+                                    <label class="auth-field-label" for="reg-dob">Tanggal Lahir</label>
+                                    <div class="auth-field-wrap">
+                                        <svg class="auth-field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                        <input
+                                            type="date"
+                                            id="reg-dob"
+                                            name="date_of_birth"
+                                            max="{{ now()->subDay()->toDateString() }}"
+                                            class="auth-field-input"
+                                            :class="{ 'is-error': errors.date_of_birth }"
+                                            value="{{ old('date_of_birth') }}"
+                                            @input="clearError('date_of_birth')"
+                                            required>
+                                    </div>
+                                    <p class="auth-field-error" x-show="errors.date_of_birth" x-cloak x-text="errors.date_of_birth"></p>
                                 </div>
                             </div>
 
@@ -640,6 +688,8 @@
         'username' => !$isLoginSubmit ? $errors->first('username') : '',
         'email' => !$isLoginSubmit ? $errors->first('email') : '',
         'whatsapp' => !$isLoginSubmit ? $errors->first('whatsapp') : '',
+        'gender' => !$isLoginSubmit ? $errors->first('gender') : '',
+        'date_of_birth' => !$isLoginSubmit ? $errors->first('date_of_birth') : '',
         'password' => $isConfirmErr ? '' : $passwordErr,
         'password_confirmation' => $isConfirmErr ? $passwordErr : '',
         'terms' => !$isLoginSubmit ? $errors->first('terms') : '',
@@ -652,7 +702,7 @@
 <script>
     function authUserPage() {
         return {
-            mode: @js(session('registered_success') ? 'register' : (old('form_type') === 'login' || $errors->has('login') || session('success') ? 'login' : (old('form_type') === 'register' || $errors->hasAny(['nama', 'username', 'email', 'whatsapp', 'password', 'terms']) ? 'register' : request('mode', $initialMode ?? 'register')))),
+            mode: @js(session('registered_success') ? 'register' : (old('form_type') === 'login' || $errors->has('login') || session('success') ? 'login' : (old('form_type') === 'register' || $errors->hasAny(['nama', 'username', 'email', 'whatsapp', 'gender', 'date_of_birth', 'password', 'terms']) ? 'register' : request('mode', $initialMode ?? 'register')))),
             showPassword: false,
             showPasswordConfirm: false,
             showLoginPassword: false,
@@ -784,6 +834,8 @@
                     const username = (document.getElementById('reg-username')?.value || '').trim();
                     const email = (document.getElementById('reg-email')?.value || '').trim();
                     const whatsapp = (document.getElementById('reg-wa')?.value || '').trim();
+                    const gender = (document.getElementById('reg-gender')?.value || '').trim();
+                    const dateOfBirth = (document.getElementById('reg-dob')?.value || '').trim();
                     const password = document.getElementById('reg-password')?.value || '';
                     const passwordConfirm = document.getElementById('reg-password-confirm')?.value || '';
                     const termsChecked = Boolean(document.getElementById('reg-terms')?.checked);
@@ -793,6 +845,8 @@
                         username: '',
                         email: '',
                         whatsapp: '',
+                        gender: '',
+                        date_of_birth: '',
                         password: '',
                         password_confirmation: '',
                         terms: '',
@@ -818,8 +872,20 @@
 
                     if (!whatsapp) {
                         regErrors.whatsapp = 'Nomor WhatsApp wajib diisi.';
-                    } else if (whatsapp.replace(/\D/g, '').length < 8) {
-                        regErrors.whatsapp = 'Nomor WhatsApp minimal 8 digit angka.';
+                    } else if (!/^[0-9]+$/.test(whatsapp)) {
+                        regErrors.whatsapp = 'Nomor WhatsApp hanya boleh berisi angka.';
+                    } else if (whatsapp.length < 9) {
+                        regErrors.whatsapp = 'Nomor WhatsApp minimal 9 digit angka.';
+                    } else if (whatsapp.length > 13) {
+                        regErrors.whatsapp = 'Nomor WhatsApp maksimal 13 digit angka.';
+                    }
+
+                    if (!gender) {
+                        regErrors.gender = 'Jenis kelamin wajib dipilih.';
+                    }
+
+                    if (!dateOfBirth) {
+                        regErrors.date_of_birth = 'Tanggal lahir wajib diisi.';
                     }
 
                     if (!password) {
@@ -845,6 +911,8 @@
                         ['username', 'reg-username'],
                         ['email', 'reg-email'],
                         ['whatsapp', 'reg-wa'],
+                        ['gender', 'reg-gender'],
+                        ['date_of_birth', 'reg-dob'],
                         ['password', 'reg-password'],
                         ['password_confirmation', 'reg-password-confirm'],
                         ['terms', 'reg-terms'],

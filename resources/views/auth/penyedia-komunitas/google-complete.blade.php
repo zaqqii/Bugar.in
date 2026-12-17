@@ -23,7 +23,7 @@
         .google-host-wrapper {
             height: 100vh;
             min-height: 100vh;
-            background: #fff5f5;
+            background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 55%, #eff6ff 100%);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -36,8 +36,8 @@
         .google-host-card {
             background: #ffffff;
             border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(225, 29, 72, 0.08);
-            border: 1px solid #ffe4e6;
+            box-shadow: 0 12px 32px rgba(0, 154, 173, 0.08);
+            border: 1px solid #cffafe;
             max-width: 580px;
             width: 100%;
             max-height: calc(100vh - 3rem);
@@ -51,20 +51,20 @@
             width: 6px;
         }
         .google-host-card::-webkit-scrollbar-track {
-            background: #fff1f2;
+            background: #f0fdfa;
             border-radius: 999px;
             margin: 14px 0;
         }
         .google-host-card::-webkit-scrollbar-thumb {
-            background: #fca5a5;
+            background: #67e8f9;
             border-radius: 999px;
         }
         .google-host-card::-webkit-scrollbar-thumb:hover {
-            background: #e11d48;
+            background: #009aad;
         }
         .google-host-card {
             scrollbar-width: thin;
-            scrollbar-color: #fca5a5 #fff1f2;
+            scrollbar-color: #67e8f9 #f0fdfa;
         }
         @media (max-width: 640px) {
             html, body {
@@ -91,8 +91,8 @@
             align-items: center;
             gap: 1rem;
             padding: 1rem;
-            background: #fff1f2;
-            border: 1px solid #fecdd3;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
             border-radius: 14px;
             margin-bottom: 1.5rem;
         }
@@ -100,14 +100,14 @@
             width: 50px;
             height: 50px;
             border-radius: 50%;
-            border: 2px solid #e11d48;
+            border: 2px solid #009aad;
             object-fit: cover;
         }
         .google-host-avatar-fallback {
             width: 50px;
             height: 50px;
             border-radius: 50%;
-            background: #e11d48;
+            background: linear-gradient(135deg, #00bcd0, #009aad);
             color: #ffffff;
             display: flex;
             align-items: center;
@@ -121,8 +121,8 @@
             gap: 0.35rem;
             font-size: 0.72rem;
             font-weight: 700;
-            color: #e11d48;
-            background: #ffe4e6;
+            color: #0e7490;
+            background: #cffafe;
             padding: 0.2rem 0.5rem;
             border-radius: 999px;
             margin-top: 0.25rem;
@@ -131,7 +131,95 @@
 </head>
 <body class="auth-host-body">
 
-<div class="google-host-wrapper" x-data="{ isSubmitting: false }">
+<div class="google-host-wrapper" x-data="{
+    isSubmitting: false,
+    cities: @js($indonesiaCities ?? []),
+    selectedCity: @js(old('kota', '')),
+    cityQuery: @js(old('kota', '')),
+    cityDropdownOpen: false,
+    cityHighlightIndex: 0,
+    whatsapp: @js(preg_replace('/\D+/', '', old('whatsapp', ''))),
+    get filteredCitiesList() {
+        const q = this.cityQuery.trim().toLowerCase();
+        if (!q) return this.cities;
+        const starts = [];
+        const contains = [];
+        for (let i = 0; i < this.cities.length; i++) {
+            const c = this.cities[i];
+            const low = c.toLowerCase();
+            if (low.startsWith(q)) starts.push(c);
+            else if (low.includes(q)) contains.push(c);
+        }
+        return starts.concat(contains);
+    },
+    get filteredCitiesCount() {
+        return this.filteredCitiesList.length;
+    },
+    get filteredCities() {
+        return this.filteredCitiesList.slice(0, 40);
+    },
+    openCityDropdown() {
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+    },
+    closeCityDropdown() {
+        this.cityDropdownOpen = false;
+        const q = this.cityQuery.trim().toLowerCase();
+        if (q && !this.selectedCity) {
+            const exact = this.cities.find(c => c.toLowerCase() === q);
+            if (exact) {
+                this.selectedCity = exact;
+                this.cityQuery = exact;
+            }
+        }
+    },
+    onCityInput() {
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+        const q = this.cityQuery.trim().toLowerCase();
+        if (!this.selectedCity || this.selectedCity.toLowerCase() !== q) {
+            const exact = this.cities.find(c => c.toLowerCase() === q);
+            this.selectedCity = exact || '';
+            if (exact) this.cityQuery = exact;
+        }
+    },
+    selectCity(city) {
+        this.selectedCity = city;
+        this.cityQuery = city;
+        this.cityDropdownOpen = false;
+    },
+    clearSelectedCity() {
+        this.selectedCity = '';
+        this.cityQuery = '';
+        this.cityDropdownOpen = true;
+        this.cityHighlightIndex = 0;
+        this.$nextTick(() => {
+            document.getElementById('comp-kota')?.focus();
+        });
+    },
+    moveCityHighlight(step) {
+        if (!this.cityDropdownOpen) {
+            this.openCityDropdown();
+            return;
+        }
+        const len = this.filteredCities.length;
+        if (len === 0) return;
+        this.cityHighlightIndex = (this.cityHighlightIndex + step + len) % len;
+    },
+    selectHighlightedCity() {
+        if (!this.cityDropdownOpen) return;
+        const item = this.filteredCities[this.cityHighlightIndex];
+        if (item) this.selectCity(item);
+    },
+    splitCityLabel(label) {
+        const idx = label.indexOf(', ');
+        if (idx === -1) return { name: label, province: '' };
+        return {
+            name: label.slice(0, idx),
+            province: label.slice(idx + 2),
+        };
+    }
+}">
     <div class="google-host-card">
 
         {{-- Header Brand Host --}}
@@ -141,7 +229,7 @@
             </div>
             <div>
                 <span class="auth-host-brand-name" style="font-size: 1.35rem;">Bugar.in</span>
-                <span style="display: block; font-size: 0.75rem; color: #e11d48; font-weight: 700; text-transform: uppercase;">Portal Host Komunitas</span>
+                <span style="display: block; font-size: 0.75rem; color: #009aad; font-weight: 700; text-transform: uppercase;">Portal Host Komunitas</span>
             </div>
         </div>
 
@@ -155,7 +243,12 @@
         {{-- Box Akun Google Host Terverifikasi --}}
         <div class="google-host-verified-box">
             @if(!empty($googleData['avatar']))
-                <img src="{{ $googleData['avatar'] }}" alt="{{ $googleData['name'] }}" class="google-host-avatar">
+                <img src="{{ $googleData['avatar'] }}"
+                     alt="{{ $googleData['name'] }}"
+                     referrerpolicy="no-referrer"
+                     class="google-host-avatar"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="google-host-avatar-fallback" style="display: none;">{{ strtoupper(substr($googleData['name'] ?? 'H', 0, 1)) }}</div>
             @else
                 <div class="google-host-avatar-fallback">{{ strtoupper(substr($googleData['name'] ?? 'H', 0, 1)) }}</div>
             @endif
@@ -229,7 +322,7 @@
                     </select>
                 </div>
 
-                {{-- Kota Basecamp --}}
+                {{-- Kota / Wilayah Basecamp (Searchable 514 Kota/Kabupaten Indonesia) --}}
                 <div>
                     <label class="auth-host-label" for="comp-kota">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -238,14 +331,75 @@
                         </svg>
                         Kota / Wilayah Basecamp
                     </label>
-                    <input
-                        id="comp-kota"
-                        name="kota"
-                        type="text"
-                        class="auth-host-input {{ $errors->has('kota') ? 'is-error' : '' }}"
-                        placeholder="Eks: Jakarta Selatan, DKI"
-                        value="{{ old('kota') }}"
-                        required>
+                    <div class="auth-host-city-wrap" @click.outside="closeCityDropdown()">
+                        <input type="hidden" name="kota" :value="selectedCity">
+                        <input
+                            id="comp-kota"
+                            type="text"
+                            x-model="cityQuery"
+                            class="auth-host-input auth-host-input--pad-right {{ $errors->has('kota') ? 'is-error' : '' }}"
+                            placeholder="Cari kota / kabupaten (514 wilayah)..."
+                            autocomplete="off"
+                            role="combobox"
+                            :aria-expanded="cityDropdownOpen"
+                            aria-autocomplete="list"
+                            @focus="openCityDropdown()"
+                            @input="onCityInput()"
+                            @keydown.arrow-down.prevent="moveCityHighlight(1)"
+                            @keydown.arrow-up.prevent="moveCityHighlight(-1)"
+                            @keydown.enter.prevent="selectHighlightedCity()"
+                            @keydown.escape="closeCityDropdown()"
+                            required>
+
+                        <button
+                            type="button"
+                            class="auth-host-city-action"
+                            x-show="cityQuery.trim().length > 0"
+                            x-cloak
+                            @click="clearSelectedCity()"
+                            aria-label="Hapus pilihan kota">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+
+                        <span class="auth-host-city-chevron" x-show="cityQuery.trim().length === 0" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </span>
+
+                        <div class="auth-host-city-dropdown" x-show="cityDropdownOpen" x-cloak role="listbox">
+                            <div class="auth-host-city-meta"
+                                 x-text="cityQuery.trim() ? ('Ditemukan ' + filteredCitiesCount + ' wilayah (pilih salah satu)') : 'Ketik nama kota, kabupaten, atau provinsi (514 wilayah)'"></div>
+
+                            <template x-for="(item, idx) in filteredCities" :key="item">
+                                <button
+                                    type="button"
+                                    class="auth-host-city-option"
+                                    :class="{
+                                        'is-highlighted': idx === cityHighlightIndex,
+                                        'is-selected': selectedCity === item
+                                    }"
+                                    @mousedown.prevent="selectCity(item)"
+                                    @mouseenter="cityHighlightIndex = idx"
+                                    role="option"
+                                    :aria-selected="selectedCity === item">
+                                    <span class="auth-host-city-option-text">
+                                        <span class="auth-host-city-name" x-text="splitCityLabel(item).name"></span>
+                                        <span class="auth-host-city-prov" x-text="splitCityLabel(item).province"></span>
+                                    </span>
+                                    <svg x-show="selectedCity === item" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                            </template>
+
+                            <div class="auth-host-city-empty" x-show="filteredCities.length === 0">
+                                Wilayah tidak ditemukan. Coba kata kunci lain (mis. Bandung, Sleman, Jawa Timur).
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- WhatsApp Host --}}
@@ -260,10 +414,16 @@
                         id="comp-whatsapp"
                         name="whatsapp"
                         type="tel"
+                        inputmode="numeric"
+                        minlength="9"
+                        maxlength="13"
+                        pattern="[0-9]{9,13}"
+                        x-model="whatsapp"
+                        @input="whatsapp = whatsapp.replace(/\D/g, '').slice(0, 13)"
                         class="auth-host-input {{ $errors->has('whatsapp') ? 'is-error' : '' }}"
-                        placeholder="+62 812-xxxx-xxxx"
-                        value="{{ old('whatsapp') }}"
+                        placeholder="081234567890"
                         required>
+                    <p style="font-size: 0.72rem; color: #64748b; margin-top: 0.35rem; margin-bottom: 0;">Hanya angka, minimal 9 dan maksimal 13 digit (contoh: 081234567890).</p>
                 </div>
 
             </div>

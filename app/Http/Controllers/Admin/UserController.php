@@ -3,9 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Community;
+use App\Models\Event;
+use App\Models\Payment;
+use App\Models\PointsHistory;
+use App\Models\Schedule;
 use App\Models\User;
+use App\Services\StreakService;
 use App\Services\SuspensionService;
+use App\Services\UserLevelService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -164,8 +171,10 @@ class UserController extends Controller
     /**
      * Tampilkan halaman detail terpisah untuk satu akun pengguna.
      */
-    public function show(User $user)
+    public function show(User $user, UserLevelService $levelService, StreakService $streakService)
     {
+        $tz = config('app.timezone', 'Asia/Jakarta');
+
         $user->load([
             'joinedCommunities' => function ($q) {
                 $q->select(
@@ -185,18 +194,25 @@ class UserController extends Controller
                     'communities.slug',
                     'communities.sport_category',
                     'communities.city',
+                    'communities.cover_image',
                     'communities.verification_status',
+                    'communities.verification_type',
+                    'communities.verified_at',
                     'communities.is_active',
                     'communities.members_count',
                     'communities.followers_count',
                     'communities.suspended_reason',
-                    'communities.suspended_at'
-                );
+                    'communities.suspended_at',
+                    'communities.created_at'
+                )->withCount([
+                    'members as active_members_count' => fn ($m) => $m->where('status', 'active'),
+                    'followers as actual_followers_count',
+                ]);
             },
             'participants' => function ($q) {
                 $q->with('participatable')
                     ->latest('registered_at')
-                    ->limit(5);
+                    ->limit(50);
             },
         ])->loadCount([
             'joinedCommunities',
@@ -205,9 +221,103 @@ class UserController extends Controller
             'pointsHistories',
         ]);
 
+        $ownedIds = $user->ownedCommunities->pluck('id')->all();
+        $communityRevenues = [];
+        if ($ownedIds !== []) {
+            $communityRevenues = Payment::query()
+                ->join('participants', 'participants.id', '=', 'payments.participant_id')
+                ->join('events', function ($join) {
+                    $join->on('events.id', '=', 'participants.participatable_id')
+                        ->where('participants.participatable_type', '=', Event::class);
+                })
+                ->whereIn('events.community_id', $ownedIds)
+                ->where('payments.purpose', Payment::PURPOSE_EVENT_REGISTRATION)
+                ->where('payments.status', Payment::STATUS_APPROVED)
+                ->groupBy('events.community_id')
+                ->selectRaw('events.community_id, COALESCE(SUM(payments.amount), 0) as total_revenue')
+                ->pluck('total_revenue', 'events.community_id')
+                ->map(fn ($v) => (float) $v)
+                ->all();
+        }
+        $totalOwnerRevenue = array_sum($communityRevenues);
+
+        $levelProgress = $levelService->progress($user);
+        $streakSummary = $streakService->summary($user);
+
+        $pointsHistoryItems = PointsHistory::query()
+            ->where('user_id', $user->id)
+            ->with('pointable')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(50)
+            ->get()
+            ->map(function (PointsHistory $item) use ($tz) {
+                $pointableTitle = $item->pointable?->title ?? null;
+
+                return [
+                    'id' => $item->id,
+                    'points' => (int) $item->points,
+                    'source' => $item->source ?: 'Aktivitas',
+                    'description' => $item->description ?: ($pointableTitle ? "Poin dari {$pointableTitle}" : 'Perolehan poin aktivitas'),
+                    'activity_title' => $pointableTitle,
+                    'balance_after' => $item->balance_after !== null ? (int) $item->balance_after : null,
+                    'date_label' => $item->created_at ? $item->created_at->timezone($tz)->translatedFormat('d M Y, H:i') . ' WIB' : '-',
+                ];
+            })
+            ->values();
+
+        $streakQrHistoryItems = Attendance::query()
+            ->whereHas('participant', fn ($q) => $q->where('user_id', $user->id))
+            ->with(['participant.participatable.community'])
+            ->orderByDesc('check_in_at')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->map(function (Attendance $att) use ($tz) {
+                $participatable = $att->participant?->participatable;
+                $isEvent = $participatable instanceof Event;
+                $kind = $isEvent ? 'Event' : ($participatable instanceof Schedule ? 'Jadwal' : 'Aktivitas');
+
+                return [
+                    'id' => $att->id,
+                    'title' => $participatable?->title ?? ('Aktivitas #' . ($att->participant?->participatable_id ?? $att->id)),
+                    'kind' => $kind,
+                    'community' => $participatable?->community?->name ?? '-',
+                    'method' => $att->method ? strtoupper((string) $att->method) : 'QR',
+                    'streak_enabled' => $participatable instanceof Schedule ? (bool) $participatable->streak_enabled : false,
+                    'date_label' => $att->check_in_at ? $att->check_in_at->timezone($tz)->translatedFormat('d M Y, H:i') . ' WIB' : '-',
+                ];
+            })
+            ->values();
+
+        $participationItems = $user->participants
+            ->map(function ($p) use ($tz) {
+                $participatable = $p->participatable;
+                $kind = $participatable instanceof Event ? 'Event' : ($participatable instanceof Schedule ? 'Jadwal' : 'Aktivitas');
+
+                return [
+                    'id' => $p->id,
+                    'title' => $participatable?->title ?? ('Aktivitas #' . $p->participatable_id),
+                    'kind' => $kind,
+                    'status' => strtoupper((string) $p->status),
+                    'date_label' => $p->registered_at ? \Carbon\Carbon::parse($p->registered_at)->timezone($tz)->translatedFormat('d M Y, H:i') . ' WIB' : '-',
+                ];
+            })
+            ->values();
+
         $canManageSuspension = ! $user->isAdmin() && $user->id !== Auth::id();
 
-        return view('admin.users.show', compact('user', 'canManageSuspension'));
+        return view('admin.users.show', compact(
+            'user',
+            'canManageSuspension',
+            'communityRevenues',
+            'totalOwnerRevenue',
+            'levelProgress',
+            'streakSummary',
+            'pointsHistoryItems',
+            'streakQrHistoryItems',
+            'participationItems'
+        ));
     }
 
     /**

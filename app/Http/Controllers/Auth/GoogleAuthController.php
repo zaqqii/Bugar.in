@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Community;
 use App\Models\Streak;
 use App\Models\User;
+use App\Support\IndonesiaCities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
@@ -230,15 +232,23 @@ class GoogleAuthController extends Controller
         }
 
         $request->validate([
-            'username' => ['required', 'string', 'max:50', 'unique:users,username', 'regex:/^[a-zA-Z0-9_.]+$/'],
-            'whatsapp' => ['required', 'string', 'max:20'],
-            'terms'    => ['accepted'],
+            'username'      => ['required', 'string', 'max:50', 'unique:users,username', 'regex:/^[a-zA-Z0-9_.]+$/'],
+            'whatsapp'      => ['required', 'string', 'regex:/^[0-9]{9,13}$/'],
+            'gender'        => ['required', 'in:male,female'],
+            'date_of_birth' => ['required', 'date', 'before:today'],
+            'terms'         => ['accepted'],
         ], [
-            'username.required' => 'Username wajib diisi.',
-            'username.unique'   => 'Username ini sudah digunakan, silakan pilih yang lain.',
-            'username.regex'    => 'Username hanya boleh berisi huruf, angka, underscore (_), dan titik (.).',
-            'whatsapp.required' => 'Nomor WhatsApp wajib diisi untuk tiket & notifikasi jadwal.',
-            'terms.accepted'    => 'Anda harus menyetujui Syarat & Ketentuan Bugar.in.',
+            'username.required'      => 'Username wajib diisi.',
+            'username.unique'        => 'Username ini sudah digunakan, silakan pilih yang lain.',
+            'username.regex'         => 'Username hanya boleh berisi huruf, angka, underscore (_), dan titik (.).',
+            'whatsapp.required'      => 'Nomor WhatsApp wajib diisi untuk tiket & notifikasi jadwal.',
+            'whatsapp.regex'         => 'Nomor WhatsApp harus berupa 9–13 digit angka.',
+            'gender.required'        => 'Jenis kelamin wajib dipilih.',
+            'gender.in'              => 'Pilihan jenis kelamin tidak valid.',
+            'date_of_birth.required' => 'Tanggal lahir wajib diisi.',
+            'date_of_birth.date'     => 'Format tanggal lahir tidak valid.',
+            'date_of_birth.before'   => 'Tanggal lahir harus sebelum hari ini.',
+            'terms.accepted'         => 'Anda harus menyetujui Syarat & Ketentuan Bugar.in.',
         ]);
 
         // Cek jika akun sudah terdaftar saat mengisi form
@@ -268,6 +278,8 @@ class GoogleAuthController extends Controller
             'email_verified_at' => now(),
             'password'          => Hash::make(Str::random(32)),
             'phone'             => $request->whatsapp,
+            'gender'            => $request->gender,
+            'date_of_birth'     => $request->date_of_birth,
             'avatar'            => $googleData['avatar'] ?? null,
             'role'              => 'user',
             'total_points'      => 0,
@@ -314,6 +326,7 @@ class GoogleAuthController extends Controller
         return view('auth.penyedia-komunitas.google-complete', [
             'googleData'      => $googleData,
             'sportCategories' => self::SPORT_CATEGORIES,
+            'indonesiaCities' => IndonesiaCities::all(),
         ]);
     }
 
@@ -331,15 +344,17 @@ class GoogleAuthController extends Controller
         $request->validate([
             'nama_komunitas' => ['required', 'string', 'max:255'],
             'sport_category' => ['required', 'string', 'in:' . implode(',', array_keys(self::SPORT_CATEGORIES))],
-            'kota'           => ['required', 'string', 'max:255'],
-            'whatsapp'       => ['required', 'string', 'max:20'],
+            'kota'           => ['required', 'string', Rule::in(IndonesiaCities::all())],
+            'whatsapp'       => ['required', 'string', 'regex:/^[0-9]{9,13}$/'],
             'terms'          => ['accepted'],
         ], [
             'nama_komunitas.required' => 'Nama komunitas / klub wajib diisi.',
             'sport_category.required' => 'Cabang olahraga utama wajib dipilih.',
             'sport_category.in'       => 'Cabang olahraga tidak valid.',
-            'kota.required'           => 'Kota / wilayah basecamp wajib diisi.',
+            'kota.required'           => 'Kota / wilayah basecamp wajib dipilih.',
+            'kota.in'                 => 'Pilih kota / kabupaten yang tersedia dari daftar.',
             'whatsapp.required'       => 'Nomor WhatsApp host wajib diisi.',
+            'whatsapp.regex'          => 'Nomor WhatsApp host harus berupa 9–13 digit angka.',
             'terms.accepted'          => 'Anda harus menyetujui Pakta Integritas Olahraga Bugar.in.',
         ]);
 
