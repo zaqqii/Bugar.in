@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class EventController extends Controller
 {
@@ -65,5 +67,25 @@ class EventController extends Controller
         ];
 
         return view('admin.events.show', compact('event', 'participants', 'participantStats'));
+    }
+
+    public function destroy(Event $event)
+    {
+        $title = $event->title;
+        $oldValues = [
+            'title' => $event->title,
+            'status' => $event->status,
+            'community_id' => $event->community_id,
+        ];
+
+        AuditLogger::record('event.deleted', $event, $oldValues, [
+            'deleted_by' => Auth::id(),
+        ]);
+
+        $event->delete();
+
+        return redirect()
+            ->route('admin.events.index')
+            ->with('success', "Event \"{$title}\" berhasil dihapus.");
     }
 }

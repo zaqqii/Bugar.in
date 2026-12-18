@@ -89,6 +89,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/communities/{community}', [CommunityManagementController::class, 'show'])->name('communities.show');
         Route::get('/events', [AdminEventController::class, 'index'])->name('events.index');
         Route::get('/events/{event}', [AdminEventController::class, 'show'])->name('events.show');
+        Route::delete('/events/{event}', [AdminEventController::class, 'destroy'])->name('events.destroy');
         Route::patch('/communities/{community}/toggle-active', [CommunityManagementController::class, 'toggleActive'])->name('communities.toggle-active');
         Route::patch('/communities/{community}/suspend', [CommunityManagementController::class, 'suspend'])->name('communities.suspend');
         Route::patch('/communities/{community}/activate', [CommunityManagementController::class, 'activate'])->name('communities.activate');

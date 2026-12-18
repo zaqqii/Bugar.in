@@ -104,7 +104,17 @@ class PasswordResetController extends Controller
 
             if (! $repository->recentlyCreatedToken($user)) {
                 $token = $broker->createToken($user);
-                $user->notify(new ResetPasswordNotification($token, $audience));
+
+                try {
+                    $user->notify(new ResetPasswordNotification($token, $audience));
+                } catch (\Throwable $e) {
+                    report($e);
+                    $repository->delete($user);
+
+                    return back()
+                        ->withInput($request->only('email'))
+                        ->with('error', 'Gagal mengirim email atur ulang kata sandi. Silakan coba lagi beberapa saat.');
+                }
             }
         }
 

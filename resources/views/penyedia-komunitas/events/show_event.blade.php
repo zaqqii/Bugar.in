@@ -469,7 +469,7 @@
                                 </label>
                             </div>
                             <div x-show="isPaid === '1'" class="mt-2">
-                                <input type="number" name="registration_fee" min="1" step="1000"
+                                <input type="number" name="registration_fee" min="1" max="9999999" step="1"
                                        :disabled="isPaid !== '1'"
                                        value="{{ old('registration_fee', (int) ($event->registration_fee ?? 0)) }}"
                                        placeholder="Nominal Rp"

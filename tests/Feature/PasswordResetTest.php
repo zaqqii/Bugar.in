@@ -257,4 +257,28 @@ class PasswordResetTest extends TestCase
             'password_confirmation' => 'berbeda',
         ])->assertSessionHasErrors(['password']);
     }
+
+    public function test_kegagalan_pengiriman_email_reset_membersihkan_token_dan_tidak_crash(): void
+    {
+        config([
+            'mail.default' => 'brevo',
+            'services.brevo.key' => '',
+        ]);
+
+        $user = User::factory()->create([
+            'role'      => 'user',
+            'email'     => 'gagal.kirim@bugar.test',
+            'is_active' => true,
+        ]);
+
+        $response = $this->post(route('auth.user.password.email'), [
+            'email' => $user->email,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseMissing('password_reset_tokens', [
+            'email' => $user->email,
+        ]);
+    }
 }

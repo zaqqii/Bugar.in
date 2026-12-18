@@ -3,6 +3,7 @@
 namespace App\Mail\Transport;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -20,7 +21,9 @@ class BrevoTransport extends AbstractTransport
 
     protected function doSend(SentMessage $message): void
     {
-        if (trim($this->apiKey) === '') {
+        $apiKey = trim($this->apiKey);
+
+        if ($apiKey === '') {
             throw new TransportException('BREVO_API_KEY belum dikonfigurasi.');
         }
 
@@ -61,11 +64,16 @@ class BrevoTransport extends AbstractTransport
             ->acceptJson()
             ->asJson()
             ->withHeaders([
-                'api-key' => $this->apiKey,
+                'api-key' => $apiKey,
             ])
             ->post($this->endpoint, $payload);
 
         if (! $response->successful()) {
+            Log::error('Brevo API mail delivery failed', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
             throw new TransportException(
                 sprintf('Request to Brevo API failed (%d): %s', $response->status(), $response->body())
             );

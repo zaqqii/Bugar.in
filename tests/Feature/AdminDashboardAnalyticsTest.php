@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Community;
 use App\Models\Event;
 use App\Models\User;
@@ -110,6 +111,41 @@ class AdminDashboardAnalyticsTest extends TestCase
             ->get(route('admin.events.show', $event))
             ->assertOk()
             ->assertSee('Bandung Padel Open 2026')
-            ->assertSee('Kembali ke Event &amp; Turnamen', false);
+            ->assertSee('Hapus Event')
+            ->assertSee(route('admin.events.destroy', $event), false);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.events.destroy', $event))
+            ->assertRedirect(route('admin.events.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSoftDeleted('events', ['id' => $event->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'event.deleted',
+            'auditable_id' => $event->id,
+        ]);
+    }
+
+    public function test_dashboard_audit_log_card_mengganti_pagination_dengan_tombol_masuk_audit_log(): void
+    {
+        $admin = $this->makeAdmin();
+
+        for ($i = 1; $i <= 8; $i++) {
+            AuditLog::create([
+                'user_id' => $admin->id,
+                'action' => 'user.activated',
+                'auditable_type' => User::class,
+                'auditable_id' => $admin->id,
+                'old_values' => null,
+                'new_values' => ['notes' => 'Log #' . $i],
+            ]);
+        }
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('Masuk Audit Log');
+        $response->assertSee(route('admin.audit-logs.index'), false);
+        $response->assertDontSee('Halaman 1 dari');
     }
 }
