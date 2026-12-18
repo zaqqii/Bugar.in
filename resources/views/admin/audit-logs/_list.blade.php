@@ -76,51 +76,13 @@
     </div>
 @endforelse
 
-{{-- Pagination Ajax Links --}}
-@if($auditLogs->hasPages())
-    <div class="pt-3 flex items-center justify-between text-xs font-mono">
-        <div>
-            @if($auditLogs->onFirstPage())
-                <span class="px-3 py-1.5 rounded-xl bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-                    </svg>
-                    <span>Sebelumnya</span>
-                </span>
-            @else
-                <button type="button"
-                        @click="fetchLogs('{{ $auditLogs->previousPageUrl() }}')"
-                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-                    </svg>
-                    <span>Sebelumnya</span>
-                </button>
-            @endif
-        </div>
-
-        <span class="text-slate-400 text-[11px]">
-            Halaman {{ $auditLogs->currentPage() }} dari {{ $auditLogs->lastPage() }}
-        </span>
-
-        <div>
-            @if($auditLogs->hasMorePages())
-                <button type="button"
-                        @click="fetchLogs('{{ $auditLogs->nextPageUrl() }}')"
-                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer inline-flex items-center gap-1.5">
-                    <span>Berikutnya</span>
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                    </svg>
-                </button>
-            @else
-                <span class="px-3 py-1.5 rounded-xl bg-slate-950 text-slate-600 border border-slate-800/60 cursor-not-allowed inline-flex items-center gap-1.5">
-                    <span>Berikutnya</span>
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                    </svg>
-                </span>
-            @endif
-        </div>
-    </div>
-@endif
+{{-- Tombol Masuk Audit Log --}}
+<div class="pt-3 flex items-center justify-end border-t border-slate-800/70">
+    <a href="{{ route('admin.audit-logs.index') }}"
+       class="px-4 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 hover:text-cyan-200 text-xs font-bold border border-cyan-500/30 transition-all inline-flex items-center gap-2">
+        <span>Masuk Audit Log</span>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+    </a>
+</div>

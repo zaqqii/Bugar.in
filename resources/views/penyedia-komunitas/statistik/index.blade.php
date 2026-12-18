@@ -8,8 +8,8 @@
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="min-w-0">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 text-xs font-bold tracking-wide uppercase mb-2">
-                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-200/80 text-xs font-bold tracking-wide uppercase mb-2">
+                <span class="w-2 h-2 rounded-full bg-primary-500"></span>
                 <span>Statistik &amp; Bagi Hasil</span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight break-words">
@@ -21,15 +21,15 @@
         </div>
 
         <a href="{{ route('penyedia-komunitas.dashboard') }}"
-           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-primary-50 text-primary-700 border border-primary-200 text-xs font-bold transition shrink-0">
             &larr; Kembali ke Dashboard
         </a>
     </div>
 
     @if(! $community)
         {{-- Empty State: Komunitas Belum Tersedia --}}
-        <div class="bg-white rounded-2xl border border-rose-200/80 p-8 sm:p-12 text-center shadow-xs space-y-3">
-            <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div class="bg-white rounded-2xl border border-primary-200/80 p-8 sm:p-12 text-center shadow-xs space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mx-auto">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                 </svg>
@@ -47,7 +47,7 @@
                     <h2 class="text-sm font-bold text-slate-900">{{ $stats['community']['name'] }}</h2>
                     <p class="text-xs text-slate-500 mt-0.5">
                         Periode aktif:
-                        <span class="font-semibold text-rose-700">{{ $stats['period']['label'] }}</span>
+                        <span class="font-semibold text-primary-700">{{ $stats['period']['label'] }}</span>
                         @if($stats['period']['start_date'] || $stats['period']['end_date'])
                             <span class="font-mono text-slate-500">
                                 ({{ $stats['period']['start_date'] ?? '...' }} s/d {{ $stats['period']['end_date'] ?? '...' }})
@@ -71,7 +71,7 @@
                     <select id="period"
                             name="period"
                             x-model="period"
-                            class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                            class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
                         @foreach($periodOptions as $key => $label)
                             <option value="{{ $key }}" @selected($selectedPeriod === $key)>{{ $label }}</option>
                         @endforeach
@@ -86,7 +86,7 @@
                            type="date"
                            name="start_date"
                            value="{{ $startDate }}"
-                           class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                           class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
                 </div>
 
                 <div x-show="period === 'custom'" x-cloak>
@@ -97,12 +97,12 @@
                            type="date"
                            name="end_date"
                            value="{{ $endDate }}"
-                           class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                           class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="submit"
-                            class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                            class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                         Terapkan Filter
                     </button>
                     @if($selectedPeriod !== \App\Services\ProviderStatsService::PERIOD_ALL)
@@ -117,8 +117,8 @@
 
         @if(! $hasAnyData)
             {{-- Empty State: Belum Ada Data pada Periode Terpilih --}}
-            <div class="bg-white rounded-2xl border border-rose-200/70 p-8 sm:p-12 text-center shadow-xs space-y-4">
-                <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <div class="bg-white rounded-2xl border border-primary-200/70 p-8 sm:p-12 text-center shadow-xs space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mx-auto">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                     </svg>
@@ -131,32 +131,37 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
                     <a href="{{ route('penyedia-komunitas.events.create') }}"
-                       class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition">
+                       class="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition">
                         + Buat Event Pertama
                     </a>
                     @if($selectedPeriod !== \App\Services\ProviderStatsService::PERIOD_ALL)
                         <a href="{{ route('penyedia-komunitas.statistik.index') }}"
-                           class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                           class="px-4 py-2.5 rounded-xl bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold transition">
                             Lihat Semua Waktu
                         </a>
                     @endif
                 </div>
             </div>
         @else
-            {{-- Editorial Asymmetric Summary Grid (design.md 4.2 + Rose K10) --}}
+            {{-- Editorial Asymmetric Summary Grid --}}
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
+<<<<<<< Updated upstream
                 {{-- Hero Card: Pendapatan Event Terkonfirmasi --}}
                 <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-rose-600 via-rose-600 to-rose-700 text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-5">
+=======
+                {{-- Hero Card: Pendapatan & Bagi Hasil 10%/90% --}}
+                <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-primary-600 via-primary-600 to-primary-700 text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-5">
+>>>>>>> Stashed changes
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-rose-50 text-[11px] font-bold uppercase tracking-wider">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-primary-50 text-[11px] font-bold uppercase tracking-wider">
                                 Pendapatan Event Aktif
                             </span>
                             <div class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 break-words">
                                 Rp {{ number_format($stats['summary']['gross_revenue'], 0, ',', '.') }}
                             </div>
-                            <p class="text-xs text-rose-100 mt-1">
+                            <p class="text-xs text-primary-100 mt-1">
                                 Pendapatan kotor dari <strong>{{ number_format($stats['summary']['approved_payments_count']) }}</strong> pembayaran disetujui (berdasarkan nominal snapshot pembayaran).
                             </p>
                         </div>
@@ -169,28 +174,38 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="rounded-xl bg-white/15 backdrop-blur-xs p-3.5 border border-white/15">
-                            <div class="text-[11px] font-bold uppercase tracking-wider text-rose-100">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-primary-100">
                                 Bagian Penyedia (90%)
                             </div>
                             <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">
                                 Rp {{ number_format($stats['summary']['provider_share'], 0, ',', '.') }}
                             </div>
-                            <div class="text-[11px] text-rose-100/90 mt-0.5">Estimasi hak bersih penyedia</div>
+                            <div class="text-[11px] text-primary-100/90 mt-0.5">Estimasi hak bersih penyedia</div>
                         </div>
 
                         <div class="rounded-xl bg-slate-950/20 backdrop-blur-xs p-3.5 border border-white/15">
+<<<<<<< Updated upstream
                             <div class="text-[11px] font-bold uppercase tracking-wider text-rose-100">
                                 Pendapatan Bersih Penyedia (100%)
+=======
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-primary-100">
+                                Bagian Platform (10%)
+>>>>>>> Stashed changes
                             </div>
                             <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">
                                 Rp {{ number_format($stats['summary']['platform_share'], 0, ',', '.') }}
                             </div>
-                            <div class="text-[11px] text-rose-100/90 mt-0.5">Dibulatkan ke rupiah penuh</div>
+                            <div class="text-[11px] text-primary-100/90 mt-0.5">Dibulatkan ke rupiah penuh</div>
                         </div>
                     </div>
 
+<<<<<<< Updated upstream
                     <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs text-rose-50 leading-relaxed">
                         <strong>Catatan Pendapatan:</strong> {{ $stats['summary']['revenue_note'] }} Seluruh pembayaran event yang telah dikonfirmasi masuk 100% ke pendapatan penyedia.
+=======
+                    <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs text-primary-50 leading-relaxed">
+                        <strong>Catatan Bagi Hasil:</strong> {{ $stats['summary']['revenue_note'] }} Pembayar mentransfer langsung ke rekening/QRIS penyedia, sehingga penagihan bagian platform 10% dilakukan di luar sistem.
+>>>>>>> Stashed changes
                     </div>
                 </div>
 
@@ -199,7 +214,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-3">
                         <div class="flex items-center justify-between gap-3">
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Kehadiran Peserta</span>
-                            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                            <span class="w-9 h-9 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
@@ -219,7 +234,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-3">
                         <div class="flex items-center justify-between gap-3">
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Laporan Komunitas</span>
-                            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                            <span class="w-9 h-9 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                                 </svg>
@@ -314,7 +329,7 @@
                             Ringkasan peserta, kehadiran, dan bagi hasil berdasarkan pembayaran yang telah disetujui.
                         </p>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 text-xs font-bold w-fit">
+                    <span class="px-3 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-200/80 text-xs font-bold w-fit">
                         {{ count($stats['events']) }} Event
                     </span>
                 </div>
@@ -335,7 +350,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($stats['events'] as $eventRow)
-                                <tr class="hover:bg-rose-50/30 transition-colors">
+                                <tr class="hover:bg-primary-50/30 transition-colors">
                                     <td class="py-3.5 px-4 min-w-[180px]">
                                         <div class="font-bold text-slate-900 break-words">{{ $eventRow['title'] }}</div>
                                         <div class="text-[11px] text-slate-500 font-mono mt-0.5">
@@ -348,7 +363,7 @@
                                                 {{ $eventStatusLabels[$eventRow['status']] ?? 'Dibatalkan' }}
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200/70">
                                                 {{ $eventStatusLabels[$eventRow['status']] ?? ucfirst($eventRow['status']) }}
                                             </span>
                                         @endif
@@ -368,7 +383,7 @@
                                     <td class="py-3.5 px-4 text-right font-mono text-slate-600 whitespace-nowrap">
                                         Rp {{ number_format($eventRow['platform_share'], 0, ',', '.') }}
                                     </td>
-                                    <td class="py-3.5 px-4 text-right font-mono font-bold text-rose-700 whitespace-nowrap">
+                                    <td class="py-3.5 px-4 text-right font-mono font-bold text-primary-700 whitespace-nowrap">
                                         Rp {{ number_format($eventRow['provider_share'], 0, ',', '.') }}
                                     </td>
                                 </tr>

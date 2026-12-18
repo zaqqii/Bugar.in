@@ -1051,7 +1051,10 @@ function eventWizard() {
             this.errors.qris_image = null;
         },
         handleFeeInput(e) {
-            const raw = e.target.value.replace(/[^0-9]/g, '');
+            let raw = e.target.value.replace(/[^0-9]/g, '');
+            if (raw.length > 7) {
+                raw = raw.slice(0, 7);
+            }
             this.form.registration_fee = raw;
             this.formattedFee = raw ? Number(raw).toLocaleString('id-ID') : '';
             e.target.value = this.formattedFee;
@@ -1334,8 +1337,8 @@ function eventWizard() {
             if (this.form.is_paid === '1') {
                 if (!this.form.registration_fee || Number(this.form.registration_fee) <= 0) {
                     this.errors.registration_fee = 'Nominal biaya pendaftaran wajib diisi.';
-                } else if (Number(this.form.registration_fee) > 99999999) {
-                    this.errors.registration_fee = 'Biaya pendaftaran maksimal Rp 99.999.999.';
+                } else if (Number(this.form.registration_fee) > 9999999) {
+                    this.errors.registration_fee = 'Biaya pendaftaran maksimal Rp 9.999.999.';
                 }
                 if (this.form.payment_category === 'qris') {
                     if (!this.qrisPreviewUrl && !this.form.qris_image) {
